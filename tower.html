@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ATC Kule POV — Görsel Meydan Kontrol Simülatörü</title>
+  <link rel="stylesheet" href="./css/tower.css" />
+</head>
+<body>
+  <!-- FULLSCREEN 360° 3D TOWER CAB VIEWPORT -->
+  <canvas id="tower3dCanvas"></canvas>
+
+  <!-- OPTIONAL CALLSIGN BINOCULAR OVERLAY LAYER -->
+  <div id="acLabelsLayer" class="ac-labels-layer"></div>
+
+  <!-- MINIMAL TOP COMPASS & VIEW CONTROLS -->
+  <div class="tower-top-hud">
+    <div class="compass-tape-wrap">
+      <div class="compass-readout" id="towerHdgReadout">303° (KUZEY PİST)</div>
+      <div class="zoom-readout" id="towerZoomReadout">1.0x</div>
+    </div>
+  </div>
+
+  <div class="tower-corner-controls">
+    <a href="./index.html" class="twr-mini-btn" title="Ana Başlatıcıya Dön">⌂ Menü</a>
+    <span class="twr-room-pill hidden" id="twrRoomPill">ODA: ---</span>
+    <button type="button" class="twr-mini-btn" id="btnResetPov" title="Bakışı Pist Merkezine Sıfırla (R)">🎯 Merkez</button>
+    <button type="button" class="twr-mini-btn" id="btnToggleTags" title="Görsel Çağrı Adı Etiketlerini Aç/Kapat (L)">🏷 Etiket: Kapalı</button>
+    <span class="twr-conn-dot" id="twrWsDot" title="Bağlantı Durumu"></span>
+  </div>
+
+  <div class="tower-controls-hint" id="controlsHint">
+    🖱 Sürükle / Parmakla Kaydır: <b>360° Bakış</b> &nbsp;|&nbsp; Tekerlek / İki Parmak: <b>Dürbün (Zoom)</b>
+  </div>
+
+  <!-- FRONT LOWER-DESK ATIS DISPLAY (Never blocks airfield view!) -->
+  <section class="atis-desk-unit" aria-label="Kule ATIS Ekranı">
+    <div class="atis-unit-bezel">
+      <!-- Left: 360° Wind Rose Circle + Arrow from Center to Wind Degree + Wind Speed in Center -->
+      <div class="atis-wind-module">
+        <div class="module-caption">WIND • <span id="atisWindDegText">030°</span></div>
+        <canvas id="towerWindCanvas" width="116" height="116"></canvas>
+      </div>
+
+      <!-- Right: Temperature, Dew Point, QNH, Visibility, Correct Time (Z) -->
+      <div class="atis-metrics-module">
+        <div class="atis-header-strip">
+          <span class="atis-title">LTAC TOWER ATIS</span>
+          <span class="atis-info-badge" id="atisInfoBadge">INFO A</span>
+        </div>
+
+        <div class="atis-cards-grid">
+          <div class="atis-card">
+            <span class="atis-lbl">TEMP</span>
+            <span class="atis-val"><b id="valTemp">19</b> <small>°C</small></span>
+          </div>
+          <div class="atis-card">
+            <span class="atis-lbl">DEW PT</span>
+            <span class="atis-val"><b id="valDew">08</b> <small>°C</small></span>
+          </div>
+          <div class="atis-card">
+            <span class="atis-lbl">QNH</span>
+            <span class="atis-val accent-cyan"><b id="valQnh">1016</b> <small>mb</small></span>
+          </div>
+          <div class="atis-card">
+            <span class="atis-lbl">VISIBILITY</span>
+            <span class="atis-val"><b id="valVis">9999</b> <small>m</small></span>
+          </div>
+          <div class="atis-card zulu-card">
+            <span class="atis-lbl">CORRECT TIME</span>
+            <span class="atis-val accent-amber"><b id="valZulu">--:--</b> <small>Z</small></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="./shared/airportData.js"></script>
+  <script src="./shared/simEngine.js"></script>
+  <script src="./js/netAdapter.js"></script>
+  <script src="./js/tower.js"></script>
+</body>
+</html>

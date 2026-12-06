@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ATC Yönetici Paneli — Ground & Pattern Radar (SMR)</title>
+  <link rel="stylesheet" href="./css/radar.css" />
+</head>
+<body>
+  <!-- TOP RADAR STATUS & CAMERA BAR -->
+  <header class="radar-topbar">
+    <div class="topbar-left">
+      <a href="./index.html" id="btnBackHub" class="hub-back-btn" title="Ana Başlatıcıya Dön">⌂ MENÜ</a>
+      <div class="radar-brand">
+        <span class="status-dot" id="wsStatusDot"></span>
+        <strong>LTAC RADAR</strong>
+        <span class="role-badge" id="netModeBadge">BAĞLANIYOR</span>
+      </div>
+      <button type="button" class="room-copy-pill hidden" id="btnCopyRoomInvite" title="Arkadaşına göndermek için oda davet linkini kopyala">
+        🔗 ODA: <b id="roomCodeText">---</b> (Kopyala)
+      </button>
+      <div class="atis-mini-strip" id="topAtisSummary">
+        <span>WND <b id="miniWind">030°/12KT</b></span>
+        <span>VIS <b id="miniVis">9999m</b></span>
+        <span>T/DP <b id="miniTemp">19/08°C</b></span>
+        <span>QNH <b id="miniQnh">1016mb</b></span>
+        <span class="zulu-pill">Z <b id="miniZulu">--:--Z</b></span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <button class="cam-preset-btn active" data-preset="pattern">TAM SAHA</button>
+      <button class="cam-preset-btn" data-preset="ground">MEYDAN</button>
+      <button class="cam-preset-btn" data-preset="thr03">03 EŞİĞİ</button>
+      <button class="cam-preset-btn" data-preset="thr21">21 EŞİĞİ</button>
+      <div class="divider-v"></div>
+      <label class="layer-toggle"><input type="checkbox" id="chkShowLabels" checked /> İsimler</label>
+      <label class="layer-toggle"><input type="checkbox" id="chkShowGround" checked /> Yer</label>
+      <label class="layer-toggle"><input type="checkbox" id="chkShowAir" checked /> Hava</label>
+    </div>
+
+    <div class="topbar-right">
+      <div class="sim-speed-group">
+        <button class="spd-btn" id="btnPause" title="Duraklat / Devam Et">⏸</button>
+        <button class="spd-btn active" data-speed="1">1x</button>
+        <button class="spd-btn" data-speed="2">2x</button>
+        <button class="spd-btn" data-speed="4">4x</button>
+      </div>
+      <button class="drawer-toggle-btn" id="btnToggleAtis">⚙ ATIS</button>
+      <button class="drawer-toggle-btn accent" id="btnToggleSpawn">+ TRAFİK</button>
+      <a href="./tower.html" id="linkOpenTower" target="_blank" class="open-tower-link" title="Kule POV Ekranını Aç">🗼 KULE ↗</a>
+    </div>
+  </header>
+
+  <!-- MAIN INTERACTIVE GROUND & PATTERN RADAR CANVAS -->
+  <main class="radar-stage">
+    <canvas id="radarCanvas"></canvas>
+
+    <!-- Hover / Status Readout -->
+    <div class="radar-hud-top-left">
+      <div class="hud-chip" id="connClientsBadge">Bağlı: Kule 0 | Radar 1</div>
+      <div class="hud-chip" id="hoverNodeBadge">Uçak yönetmek için uçağa dokunun / tıklayın</div>
+      <div class="hud-chip spawn-pick-banner hidden" id="spawnPickBanner">
+        🎯 Uçağın doğacağı Kırmızı (Yer) veya Mavi (Hava) noktaya dokunun
+        <button id="btnCancelPick">İptal</button>
+      </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- BOTTOM-LEFT SELECTED AIRCRAFT FLIGHT INFO & COMMAND PANEL -->
+    <section id="aircraftPanel" class="aircraft-panel hidden" aria-label="Seçili Uçak Yönetim Paneli">
+      <div class="ac-panel-header">
+        <div class="ac-header-title">
+          <span class="ac-rules-pill" id="acRulesPill">IFR</span>
+          <span id="acHeaderCallsign">THY214</span>
+          <span class="ac-telemetry-mini" id="acTelemetryMini">0 FT • 0 KT • 033°</span>
+        </div>
+        <div class="ac-header-btns">
+          <button type="button" class="strip-fold-btn" id="btnToggleStripFields" title="Uçuş bilgilerini daralt/genişlet">Bilgiler ▾</button>
+          <button type="button" class="icon-close-btn" id="btnDeselectAc" title="Boşluğa tıklayarak veya buradan kapatın">✕</button>
+        </div>
+      </div>
+
+      <!-- Editable Flight Strip Fields -->
+      <div class="ac-fields-grid" id="acFieldsGrid">
+        <div class="field-item">
+          <label for="inpCallsign">Çağrı Adı (Callsign)</label>
+          <input type="text" id="inpCallsign" maxlength="12" autocomplete="off" />
+        </div>
+        <div class="field-item">
+          <label for="selRules">Uçuş Kuralı (VFR / IFR)</label>
+          <select id="selRules">
+            <option value="IFR">IFR (Aletli)</option>
+            <option value="VFR">VFR (Görerek)</option>
+          </select>
+        </div>
+        <div class="field-item">
+          <label for="inpAdepAdes">Geldiği / Gittiği Meydan</label>
+          <input type="text" id="inpAdepAdes" maxlength="20" placeholder="LTBA / LTAC" autocomplete="off" />
+        </div>
+        <div class="field-item">
+          <label for="inpAirway">Geldiği Airway</label>
+          <input type="text" id="inpAirway" maxlength="16" placeholder="UW73 / VFR" autocomplete="off" />
+        </div>
+        <div class="field-item">
+          <label for="inpSquawk">Squawk Kodu</label>
+          <input type="text" id="inpSquawk" maxlength="4" placeholder="4215" autocomplete="off" />
+        </div>
+        <div class="field-item">
+          <label for="inpLevel">Uçuş Seviyesi / İrtifa</label>
+          <input type="text" id="inpLevel" maxlength="14" placeholder="1500 FT / FL280" autocomplete="off" />
+        </div>
+        <div class="field-item full-span">
+          <label for="inpStar">STAR / Patern Bilgisi</label>
+          <input type="text" id="inpStar" maxlength="18" placeholder="BAGLU1A / VFR PATTERN" autocomplete="off" />
+        </div>
+      </div>
+
+      <!-- Route Status & Draft Indicator -->
+      <div class="route-status-box" id="routeStatusBox">
+        <div class="route-status-row">
+          <span class="route-mode-label" id="routeModeLabel">AKTİF KOMUT: BEKLEMEDE</span>
+          <div class="draft-mini-actions hidden" id="draftMiniActions">
+            <button type="button" id="btnUndoDraft" title="Son noktayı geri al">↶ Geri</button>
+            <button type="button" id="btnClearDraft" title="Taslağı temizle">Temizle</button>
+          </div>
+        </div>
+        <div class="route-waypoints-chain" id="routeWaypointsChain">Rota çizmek veya ışınlamak için haritadaki noktalara tıklayın.</div>
+      </div>
+
+      <!-- Action Command Buttons: TAXI, FLY, IŞINLA (TELEPORT), ORBIT, HOLD, KILL -->
+      <div class="command-buttons-row">
+        <button type="button" class="cmd-btn cmd-taxi" data-cmd="TAXI" title="Seçili yer rotasında taksi yaptır">TAXI</button>
+        <button type="button" class="cmd-btn cmd-fly" data-cmd="FLY" title="Seçili rotada uçur / kaldır / indir">FLY</button>
+        <button type="button" class="cmd-btn cmd-tp" data-cmd="TELEPORT" title="Uçağı seçili noktaya anında ışınla">IŞINLA</button>
+        <button type="button" class="cmd-btn cmd-orbit" data-cmd="ORBIT" title="360° Orbit dönüşüne sok">ORBIT</button>
+        <button type="button" class="cmd-btn cmd-hold" data-cmd="HOLD" title="Beklemeye (Hold) al">HOLD</button>
+        <button type="button" class="cmd-btn cmd-kill" id="btnKillAc" title="Uçağı simülasyondan sil">KILL</button>
+      </div>
+    </section>
+
+    <!-- RIGHT DRAWER 1: ATIS MANAGEMENT PANEL -->
+    <aside id="atisDrawer" class="side-drawer hidden">
+      <div class="drawer-header">
+        <h3>📡 ATIS & HAVA DURUMU YÖNETİMİ</h3>
+        <button class="icon-close-btn" data-close="atisDrawer">✕</button>
+      </div>
+      <p class="drawer-hint">Değişiklikler tüm bağlı Kule POV ekranlarına (mobil/uzak dahil) anında yansır.</p>
+
+      <div class="atis-editor-grid">
+        <div class="atis-wind-preview-wrap">
+          <canvas id="adminWindCanvas" width="132" height="132" title="Rüzgar yönünü seçmek için çembere dokunun/tıklayın"></canvas>
+          <div class="wind-inputs-col">
+            <label>Rüzgar Yönü (001°–360°)
+              <input type="number" id="atisWindDir" min="1" max="360" step="5" value="30" />
+            </label>
+            <label>Rüzgar Şiddeti (KT)
+              <input type="number" id="atisWindSpeed" min="0" max="80" step="1" value="12" />
+            </label>
+            <label>ATIS Harfi (Info)
+              <input type="text" id="atisInfoCode" maxlength="1" value="A" />
+            </label>
+          </div>
+        </div>
+
+        <div class="two-col-inputs">
+          <label>Hava Sıcaklığı (°C)
+            <input type="number" id="atisTemp" min="-40" max="52" value="19" />
+          </label>
+          <label>Dew Point / Çiy (°C)
+            <input type="number" id="atisDew" min="-45" max="45" value="8" />
+          </label>
+          <label>QNH Basınç (mb)
+            <input type="number" id="atisQnh" min="950" max="1050" value="1016" />
+          </label>
+          <label>Visibility / Görüş (m)
+            <input type="number" id="atisVis" min="150" max="9999" step="100" value="9999" />
+          </label>
+        </div>
+
+        <div class="locked-zulu-field">
+          <div class="locked-label">
+            <span>🔒 Correct Time (Z Zamanı)</span>
+            <span class="locked-tag">DEĞİŞTİRİLEMEZ</span>
+          </div>
+          <input type="text" id="atisZuluLocked" value="--:-- Z" disabled readonly />
+          <small>Türkiye saatine göre otomatik hesaplanır (Yerel Saat − 3 Saat).</small>
+        </div>
+
+        <button type="button" class="primary-action-btn" id="btnApplyAtis">✓ ATIS BİLGİLERİNİ YAYINLA</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT DRAWER 2: SPAWN TRAFFIC & SCENARIO TOOLS -->
+    <aside id="spawnDrawer" class="side-drawer hidden">
+      <div class="drawer-header">
+        <h3>✈ YENİ TRAFİK EKLE & SENARYO</h3>
+        <button class="icon-close-btn" data-close="spawnDrawer">✕</button>
+      </div>
+
+      <div class="preset-type-tabs">
+        <button type="button" class="preset-tab active" data-spawn-rules="IFR">IFR Trafik</button>
+        <button type="button" class="preset-tab" data-spawn-rules="VFR">VFR Trafik</button>
+      </div>
+
+      <div class="spawn-form">
+        <div class="two-col-inputs">
+          <label>Çağrı Adı
+            <input type="text" id="spCallsign" value="THY510" maxlength="12" />
+          </label>
+          <label>Squawk
+            <input type="text" id="spSquawk" value="4251" maxlength="4" />
+          </label>
+          <label>Meydan (ADEP/ADES)
+            <input type="text" id="spAdepAdes" value="LTBJ / LTAC" maxlength="20" />
+          </label>
+          <label>Airway
+            <input type="text" id="spAirway" value="UW73" maxlength="16" />
+          </label>
+          <label>Seviye / İrtifa
+            <input type="text" id="spLevel" value="3000 FT" maxlength="14" />
+          </label>
+          <label>STAR / Patern
+            <input type="text" id="spStar" value="ESB1A" maxlength="18" />
+          </label>
+        </div>
+
+        <label class="full-lbl">Başlangıç Noktası (Park Yeri veya Hava Noktası)
+          <div class="spawn-point-row">
+            <select id="spWaypointSelect"></select>
+            <button type="button" class="pick-map-btn" id="btnPickSpawnOnMap" title="Harita üzerinden seç">📍 Seç</button>
+          </div>
+        </label>
+
+        <label class="full-lbl">Hava Noktasında Doğarsa İlk Durum
+          <select id="spInitialAirAction">
+            <option value="FLY">Düz Uçuşa Devam Et (FLY)</option>
+            <option value="ORBIT">Noktada Orbit Atarak Bekle (ORBIT)</option>
+          </select>
+        </label>
+
+        <button type="button" class="primary-action-btn" id="btnCreateTraffic">+ TRAFİĞİ SAHAYA EKLE</button>
+      </div>
+
+      <hr class="drawer-sep" />
+      <div class="scenario-actions">
+        <button type="button" class="secondary-btn" id="btnResetScenario">↺ Varsayılan Senaryoyu Yükle</button>
+        <button type="button" class="secondary-btn danger" id="btnClearAllTraffic">🗑 Tüm Trafikleri Temizle</button>
+      </div>
+    </aside>
+  </main>
+
+  <script src="./shared/airportData.js"></script>
+  <script src="./shared/simEngine.js"></script>
+  <script src="./js/netAdapter.js"></script>
+  <script src="./js/radar.js"></script>
+</body>
+</html>

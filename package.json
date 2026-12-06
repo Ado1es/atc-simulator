@@ -1,0 +1,10 @@
+{
+  "name": "atc-simulator",
+  "version": "1.0.0",
+  "description": "ATC 3D Kule POV ve Ground/Pattern Radar Simülatörü (VFR/IFR & Çoklu Cihaz)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT"
+}
