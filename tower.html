@@ -405,11 +405,49 @@ html, body {
     ]
   };
 
+  // True geographic East vs West hemisphere relative to Ankara Esenboğa (LTAC, 32°59'E):
+  //  - EAST of LTAC -> Odd thousands + 500: 5500 FT, 7500 FT, 9500 FT (11500 FT)
+  //  - WEST of LTAC -> Even thousands + 500: 6500 FT, 8500 FT, 10500 FT (12500 FT)
+  const EAST_OF_LTAC_ICAOS = new Set([
+    'LTCG', 'LTCC', 'LTCR', 'LTCE', 'LTAJ', 'LTAU', 'LTAF', 'LTCI',
+    'LTFH', 'LTCM', 'LTAL', 'LTAP', 'LTCB', 'LTAW', 'LTCA', 'LTAT',
+    'LTCN', 'LTAR', 'LTAZ', 'LTCF', 'LTCK', 'LTCL', 'LTCP', 'LTCS',
+    'LTCT', 'LTCU', 'LTCV', 'LTCW', 'LTDA', 'LTDB'
+  ]);
+  const WEST_OF_LTAC_ICAOS = new Set([
+    'LTFM', 'LTFJ', 'LTBA', 'LTBJ', 'LTBY', 'LTBR', 'LTBU', 'LTFC',
+    'LTAI', 'LTAN', 'LTBS', 'LTFE', 'LTFG', 'LTAS', 'LTAD', 'LTAE',
+    'LTAG', 'LTAH', 'LTBI', 'LTBQ', 'LTBT', 'LTBX', 'LTFA', 'LTFB', 'LTFD'
+  ]);
+
+  const EAST_DEP_LEVELS = ['5500 FT', '7500 FT', '9500 FT'];
+  const WEST_DEP_LEVELS = ['6500 FT', '8500 FT', '10500 FT'];
+
+  function isAirportEastOfLTAC(icao) {
+    const code = String(icao || '').trim().toUpperCase();
+    if (EAST_OF_LTAC_ICAOS.has(code)) return true;
+    if (WEST_OF_LTAC_ICAOS.has(code)) return false;
+    // Fallback heuristic for unlisted Turkish/regional ICAOs: LTC* is Eastern Turkey
+    if (code.startsWith('LTC') || code.startsWith('LTD') || code.startsWith('UB') || code.startsWith('UD') || code.startsWith('UG') || code.startsWith('OI')) {
+      return true;
+    }
+    return false;
+  }
+
+  function pickDepartureLevelForDest(destIcao, seed = Math.random()) {
+    const isEast = isAirportEastOfLTAC(destIcao);
+    const levels = isEast ? EAST_DEP_LEVELS : WEST_DEP_LEVELS;
+    const idx = Math.floor(Math.abs(seed) * 9973) % levels.length;
+    return levels[idx];
+  }
+
   function pickAutoRouteForWaypoint(wp, seed = Math.random()) {
     const pick = (arr) => arr[Math.floor(seed * 9973) % arr.length];
     if (!wp || wp.type === 'ground') {
       const gate = wp && wp.category === 'stand' ? wp.id.replace(/^S/, '') : 'G01';
-      return { origin: 'LTAC', dest: pick(ICAO_SECTORS.ALL), gate };
+      const dest = pick(ICAO_SECTORS.ALL);
+      const depLevel = pickDepartureLevelForDest(dest, (seed * 7 + 0.37) % 1);
+      return { origin: 'LTAC', dest, gate, depLevel, isEastDest: isAirportEastOfLTAC(dest) };
     }
     let pool = ICAO_SECTORS.ALL;
     const ax = Math.abs(wp.x);
@@ -419,8 +457,8 @@ html, body {
     } else {
       pool = wp.x < 0 ? ICAO_SECTORS.LEFT_SW : ICAO_SECTORS.RIGHT_NORTH;
     }
-    const arrivalGates = ['401', '403', '405', '408', '101', '103', '202', '301', '304', '501'];
-    return { origin: pick(pool), dest: 'LTAC', gate: pick(arrivalGates) };
+    const arrivalGates = ['401', '403', '405', '408', '412', '414', '101', '103', '202', '301', '304', '501'];
+    return { origin: pick(pool), dest: 'LTAC', gate: pick(arrivalGates), depLevel: `${wp.altFt || 1350} FT`, isEastDest: false };
   }
 
   const TOWER = {
@@ -661,11 +699,12 @@ html, body {
       labelPos: [-1020, 415],
       taxilanePts: [
         [-1800, 325], [-1680, 325], [-1540, 325], [-1400, 325], [-1280, 325],
-        [-1140, 325], [-1040, 328], [-910, 348], [-800, 378], [-705, 445], [-610, 535]
+        [-1140, 325], [-1040, 328], [-910, 348], [-800, 378], [-705, 445], [-610, 535], [-575, 575]
       ],
       polygon: [
-        [-1860, 295], [-1140, 295], [-930, 315], [-775, 365], [-610, 485], [-520, 585],
-        [-645, 695], [-810, 535], [-965, 445], [-1155, 415], [-1860, 415]
+        [-1860, 295], [-1140, 295], [-865, 295],
+        [-795, 272], [-645, 338], [-535, 418], [-455, 548],
+        [-515, 608], [-645, 695], [-810, 535], [-965, 445], [-1155, 415], [-1860, 415]
       ]
     },
     {
@@ -717,9 +756,10 @@ html, body {
     { x1: -135, y1: 696, x2: -112, y2: 676 }
   ];
 
-  // Tall Apron Floodlight Masts (24m poles illuminating all 5 Aprons)
+  // Tall Apron Floodlight Masts (24m poles illuminating all 5 Aprons + Apron 4 NE Wing)
   const FLOODLIGHTS = [
     [-1780, 412], [-1560, 412], [-1340, 412], [-1120, 415], [-935, 462], [-765, 582],
+    [-750, 286], [-565, 405], [-472, 545],
     [-95, 335], [35, 475], [-60, 665],
     [160, 422], [350, 422], [540, 422], [695, 422],
     [940, -562], [1120, -562], [1280, -562]
@@ -742,8 +782,8 @@ html, body {
       height: 11,
       color: '#15293b',
       polygon: [
-        [-600, 380], [-240, 380], [-75, 500], [-240, 635], [-330, 560],
-        [-220, 475], [-330, 430], [-600, 430]
+        [-470, 385], [-240, 385], [-75, 500], [-240, 635], [-330, 560],
+        [-220, 475], [-330, 435], [-470, 435]
       ]
     },
     {
@@ -795,8 +835,8 @@ html, body {
 
   const WAYPOINTS = [];
 
-  function addGround(id, label, x, y, category = 'taxi') {
-    WAYPOINTS.push({ id, label, x, y, z: 0, altFt: 0, type: 'ground', category });
+  function addGround(id, label, x, y, category = 'taxi', extra = null) {
+    WAYPOINTS.push({ id, label, x, y, z: 0, altFt: 0, type: 'ground', category, ...(extra || {}) });
   }
 
   function addAir(id, label, x, y, altFt, category = 'pattern') {
@@ -850,8 +890,11 @@ html, body {
   addGround('TWY_V1', 'V-N', -460, 75, 'taxi');
   addGround('TWY_V2', 'V-S', -460, 145, 'taxi');
   addGround('TWY_C1', 'C1', -155, 105, 'taxi');
-  addGround('TWY_B1', 'B1', 1008, 105, 'taxi');
-  addGround('TWY_A1_S', 'A1-S', 1800, 95, 'taxi');
+  addGround('TWY_B1_N', 'B1-N', 1002, 62, 'taxi');
+  addGround('TWY_B1', 'B1', 1011, 118, 'taxi');
+  addGround('TWY_B1_S', 'B1-S', 965, 176, 'taxi');
+  addGround('TWY_A1_S2', 'A1-M', 1800, 52, 'taxi');
+  addGround('TWY_A1_S', 'A1-S', 1800, 98, 'taxi');
 
   addGround('A_A2', 'A-A2', -1800, 210, 'taxi');
   addGround('A_W1', 'A-W1', -1490, 210, 'taxi');
@@ -866,7 +909,8 @@ html, body {
   addGround('A_B1', 'A-B1', 880, 210, 'taxi');
   addGround('A_E_1', 'A-E1', 1260, 210, 'taxi');
   addGround('A_E_2', 'A-E2', 1640, 210, 'taxi');
-  addGround('A_CRV', 'A-A1', 1765, 172, 'taxi');
+  addGround('A_E_3', 'A-E3', 1726, 200, 'taxi');
+  addGround('A_CRV', 'A-A1', 1776, 160, 'taxi');
 
   addGround('A3_ENT', 'A3', -1800, 325, 'apron');
   addGround('E2_ENT', 'E2', -1180, 325, 'apron');
@@ -880,7 +924,8 @@ html, body {
     ['AP4_L5', 'AP4-5', -1040, 328],
     ['AP4_L6', 'AP4-6', -800, 378],
     ['AP4_L7', 'AP4-7', -705, 445],
-    ['AP4_L8', 'AP4-8', -610, 535]
+    ['AP4_L8', 'AP4-8', -610, 535],
+    ['AP4_L9', 'AP4-9', -575, 575]
   ].forEach(([id, lbl, x, y]) => addGround(id, lbl, x, y, 'apron'));
 
   [
@@ -894,9 +939,14 @@ html, body {
     ['S408', '408', -915, 445, -895, 355],
     ['S409', '409', -815, 510, -785, 392],
     ['S410', '410', -725, 590, -695, 455],
-    ['S411', '411', -645, 660, -612, 535]
+    ['S411', '411', -645, 660, -612, 535],
+    // New North-East Apron 4 Wing Parking Stands (Orange Markers!)
+    ['S412', '412', -762, 330, -800, 378],
+    ['S413', '413', -668, 386, -732, 425],
+    ['S414', '414', -580, 455, -655, 492],
+    ['S415', '415', -512, 562, -578, 572]
   ].forEach(([id, lbl, x, y, lx, ly]) => {
-    addGround(id, `STAND ${lbl}`, x, y, 'stand');
+    addGround(id, `STAND ${lbl}`, x, y, 'stand', { leadX: lx, leadY: ly });
     YELLOW_TAXI_ARCS.push([[lx, ly], [x, y]]);
   });
 
@@ -917,7 +967,7 @@ html, body {
     ['S203', '203', -105, 670, -65, 705],
     ['S204', '204', -155, 735, -115, 745]
   ].forEach(([id, lbl, x, y, lx, ly]) => {
-    addGround(id, `STAND ${lbl}`, x, y, 'stand');
+    addGround(id, `STAND ${lbl}`, x, y, 'stand', { leadX: lx, leadY: ly });
     YELLOW_TAXI_ARCS.push([[lx, ly], [x, y]]);
   });
 
@@ -937,20 +987,23 @@ html, body {
     ['S305', '305', 590, 395],
     ['S306', '306', 670, 395]
   ].forEach(([id, lbl, x, y]) => {
-    addGround(id, `STAND ${lbl}`, x, y, 'stand');
+    addGround(id, `STAND ${lbl}`, x, y, 'stand', { leadX: x, leadY: 335 });
     YELLOW_TAXI_ARCS.push([[x, 335], [x, y]]);
   });
 
   addGround('N5_1', 'N1', 1800, -320, 'taxi');
-  addGround('N5_2', 'N2', 1715, -402, 'taxi');
-  addGround('N5_3', 'N3', 1480, -410, 'taxi');
-  addGround('N5_4', 'N4', 1245, -440, 'apron');
+  addGround('N5_1B', 'N1B', 1768, -385, 'taxi');
+  addGround('N5_2', 'N2', 1705, -404, 'taxi');
+  addGround('N5_2B', 'N2B', 1600, -408, 'taxi');
+  addGround('N5_3', 'N3', 1480, -411, 'taxi');
+  addGround('N5_3B', 'N3B', 1310, -415, 'taxi');
+  addGround('N5_4', 'N4', 1242, -444, 'apron');
   [
     ['S501', 'STAND 501', 1220, -520],
     ['S502', 'STAND 502', 1100, -520],
     ['S503', 'STAND 503', 980, -520]
   ].forEach(([id, lbl, x, y]) => {
-    addGround(id, lbl, x, y, 'stand');
+    addGround(id, lbl, x, y, 'stand', { leadX: x, leadY: -490 });
     YELLOW_TAXI_ARCS.push([[x, -490], [x, y]]);
   });
 
@@ -1033,6 +1086,10 @@ html, body {
     AIRCRAFT_TYPES,
     AIRCRAFT_TYPE_MAP,
     ICAO_SECTORS,
+    EAST_DEP_LEVELS,
+    WEST_DEP_LEVELS,
+    isAirportEastOfLTAC,
+    pickDepartureLevelForDest,
     pickAutoRouteForWaypoint,
     TOWER,
     RUNWAYS,
@@ -1181,9 +1238,9 @@ html, body {
     if (type === 'C172') {
       return {
         isVehicle: false,
-        taxiKt: 14,
-        turnTaxiKt: 8,
-        backtrackKt: 5,
+        taxiKt: 13,
+        turnTaxiKt: 7.5,
+        backtrackKt: 4.8,
         rotateKt: 56,
         liftoffKt: 64,
         climbKt: 84,
@@ -1196,12 +1253,12 @@ html, body {
         maxDescentMps: 4.5,
         sliderMinKt: 0,
         sliderMaxKt: 155,
-        idealTurnRadiusM: 310,
-        taxiFilletRadiusM: 12,
-        orbitRadiusM: 340,
-        maxBankDeg: 25,
-        turnRateRadSec: 0.19,
-        groundTurnRateRadSec: 0.55,
+        idealTurnRadiusM: 360,
+        taxiFilletRadiusM: 16,
+        orbitRadiusM: 350,
+        maxBankDeg: 24,
+        turnRateRadSec: 0.18,
+        groundTurnRateRadSec: 0.52,
         takeoffRollMaxM: 310
       };
     }
@@ -1210,14 +1267,14 @@ html, body {
       // Beechcraft King Air 200 Twin Turboprop
       return {
         isVehicle: false,
-        taxiKt: 16,
-        turnTaxiKt: 9,
-        backtrackKt: 5.5,
+        taxiKt: 15,
+        turnTaxiKt: 8.5,
+        backtrackKt: 5.0,
         rotateKt: 94,
         liftoffKt: 102,
         climbKt: 132,
         cruiseKt: 165,
-        patternTurnKt: 125,
+        patternTurnKt: 124,
         approachKt: 106,
         touchdownKt: 92,
         minAirKt: 72,
@@ -1225,12 +1282,12 @@ html, body {
         maxDescentMps: 5.5,
         sliderMinKt: 0,
         sliderMaxKt: 240,
-        idealTurnRadiusM: 370,
-        taxiFilletRadiusM: 14,
-        orbitRadiusM: 430,
-        maxBankDeg: 26,
-        turnRateRadSec: 0.16,
-        groundTurnRateRadSec: 0.50,
+        idealTurnRadiusM: 440,
+        taxiFilletRadiusM: 19,
+        orbitRadiusM: 440,
+        maxBankDeg: 25,
+        turnRateRadSec: 0.15,
+        groundTurnRateRadSec: 0.46,
         takeoffRollMaxM: 520
       };
     }
@@ -1239,14 +1296,14 @@ html, body {
       // Bombardier Dash 8 Q400 Regional Turboprop
       return {
         isVehicle: false,
-        taxiKt: 17,
-        turnTaxiKt: 10,
-        backtrackKt: 5.5,
+        taxiKt: 16,
+        turnTaxiKt: 9.0,
+        backtrackKt: 5.2,
         rotateKt: 112,
         liftoffKt: 120,
         climbKt: 148,
         cruiseKt: 180,
-        patternTurnKt: 135,
+        patternTurnKt: 134,
         approachKt: 120,
         touchdownKt: 108,
         minAirKt: 82,
@@ -1254,12 +1311,12 @@ html, body {
         maxDescentMps: 5.8,
         sliderMinKt: 0,
         sliderMaxKt: 260,
-        idealTurnRadiusM: 400,
-        taxiFilletRadiusM: 15,
-        orbitRadiusM: 490,
-        maxBankDeg: 26,
-        turnRateRadSec: 0.14,
-        groundTurnRateRadSec: 0.46,
+        idealTurnRadiusM: 490,
+        taxiFilletRadiusM: 24,
+        orbitRadiusM: 500,
+        maxBankDeg: 25,
+        turnRateRadSec: 0.135,
+        groundTurnRateRadSec: 0.42,
         takeoffRollMaxM: 680
       };
     }
@@ -1269,14 +1326,14 @@ html, body {
       const isHeavyBiz = type !== 'BE40';
       return {
         isVehicle: false,
-        taxiKt: 18,
-        turnTaxiKt: 10,
-        backtrackKt: 5.5,
+        taxiKt: 17,
+        turnTaxiKt: 9.2,
+        backtrackKt: 5.2,
         rotateKt: isHeavyBiz ? 126 : 114,
         liftoffKt: isHeavyBiz ? 136 : 122,
         climbKt: isHeavyBiz ? 165 : 152,
         cruiseKt: isHeavyBiz ? 195 : 182,
-        patternTurnKt: isHeavyBiz ? 142 : 134,
+        patternTurnKt: isHeavyBiz ? 140 : 132,
         approachKt: isHeavyBiz ? 132 : 122,
         touchdownKt: isHeavyBiz ? 120 : 110,
         minAirKt: 85,
@@ -1284,12 +1341,12 @@ html, body {
         maxDescentMps: 6.2,
         sliderMinKt: 0,
         sliderMaxKt: 280,
-        idealTurnRadiusM: 410,
-        taxiFilletRadiusM: 15,
-        orbitRadiusM: 530,
-        maxBankDeg: 27,
-        turnRateRadSec: 0.14,
-        groundTurnRateRadSec: 0.47,
+        idealTurnRadiusM: 520,
+        taxiFilletRadiusM: 23,
+        orbitRadiusM: 540,
+        maxBankDeg: 25,
+        turnRateRadSec: 0.13,
+        groundTurnRateRadSec: 0.42,
         takeoffRollMaxM: isHeavyBiz ? 780 : 640
       };
     }
@@ -1298,14 +1355,14 @@ html, body {
     const isWidebody = type === 'A333';
     return {
       isVehicle: false,
-      taxiKt: 18,
-      turnTaxiKt: 10,
-      backtrackKt: 5.5,
+      taxiKt: 17,
+      turnTaxiKt: isWidebody ? 8.5 : 9.2,
+      backtrackKt: 5.0,
       rotateKt: isWidebody ? 142 : 134,
       liftoffKt: isWidebody ? 152 : 144,
       climbKt: 168,
       cruiseKt: isWidebody ? 200 : 190,
-      patternTurnKt: 144,
+      patternTurnKt: 142,
       approachKt: isWidebody ? 142 : 136,
       touchdownKt: isWidebody ? 132 : 126,
       minAirKt: 90,
@@ -1313,12 +1370,12 @@ html, body {
       maxDescentMps: 6.2,
       sliderMinKt: 0,
       sliderMaxKt: 290,
-      idealTurnRadiusM: 420,
-      taxiFilletRadiusM: 16,
-      orbitRadiusM: 580,
-      maxBankDeg: 27,
-      turnRateRadSec: 0.13,
-      groundTurnRateRadSec: 0.45,
+      idealTurnRadiusM: isWidebody ? 650 : 560,
+      taxiFilletRadiusM: isWidebody ? 32 : 27,
+      orbitRadiusM: isWidebody ? 660 : 590,
+      maxBankDeg: 25,
+      turnRateRadSec: 0.125,
+      groundTurnRateRadSec: 0.38,
       takeoffRollMaxM: isWidebody ? 1020 : 880
     };
   }
@@ -1431,10 +1488,15 @@ html, body {
       const arcLen = radius * dTheta;
 
       let maxTurnKt = env.turnTaxiKt;
-      if (!isTaxiMode && !env.isVehicle) {
-        const bankRad = ((env.maxBankDeg || 26) * Math.PI) / 180;
+      if (isTaxiMode || env.isVehicle) {
+        // Lateral comfort/grip limit (~0.09G) -> slower speed on tight corners so wheels never scrub/drift!
+        const latAccelMax = env.isVehicle ? 1.45 : 0.86;
+        const maxGroundMps = Math.sqrt(latAccelMax * radius);
+        maxTurnKt = Math.max(env.isVehicle ? 2.5 : 4.2, Math.min(env.turnTaxiKt, maxGroundMps / KT_TO_MPS));
+      } else {
+        const bankRad = ((env.maxBankDeg || 25) * Math.PI) / 180;
         const maxV_mps = Math.sqrt(radius * GRAVITY * Math.tan(bankRad));
-        maxTurnKt = Math.max(env.minAirKt, Math.min(env.patternTurnKt, maxV_mps / KT_TO_MPS));
+        maxTurnKt = Math.max(env.minAirKt * 0.92, Math.min(env.patternTurnKt * 1.04, maxV_mps / KT_TO_MPS));
       }
 
       cornerFillets[k] = { lead, radius, dir, dTheta, cx, cy, startAlpha, arcLen, maxTurnKt };
@@ -1555,6 +1617,31 @@ html, body {
     }
 
     return { pieces, totalLen, stations, previewPoints, touchdownS, rolloutSpanM };
+  }
+
+  /**
+   * Scans ALL upcoming ARC pieces within braking range so aircraft decelerates smoothly BEFORE entering any corner!
+   */
+  function computeCurveBrakingLimitKt(pieces, curS, isGround) {
+    let limitKt = Infinity;
+    const scanDist = isGround ? 190 : 2000;
+    const comfortDecelMps2 = isGround ? 1.35 : 3.1;
+
+    for (let i = 0; i < pieces.length; i++) {
+      const p = pieces[i];
+      if (p.kind !== 'ARC' || p.s1 < curS) continue;
+      const dAhead = p.s0 - curS;
+      if (dAhead > scanDist) break;
+
+      if (dAhead <= 2.0) {
+        limitKt = Math.min(limitKt, p.maxTurnKt);
+      } else {
+        const vArcMps = p.maxTurnKt * KT_TO_MPS;
+        const allowMps = Math.sqrt(vArcMps * vArcMps + 2 * comfortDecelMps2 * (dAhead - 2.0));
+        limitKt = Math.min(limitKt, allowMps / KT_TO_MPS);
+      }
+    }
+    return limitKt;
   }
 
   function evalSpline2D(pieces, totalLen, s) {
@@ -1909,6 +1996,9 @@ html, body {
       if (!wp) return 0;
       const windFavors03 = Math.cos(((atis.windDir - 33) * Math.PI) / 180) >= -0.1;
       if (wp.category === 'stand') {
+        if (typeof wp.leadX === 'number' && typeof wp.leadY === 'number') {
+          return Math.atan2(wp.leadY - wp.y, wp.leadX - wp.x);
+        }
         return wp.y > 0 ? -Math.PI / 2 : Math.PI / 2;
       }
       if (wp.category === 'runway') {
@@ -1952,10 +2042,13 @@ html, body {
       const dest = isVeh ? 'LTAC' : (cfg.dest || autoRoute.dest).toUpperCase();
       const gate = isVeh ? '-' : (cfg.gate || autoRoute.gate).toUpperCase();
 
-      const defaultAltFt = isAirSpawn ? (wp && wp.altFt ? wp.altFt : (rules === 'VFR' ? 1100 : 2000)) : 0;
+      const defaultAltFt = isAirSpawn ? (wp && wp.altFt ? wp.altFt : (rules === 'VFR' ? 650 : 1350)) : 0;
+      const autoDepLevel = AIRPORT.pickDepartureLevelForDest
+        ? AIRPORT.pickDepartureLevelForDest(dest, (nextAcSeq * 0.371) % 1)
+        : (rules === 'VFR' ? '6500 FT' : '8500 FT');
       const assignedLevel = isVeh
         ? 'GND'
-        : (cfg.assignedLevel || (isAirSpawn ? `${defaultAltFt} FT` : (rules === 'VFR' ? '4500 FT' : 'FL280')));
+        : (cfg.assignedLevel || (isAirSpawn ? `${defaultAltFt} FT` : autoDepLevel));
       const z = isAirSpawn ? (typeof cfg.z === 'number' ? cfg.z : defaultAltFt * FT_TO_M) : 0;
       const headingRad = typeof cfg.headingRad === 'number' ? cfg.headingRad : getSmartHeadingForWaypoint(wp);
 
@@ -1977,6 +2070,7 @@ html, body {
         squawk,
         assignedLevel,
         star: cfg.star || (isVeh ? unitType : isAirSpawn ? (rules === 'VFR' ? 'VFR ARR' : 'ESB1A') : (rules === 'VFR' ? 'VFR DEP' : 'SID-03R')),
+        stripCategory: cfg.stripCategory || null,
 
         x,
         y,
@@ -2132,10 +2226,11 @@ html, body {
         ac.splineS = 0;
         if (spline && spline.pieces.length > 0) {
           const initTan = evalSpline2D(spline.pieces, spline.totalLen, 0).heading;
-          ac.aligningToSpline = Math.abs(angleDiff(initTan, ac.headingRad)) > 0.48;
+          ac.aligningToSpline = Math.abs(angleDiff(initTan, ac.headingRad)) > 0.24;
         } else {
           ac.aligningToSpline = false;
         }
+        ac.landingSettleActive = false;
         ac.orbitCenter = null;
         ac.holdAnchor = null;
         return { ok: true };
@@ -2327,10 +2422,11 @@ html, body {
         ac.targetAirZ = resolvedRoute[resolvedRoute.length - 1].z;
         if (spline && spline.pieces.length > 0) {
           const initTan = evalSpline2D(spline.pieces, spline.totalLen, 0).heading;
-          ac.aligningToSpline = Math.abs(angleDiff(initTan, ac.headingRad)) > 0.42;
+          ac.aligningToSpline = Math.abs(angleDiff(initTan, ac.headingRad)) > 0.22;
         } else {
           ac.aligningToSpline = false;
         }
+        ac.landingSettleActive = false;
         ac.orbitCenter = null;
         ac.holdAnchor = null;
         return { ok: true };
@@ -2456,47 +2552,49 @@ html, body {
         return;
       }
 
-      // 2. FOLLOWING EXACT FILLET SPLINE ROUTE
+      // 2. FOLLOWING EXACT FILLET SPLINE ROUTE (ZERO-DRIFT SPEED-COUPLED CORNERING!)
       if (ac.spline && ac.splineS < ac.spline.totalLen) {
         const sp = ac.spline;
         const remTotal = sp.totalLen - ac.splineS;
         const cur2D = evalSpline2D(sp.pieces, sp.totalLen, ac.splineS);
         const altGuide = evalDesiredAltitude(sp.stations, ac.splineS, env, ac.speedKt);
+        const isGroundMode = ac.z <= 2.5 || ac.activeCommand === 'TAXI' || env.isVehicle;
 
-        const lookAhead1 = evalSpline2D(sp.pieces, sp.totalLen, Math.min(sp.totalLen, ac.splineS + 160));
-        const lookAhead2 = evalSpline2D(sp.pieces, sp.totalLen, Math.min(sp.totalLen, ac.splineS + 340));
-        const upcomingTurnLimitKt = Math.min(cur2D.maxTurnKt, lookAhead1.maxTurnKt, lookAhead2.maxTurnKt);
+        // Scan ALL upcoming ARC pieces so aircraft smoothly brakes BEFORE any tight turn (never misses short segments!)
+        const upcomingTurnLimitKt = Math.min(
+          cur2D.maxTurnKt,
+          computeCurveBrakingLimitKt(sp.pieces, ac.splineS, isGroundMode)
+        );
 
         let desiredKt = env.taxiKt;
-        let accelKtPerSec = 10;
+        let accelKtPerSec = 9;
         let decelKtPerSec = 14;
 
         if (ac.aligningToSpline && ac.z <= 2.5) {
-          desiredKt = env.backtrackKt || 5.5;
-          accelKtPerSec = 6;
-          decelKtPerSec = 10;
+          desiredKt = Math.min(env.backtrackKt || 5.0, 5.4);
+          accelKtPerSec = 5.5;
+          decelKtPerSec = 12;
         } else if (ac.aligningToSpline && ac.z > 2.5) {
           desiredKt = env.patternTurnKt || 125;
-          accelKtPerSec = 8;
+          accelKtPerSec = 7.5;
           decelKtPerSec = 18;
         } else if (ac.activeCommand === 'TAXI' || env.isVehicle) {
           desiredKt = Math.min(env.taxiKt, upcomingTurnLimitKt);
-          if (remTotal < 45) {
-            desiredKt = Math.max(Math.min(4, env.taxiKt), env.taxiKt * (remTotal / 45));
+          if (remTotal < 42) {
+            desiredKt = Math.min(desiredKt, Math.max(Math.min(3.5, env.taxiKt), env.taxiKt * (remTotal / 42)));
           }
-          accelKtPerSec = 8;
-          decelKtPerSec = 12;
+          accelKtPerSec = 6.5;
+          decelKtPerSec = 11.5;
         } else {
           const hasFutureAir = sp.stations.some((st) => st.s > ac.splineS + 5 && st.z > 5);
           if (altGuide.phase === 'TAKEOFF_ROLL') {
-            desiredKt = env.liftoffKt;
+            desiredKt = Math.min(env.liftoffKt, upcomingTurnLimitKt);
             accelKtPerSec = ac.rules === 'VFR' ? 10 : 12.5;
           } else if (altGuide.phase === 'CLIMB') {
             desiredKt = Math.min(env.climbKt, upcomingTurnLimitKt);
             accelKtPerSec = 8;
-            decelKtPerSec = 11;
+            decelKtPerSec = 13;
           } else if (altGuide.hasLandingTarget && ac.z > 0.6) {
-            // Stabilized approach speed coupled directly to required vertical descent rate (fpm)!
             const distTD = Math.max(25, altGuide.distToTouchdown > 0 ? altGuide.distToTouchdown : remTotal);
             const grad = ac.z / distTD;
             let baseAppKt = env.cruiseKt;
@@ -2506,7 +2604,6 @@ html, body {
               const tApp = (distTD - 520) / 3280;
               baseAppKt = env.touchdownKt + (env.approachKt - env.touchdownKt) * Math.min(1, tApp * 1.35);
             }
-            // Couple horizontal speed to sink rate: steeper gradient -> deploy flaps/brakes & slow down automatically!
             const comfortSinkMps = (env.maxDescentMps || 5.8) * 1.06;
             const sinkCoupledKt = grad > 0.045 ? (comfortSinkMps / grad) / KT_TO_MPS : Infinity;
             desiredKt = Math.max(
@@ -2518,9 +2615,8 @@ html, body {
           } else if (altGuide.phase === 'APPROACH' || altGuide.phase === 'DESCENT') {
             desiredKt = ac.z < 20 ? env.touchdownKt : Math.min(env.approachKt, upcomingTurnLimitKt);
             accelKtPerSec = 7;
-            decelKtPerSec = 12;
+            decelKtPerSec = 13;
           } else if ((altGuide.phase === 'GROUND' || altGuide.phase === 'ROLLOUT') && !hasFutureAir && ac.z <= 2.0) {
-            // Post-touchdown kinematic autobrake + reverse thrust rollout: v(s) = sqrt(2 * a * remTotal)
             const rolloutRefM = Math.max(40, sp.rolloutSpanM || 450);
             const vTdMps = (env.touchdownKt || 110) * KT_TO_MPS;
             const nomBrakeMps2 = (vTdMps * vTdMps) / (2 * rolloutRefM);
@@ -2534,34 +2630,39 @@ html, body {
             decelKtPerSec = Math.max(10, (reqBrakeMps2 / KT_TO_MPS) * 1.12);
             accelKtPerSec = 5;
           } else if (altGuide.phase === 'GROUND' && hasFutureAir) {
-            desiredKt = env.rotateKt;
+            desiredKt = Math.min(env.rotateKt, upcomingTurnLimitKt);
             accelKtPerSec = 12.5;
           } else {
             desiredKt = Math.min(env.cruiseKt, upcomingTurnLimitKt);
             accelKtPerSec = 8;
-            decelKtPerSec = 12;
+            decelKtPerSec = 14;
           }
         }
 
         if (ac.customSpeedKt !== null) {
           const hasFutureAir = sp.stations.some((st) => st.s > ac.splineS + 5 && st.z > 5);
           if ((altGuide.phase === 'ROLLOUT' || (altGuide.phase === 'GROUND' && !hasFutureAir)) && ac.z <= 2.0 && ac.activeCommand === 'FLY') {
-            // On landing rollout, autobrakes MUST override manual airspeed slider so aircraft stops safely!
+            // Autobrakes override manual slider on landing rollout
           } else if (altGuide.hasLandingTarget && ac.z > 1.0) {
-            // Allow high approach speed up to aerodynamic max landable speed so it still touches down 100%!
             const distTD = Math.max(20, altGuide.distToTouchdown > 0 ? altGuide.distToTouchdown : remTotal);
             const maxPhysSink = (env.maxDescentMps || 6.0) * 2.25;
             const maxLandableKt = Math.max(
               env.touchdownKt * 0.9,
               ((maxPhysSink / Math.max(0.025, ac.z / distTD)) / KT_TO_MPS) * 0.92
             );
-            desiredKt = Math.max(env.minAirKt * 0.9, Math.min(ac.customSpeedKt, maxLandableKt, upcomingTurnLimitKt));
+            desiredKt = Math.max(env.minAirKt * 0.9, Math.min(ac.customSpeedKt, maxLandableKt, upcomingTurnLimitKt * 1.06));
             decelKtPerSec = Math.max(decelKtPerSec, 22);
           } else {
-            desiredKt = ac.z > 3 ? Math.max(20, ac.customSpeedKt) : Math.max(0, ac.customSpeedKt);
+            // Even with manual speed slider, respect curve physics so aircraft slows into sharp turns instead of drifting!
+            const manualRaw = ac.z > 3 ? Math.max(20, ac.customSpeedKt) : Math.max(0, ac.customSpeedKt);
+            const antiDriftCap = ac.aligningToSpline
+              ? (isGroundMode ? 6.5 : (env.patternTurnKt || 130) * 1.05)
+              : upcomingTurnLimitKt * (isGroundMode ? 1.15 : 1.08);
+            desiredKt = Math.min(manualRaw, antiDriftCap);
             if (ac.activeCommand === 'TAXI' && remTotal < 18 && desiredKt > 6) {
               desiredKt = 6;
             }
+            decelKtPerSec = Math.max(decelKtPerSec, isGroundMode ? 14 : 18);
           }
         }
 
@@ -2575,23 +2676,45 @@ html, body {
 
         if (ac.aligningToSpline) {
           const isGround = ac.z <= 2.5;
-          const lookDist = isGround ? Math.max(24, env.taxiFilletRadiusM * 1.6) : Math.max(160, ac.speedKt * 1.4);
-          const lookS = Math.min(sp.totalLen, ac.splineS + lookDist);
-          const targetPt = evalSpline2D(sp.pieces, sp.totalLen, lookS);
-          const toTargetAng = Math.atan2(targetPt.y - ac.y, targetPt.x - ac.x);
+          const nextRouteWp = ac.activeRoute.length > 0 ? ac.activeRoute[Math.min(ac.routeIndex, ac.activeRoute.length - 1)] : null;
+          const lookDist = isGround ? Math.max(26, env.taxiFilletRadiusM * 1.5) : Math.max(200, ac.speedKt * 1.6);
+          const fallbackPt = evalSpline2D(sp.pieces, sp.totalLen, Math.min(sp.totalLen, ac.splineS + lookDist));
+          const aimPt = nextRouteWp && Math.hypot(nextRouteWp.x - ac.x, nextRouteWp.y - ac.y) > (isGround ? 14 : 90)
+            ? nextRouteWp
+            : fallbackPt;
+
+          const toTargetAng = Math.atan2(aimPt.y - ac.y, aimPt.x - ac.x);
           const diff = angleDiff(toTargetAng, ac.headingRad);
 
-          const turnRate = isGround ? env.groundTurnRateRadSec : env.turnRateRadSec * 1.55;
-          const maxTurn = turnRate * dt;
-          if (stepM > 0.01) {
-            ac.headingRad += Math.abs(diff) <= maxTurn ? diff : Math.sign(diff) * maxTurn;
-            ac.x += Math.cos(ac.headingRad) * stepM;
-            ac.y += Math.sin(ac.headingRad) * stepM;
+          if (isGround) {
+            // Strict nosewheel-steered rolling arc: turn rate is proportional to wheel forward roll stepM -> ZERO drift!
+            const minWheelTurnRadius = Math.max(2.5, (env.taxiFilletRadiusM || 18) * 0.55);
+            const maxWheelTurn = stepM / minWheelTurnRadius;
+            if (stepM > 0.002) {
+              ac.headingRad += Math.abs(diff) <= maxWheelTurn ? diff : Math.sign(diff) * maxWheelTurn;
+              ac.x += Math.cos(ac.headingRad) * stepM;
+              ac.y += Math.sin(ac.headingRad) * stepM;
+            }
+            ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 5 * dt);
+          } else {
+            // Smooth coordinated airborne turn: bank rolls smoothly at <=13.5 deg/s, turn rate comes directly from bank!
+            const desiredBank = Math.max(-(env.maxBankDeg || 25), Math.min(env.maxBankDeg || 25, (diff / 0.38) * (env.maxBankDeg || 25)));
+            const maxRollStep = 13.5 * dt;
+            const dBank = desiredBank - ac.bankDeg;
+            ac.bankDeg += Math.abs(dBank) <= maxRollStep ? dBank : Math.sign(dBank) * maxRollStep;
+
+            const vMps = Math.max(22, ac.speedKt * KT_TO_MPS);
+            const coordOmega = (GRAVITY * Math.tan((ac.bankDeg * Math.PI) / 180)) / vMps;
+            if (stepM > 0.01) {
+              ac.headingRad = normalizeAngle(ac.headingRad + coordOmega * dt);
+              ac.x += Math.cos(ac.headingRad) * stepM;
+              ac.y += Math.sin(ac.headingRad) * stepM;
+            }
           }
 
           let bestS = ac.splineS;
           let bestDist = Infinity;
-          const scanEnd = Math.min(sp.totalLen, ac.splineS + lookDist * 1.5);
+          const scanEnd = Math.min(sp.totalLen, ac.splineS + lookDist * 1.6);
           for (let s = ac.splineS; s <= scanEnd; s += isGround ? 3 : 12) {
             const p = evalSpline2D(sp.pieces, sp.totalLen, s);
             const d = Math.hypot(p.x - ac.x, p.y - ac.y);
@@ -2606,21 +2729,27 @@ html, body {
           stepVerticalPhysics(ac, curAltGuide, env, dt);
 
           const alignedPt = evalSpline2D(sp.pieces, sp.totalLen, ac.splineS);
-          const headErr = Math.abs(angleDiff(alignedPt.heading, ac.headingRad));
-          const targetBank = !isGround ? Math.max(-(env.maxBankDeg || 25), Math.min(env.maxBankDeg || 25, (diff / 0.35) * 24)) : 0;
-          ac.bankDeg += (targetBank - ac.bankDeg) * Math.min(1, 4 * dt);
+          const headErrToSpline = Math.abs(angleDiff(alignedPt.heading, ac.headingRad));
+          const headErrToAim = Math.abs(angleDiff(toTargetAng, ac.headingRad));
 
-          if (headErr < 0.14 && bestDist < (isGround ? 8 : 38)) {
+          if (headErrToSpline < 0.025 && bestDist < (isGround ? 0.6 : 6)) {
             ac.aligningToSpline = false;
-          } else if (!isGround && headErr < 0.24 && bestDist > 45 && ac.activeRoute.length > 0) {
-            // Re-anchor exact fillet spline from post-turn airborne position so intercept to touchdown is 100% precise!
+          } else if (headErrToAim < (isGround ? 0.025 : 0.035) && ac.activeRoute.length > 0) {
+            // Re-anchor exact C1 tangent fillet spline from current wheel/flight position -> ZERO lateral jump or drift!
             const remRoute = ac.activeRoute.slice(Math.min(ac.routeIndex, ac.activeRoute.length - 1));
-            const reSpline = buildFilletPath({ x: ac.x, y: ac.y, z: ac.z, type: 'air' }, remRoute, false, env);
-            if (reSpline && reSpline.totalLen > 20) {
+            const reSpline = buildFilletPath(
+              { x: ac.x, y: ac.y, z: isGround ? 0 : ac.z, type: isGround ? 'ground' : 'air' },
+              remRoute,
+              ac.activeCommand === 'TAXI' || env.isVehicle,
+              env
+            );
+            if (reSpline && reSpline.totalLen > (isGround ? 4 : 20)) {
               ac.activeRoute = remRoute;
               ac.routeIndex = 0;
               ac.spline = reSpline;
               ac.splineS = 0;
+              ac.aligningToSpline = false;
+            } else {
               ac.aligningToSpline = false;
             }
           }
@@ -2641,27 +2770,32 @@ html, body {
 
           stepVerticalPhysics(ac, nextAltGuide, env, dt);
 
-          if (stepM > 0.002) {
+          // Lock fuselage nose cleanly to C1 path tangent so velocity vector & nose heading match 100% (ZERO sideslip!)
+          if (stepM > 0.001) {
             const hDiff = angleDiff(next2D.heading, ac.headingRad);
-            if (Math.abs(hDiff) > 0.02) {
-              const maxRate = (ac.z <= 2.5 ? (env.groundTurnRateRadSec || 0.45) * 1.6 : 0.85) * dt;
-              ac.headingRad += Math.abs(hDiff) <= maxRate ? hDiff : Math.sign(hDiff) * maxRate;
-            } else {
-              ac.headingRad = next2D.heading;
-            }
+            const pathOmega = Number.isFinite(next2D.radius) && next2D.radius > 1
+              ? (ac.speedKt * KT_TO_MPS) / next2D.radius
+              : 0;
+            const maxTrackRate = Math.max(2.2, pathOmega * 1.65) * dt;
+            ac.headingRad += Math.abs(hDiff) <= maxTrackRate ? hDiff : Math.sign(hDiff) * maxTrackRate;
           }
 
-          const rollLeadS = Math.min(sp.totalLen, ac.splineS + ac.speedKt * KT_TO_MPS * 1.1);
+          // Smooth roll-in / roll-out bank anticipation (1.5s lead + 13.5 deg/s roll rate limit!)
+          const vMps = ac.speedKt * KT_TO_MPS;
+          const rollLeadS = Math.min(sp.totalLen, ac.splineS + vMps * 1.5);
           const lead2D = evalSpline2D(sp.pieces, sp.totalLen, rollLeadS);
-          const activeCurv = Math.abs(next2D.curvature) > 0.0001 ? next2D : (Math.abs(lead2D.curvature) > 0.0001 ? lead2D : next2D);
+          const activeCurv = Math.abs(next2D.curvature) > 0.0001
+            ? next2D
+            : (Math.abs(lead2D.curvature) > 0.0001 ? { ...lead2D, curvature: lead2D.curvature * 0.65 } : next2D);
 
           let targetBank = 0;
-          if (!env.isVehicle && ac.z > 3.5 && Math.abs(activeCurv.curvature) > 0.0001) {
-            const vMps = ac.speedKt * KT_TO_MPS;
+          if (!env.isVehicle && ac.z > 3.5 && Math.abs(activeCurv.curvature) > 0.00005) {
             const idealBankRad = Math.atan((vMps * vMps * Math.abs(activeCurv.curvature)) / GRAVITY);
             targetBank = activeCurv.dir * Math.min(env.maxBankDeg, (idealBankRad * 180) / Math.PI);
           }
-          ac.bankDeg += (targetBank - ac.bankDeg) * Math.min(1, 3.8 * dt);
+          const maxRollStep = (ac.aircraftType === 'A333' ? 11.0 : 13.5) * dt;
+          const dBank = targetBank - ac.bankDeg;
+          ac.bankDeg += Math.abs(dBank) <= maxRollStep ? dBank : Math.sign(dBank) * maxRollStep;
         }
 
         let passedIdx = 0;
@@ -2766,11 +2900,13 @@ html, body {
         return;
       }
 
-      // 4. CONTINUOUS 360° LEFT OR RIGHT ORBIT
+      // 4. CONTINUOUS 360° LEFT OR RIGHT ORBIT (Smooth Roll-In!)
       if ((ac.activeCommand === 'ORBIT_L' || ac.activeCommand === 'ORBIT_R' || ac.activeCommand === 'ORBIT') && ac.orbitCenter && !env.isVehicle) {
         const oc = ac.orbitCenter;
-        const targetSpd = ac.customSpeedKt !== null ? Math.max(20, ac.customSpeedKt) : env.patternTurnKt;
-        ac.speedKt += (targetSpd - ac.speedKt) * Math.min(1, 2.2 * dt);
+        const maxOrbSpd = Math.sqrt(oc.radius * GRAVITY * Math.tan(((env.maxBankDeg || 25) * Math.PI) / 180)) / KT_TO_MPS;
+        const rawTargetSpd = ac.customSpeedKt !== null ? Math.max(20, ac.customSpeedKt) : env.patternTurnKt;
+        const targetSpd = Math.min(rawTargetSpd, maxOrbSpd * 1.05);
+        ac.speedKt += (targetSpd - ac.speedKt) * Math.min(1, 2.0 * dt);
         const speedMps = ac.speedKt * KT_TO_MPS;
         const angularVel = (speedMps / oc.radius) * oc.dir;
         const radialAngle = Math.atan2(ac.y - oc.y, ac.x - oc.x) + angularVel * dt;
@@ -2779,7 +2915,10 @@ html, body {
         ac.y = oc.y + Math.sin(radialAngle) * oc.radius;
         stepVerticalPhysics(ac, { desiredZ: oc.z, distToStationEnd: 0, targetEndZ: oc.z, phase: 'CRUISE' }, env, dt);
         ac.headingRad = normalizeAngle(radialAngle + (Math.PI / 2) * oc.dir);
-        ac.bankDeg += (22 * oc.dir - ac.bankDeg) * Math.min(1, 4 * dt);
+        const idealOrbBank = ((Math.atan((speedMps * speedMps) / (oc.radius * GRAVITY)) * 180) / Math.PI) * oc.dir;
+        const dBank = idealOrbBank - ac.bankDeg;
+        const maxRoll = 13.5 * dt;
+        ac.bankDeg += Math.abs(dBank) <= maxRoll ? dBank : Math.sign(dBank) * maxRoll;
         finalizeMetrics(ac, prevZ, dt);
         return;
       }
@@ -2841,7 +2980,7 @@ html, body {
       usedCallsigns.clear();
       nextAcSeq = 10;
 
-      // 1. IFR B738 Departure at Gate 404 -> LTFM
+      // 1. IFR B738 Departure at Gate 404 -> LTFM (West of LTAC -> Even+500: 8500 FT!)
       createAircraft({
         id: 'AC_1',
         callsign: 'THY214',
@@ -2852,30 +2991,28 @@ html, body {
         gate: '404',
         airway: 'UW71',
         squawk: '4215',
-        assignedLevel: 'FL280',
+        assignedLevel: '8500 FT',
         star: 'SID-03R',
-        waypointId: 'S404',
-        headingRad: -Math.PI / 2
+        waypointId: 'S404'
       });
 
-      // 2. IFR A320 Departure at Gate 102 -> LTAI
+      // 2. IFR A320 Departure at Gate 102 -> LTCG (East of LTAC -> Odd+500: 7500 FT!)
       createAircraft({
         id: 'AC_2',
         callsign: 'PGT408',
         rules: 'IFR',
         aircraftType: 'A320',
         origin: 'LTAC',
-        dest: 'LTAI',
+        dest: 'LTCG',
         gate: '102',
-        airway: 'UN131',
+        airway: 'UW73',
         squawk: '4232',
-        assignedLevel: 'FL310',
+        assignedLevel: '7500 FT',
         star: 'SID-03R',
-        waypointId: 'S102',
-        headingRad: -Math.PI * 0.75
+        waypointId: 'S102'
       });
 
-      // 3. VFR Gulfstream V Business Jet at Stand 302 -> LTBJ (1xxx VFR squawk!)
+      // 3. VFR Gulfstream V Business Jet at Stand 302 -> LTBJ (West of LTAC -> Even+500: 6500 FT!)
       createAircraft({
         id: 'AC_3',
         callsign: 'TC-GLF',
@@ -2888,8 +3025,7 @@ html, body {
         squawk: '1342',
         assignedLevel: '6500 FT',
         star: 'VFR DEP',
-        waypointId: 'S302',
-        headingRad: -Math.PI / 2
+        waypointId: 'S302'
       });
 
       // 4. VFR Beechcraft King Air 200 on Downwind from LTFM (1xxx VFR squawk!)
@@ -3047,6 +3183,17 @@ html, body {
           return { ok: true };
         }
 
+        case 'SET_STRIP_CATEGORY': {
+          const ac = aircraftMap.get(msg.id);
+          if (!ac) return { ok: false };
+          const validCats = ['DEP', 'ARR', 'GND', 'LOCAL', null];
+          const cat = msg.category || null;
+          if (validCats.includes(cat)) {
+            ac.stripCategory = cat;
+          }
+          return { ok: true };
+        }
+
         case 'TOGGLE_UNIT_EFFECT': {
           const ac = aircraftMap.get(msg.id);
           if (!ac) return { ok: false };
@@ -3154,6 +3301,7 @@ html, body {
           squawk: ac.squawk,
           assignedLevel: ac.assignedLevel,
           star: ac.star,
+          stripCategory: ac.stripCategory || null,
           x: Math.round(ac.x * 10) / 10,
           y: Math.round(ac.y * 10) / 10,
           z: Math.round(ac.z * 10) / 10,
@@ -4624,28 +4772,40 @@ html, body {
   });
 
   AIRPORT.WAYPOINTS.filter((w) => w.category === 'stand').forEach((st) => {
-    // Concrete oil/tire wear pad + red/white stand safety envelope + yellow T-stop bar!
-    worldLitBuilder.addBox(st.x, 0.056, st.y, 26, 0.01, 34, [0.33, 0.36, 0.40, 1]);
+    // Oriented concrete stand wear pad + red safety box + yellow T-stop bar aligned with stand lead-in!
+    const ang = typeof st.leadX === 'number' && typeof st.leadY === 'number'
+      ? Math.atan2(st.leadY - st.y, st.leadX - st.x)
+      : -Math.PI * 0.5;
+    const fx = Math.cos(ang);
+    const fz = Math.sin(ang);
+    const rx = -fz;
+    const rz = fx;
+    const pt = (f, r) => [st.x + fx * f + rx * r, st.y + fz * f + rz * r];
+
+    const padPoly = [pt(-17, -13), pt(17, -13), pt(17, 13), pt(-17, 13)];
+    worldLitBuilder.addExtrudedPolygon(padPoly, 0.05, 0.058, [0.33, 0.36, 0.40, 1], [0.34, 0.37, 0.41, 1]);
+
     const boxHalfW = 14.5;
     const boxHalfL = 18.5;
     const redLine = [0.88, 0.20, 0.20, 1];
     const whtLine = [0.94, 0.96, 0.98, 1];
+    const yelLine = [0.96, 0.78, 0.12, 1];
     worldMarkingsBuilder.addPolylineRibbon(
       [
-        [st.x - boxHalfW, st.y - boxHalfL],
-        [st.x + boxHalfW, st.y - boxHalfL],
-        [st.x + boxHalfW, st.y + boxHalfL],
-        [st.x - boxHalfW, st.y + boxHalfL],
-        [st.x - boxHalfW, st.y - boxHalfL]
+        pt(-boxHalfL, -boxHalfW),
+        pt(boxHalfL, -boxHalfW),
+        pt(boxHalfL, boxHalfW),
+        pt(-boxHalfL, boxHalfW),
+        pt(-boxHalfL, -boxHalfW)
       ],
       0.45,
       0.068,
       redLine
     );
-    worldMarkingsBuilder.addBox(st.x, 0.074, st.y, 1.1, 0.015, 22, [0.12, 0.14, 0.16, 1]);
-    worldMarkingsBuilder.addBox(st.x, 0.078, st.y, 0.62, 0.015, 22, [0.96, 0.78, 0.12, 1]);
-    worldMarkingsBuilder.addBox(st.x, 0.078, st.y - 9.5, 9.5, 0.015, 0.9, [0.96, 0.78, 0.12, 1]);
-    worldMarkingsBuilder.addBox(st.x, 0.078, st.y - 6.0, 5.5, 0.015, 0.55, whtLine);
+    worldMarkingsBuilder.addPolylineRibbon([pt(-11, 0), pt(11, 0)], 1.08, 0.074, [0.12, 0.14, 0.16, 1]);
+    worldMarkingsBuilder.addPolylineRibbon([pt(-11, 0), pt(11, 0)], 0.60, 0.078, yelLine);
+    worldMarkingsBuilder.addPolylineRibbon([pt(9.0, -4.6), pt(9.0, 4.6)], 0.85, 0.078, yelLine);
+    worldMarkingsBuilder.addPolylineRibbon([pt(5.5, -2.8), pt(5.5, 2.8)], 0.52, 0.078, whtLine);
   });
 
   // --- FLARED TAXIWAY INTERSECTION FILLETS & TAXIWAYS ---
@@ -4856,49 +5016,184 @@ html, body {
   })();
 
   // ============================================================================
-  // HIGH-DETAIL CYLINDRICAL & AERODYNAMIC 3D AIRCRAFT FLEET MODELS
-  // (GLF4, GLF5, BE20, BE40, C172, DH8D, B738, A320, A333 + Retractable Gear!)
+  // HIGH-PRECISION REALISTIC 3D AIRCRAFT FLEET MODELS
+  // (Smooth 20-Seg Fuselages, 6-Ring Ogive Radomes, Contoured Flush Cockpit Glass,
+  //  Multi-Blade Propellers, ZERO Nose Light Cubes, & Retractable Gear!)
   // ============================================================================
-  function buildNavLightsForSpan(noseX, wingX, halfSpanZ, wingY, tailX = -12, tailY = 4) {
+  function buildNavLightsForSpan(wingX, halfSpanZ, wingY, dorsalY, tailX = -12, tailY = 4) {
     const mb = new MeshBuilder();
-    mb.addBox(wingX, wingY, -halfSpanZ, 1.0, 1.0, 1.0, [1.0, 0.14, 0.14, 1]); // Port Red Nav
-    mb.addBox(wingX, wingY, halfSpanZ, 1.0, 1.0, 1.0, [0.14, 1.0, 0.30, 1]);  // Starboard Green Nav
-    mb.addBox(noseX, wingY * 0.72, 0, 2.0, 1.7, 2.0, [1.0, 0.98, 0.88, 1]);   // Nose Taxi/Landing Light
-    mb.addBox(wingX + 1.2, wingY - 0.15, -2.4, 1.2, 0.8, 1.1, [1.0, 0.97, 0.85, 1]); // Wing Root Landing Light L
-    mb.addBox(wingX + 1.2, wingY - 0.15, 2.4, 1.2, 0.8, 1.1, [1.0, 0.97, 0.85, 1]);  // Wing Root Landing Light R
-    mb.addBox(0, wingY + 1.9, 0, 1.1, 0.9, 1.1, [1.0, 0.18, 0.08, 1]);        // Upper Anti-Collision Beacon
-    mb.addBox(tailX, tailY, 0, 0.9, 0.9, 0.9, [1.0, 1.0, 1.0, 1]);            // White Tail Strobe
+    // Subtle, flush, realistic aviation LED emitters ONLY at wingtips, dorsal spine & tailcone (NO nose light cube!)
+    mb.addFrustumX(wingX - 0.18, wingY, -halfSpanZ, 0.16, 0.16, wingX + 0.18, wingY, -halfSpanZ, 0.10, 0.10, [1.0, 0.12, 0.12, 1], 8, true, true);
+    mb.addFrustumX(wingX - 0.18, wingY, halfSpanZ, 0.16, 0.16, wingX + 0.18, wingY, halfSpanZ, 0.10, 0.10, [0.12, 1.0, 0.28, 1], 8, true, true);
+    mb.addFrustumX(-0.22, dorsalY + 0.08, 0, 0.15, 0.12, 0.22, dorsalY + 0.08, 0, 0.15, 0.12, [1.0, 0.15, 0.06, 1], 8, true, true);
+    mb.addFrustumX(tailX - 0.15, tailY, 0, 0.14, 0.14, tailX + 0.15, tailY, 0, 0.14, 0.14, [1.0, 0.99, 0.95, 1], 8, true, true);
     return mb.upload();
   }
 
-  // Helper: Cylindrical Turbofan Engine Nacelle with Silver Intake Ring, Dark Fan Disc & Exhaust Cone
-  function addTurbofanNacelle(mb, cx, cy, cz, len, radius, cowlingCol) {
-    const silver = [0.84, 0.88, 0.92, 1];
-    const fanDark = [0.11, 0.14, 0.18, 1];
-    const exhaustCol = [0.32, 0.35, 0.40, 1];
-    const xFront = cx + len * 0.5;
-    const xRear = cx - len * 0.5;
-    // Silver intake lip
-    mb.addFrustumX(xFront - len * 0.14, cy, cz, radius, radius, xFront, cy, cz, radius * 0.88, radius * 0.88, silver, 12, false, false);
-    // Dark recessed turbofan face + spinner cone
-    mb.addFrustumX(xFront - len * 0.16, cy, cz, 0.01, 0.01, xFront - len * 0.10, cy, cz, radius * 0.83, radius * 0.83, fanDark, 12, false, true);
-    mb.addFrustumX(xFront - len * 0.10, cy, cz, radius * 0.22, radius * 0.22, xFront - len * 0.02, cy, cz, 0.03, 0.03, silver, 8);
-    // Main smooth cowling barrel
-    mb.addFrustumX(xRear + len * 0.22, cy, cz, radius * 0.92, radius * 0.92, xFront - len * 0.14, cy, cz, radius, radius, cowlingCol, 12);
-    // Tapered core exhaust nozzle
-    mb.addFrustumX(xRear - len * 0.12, cy, cz, radius * 0.52, radius * 0.52, xRear + len * 0.22, cy, cz, radius * 0.88, radius * 0.88, exhaustCol, 10, true, false);
+  // Smooth 6-Ring Parabolic Ogive Nose Radome with natural downward aerodynamic droop
+  function addOgiveRadome(mb, xBase, cy, rY, rZ, noseLen, droopY, bodyCol, tipCol, segs = 20) {
+    const rings = 6;
+    for (let i = 0; i < rings; i++) {
+      const t1 = i / rings;
+      const t2 = (i + 1) / rings;
+      const x1 = xBase + t1 * noseLen;
+      const x2 = xBase + t2 * noseLen;
+      const y1 = cy - droopY * Math.pow(t1, 1.55);
+      const y2 = cy - droopY * Math.pow(t2, 1.55);
+      const prof1 = Math.pow(Math.max(0, 1 - t1 * t1), 0.56);
+      const prof2 = i === rings - 1 ? 0.04 : Math.pow(Math.max(0, 1 - t2 * t2), 0.56);
+      const col = i >= rings - 1 && tipCol ? tipCol : bodyCol;
+      mb.addFrustumX(x1, y1, 0, rY * prof1, rZ * prof1, x2, y2, 0, rY * prof2, rZ * prof2, col, segs, false, i === rings - 1);
+    }
   }
 
-  // 1. GULFSTREAM IV & GULFSTREAM V (Sleek Cylindrical Executive Jets + Oval Windows + Rear Nacelles!)
+  // Smooth 4-Ring Tapered Rear Fuselage Tailcone curving upward to metallic APU exhaust nozzle
+  function addSmoothTailCone(mb, xRearBase, cy, rY, rZ, tailLen, riseY, bodyCol, segs = 20) {
+    const rings = 4;
+    for (let i = 0; i < rings; i++) {
+      const t1 = i / rings;
+      const t2 = (i + 1) / rings;
+      const xA = xRearBase - t2 * tailLen;
+      const xB = xRearBase - t1 * tailLen;
+      const yA = cy + riseY * Math.pow(t2, 1.35);
+      const yB = cy + riseY * Math.pow(t1, 1.35);
+      const sA = Math.max(0.14, 1 - Math.pow(t2, 1.18) * 0.86);
+      const sB = Math.max(0.14, 1 - Math.pow(t1, 1.18) * 0.86);
+      mb.addFrustumX(xA, yA, 0, rY * sA, rZ * sA * 0.92, xB, yB, 0, rY * sB, rZ * sB * 0.92, bodyCol, segs);
+    }
+    const apuX = xRearBase - tailLen;
+    const apuY = cy + riseY;
+    mb.addFrustumX(apuX - tailLen * 0.11, apuY + riseY * 0.05, 0, rY * 0.08, rZ * 0.08, apuX, apuY, 0, rY * 0.14, rZ * 0.13, [0.36, 0.40, 0.46, 1], 10, true, false);
+  }
+
+  // Flush Contoured Multi-Pane Cockpit Windshield (hugs upper radome contour without protruding!)
+  function addContouredWindshield(mb, xStart, xEnd, cy, rY, rZ, glassCol) {
+    const arcAngles = [-0.88, -0.52, -0.17, 0.17, 0.52, 0.88];
+    const yCenterF = cy + rY * 0.10;
+    const yCenterR = cy + rY * 0.24;
+    for (let i = 0; i < arcAngles.length - 1; i++) {
+      const a1 = arcAngles[i];
+      const a2 = arcAngles[i + 1];
+      const zR1 = Math.sin(a1) * rZ * 0.94;
+      const yR1 = yCenterR + Math.cos(a1) * rY * 0.56;
+      const zR2 = Math.sin(a2) * rZ * 0.94;
+      const yR2 = yCenterR + Math.cos(a2) * rY * 0.56;
+
+      const zF1 = Math.sin(a1) * rZ * 0.70;
+      const yF1 = yCenterF + Math.cos(a1) * rY * 0.34;
+      const zF2 = Math.sin(a2) * rZ * 0.70;
+      const yF2 = yCenterF + Math.cos(a2) * rY * 0.34;
+
+      const n = [0.42, 0.75, Math.sin((a1 + a2) * 0.5) * 0.52];
+      mb.addQuad([xStart, yR1, zR1], [xStart, yR2, zR2], [xEnd, yF2, zF2], [xEnd, yF1, zF1], n, glassCol);
+    }
+  }
+
+  // Flush Curved Cabin Window Strip & Entry Door Outlines on Cylindrical Fuselage Sides
+  function addCabinWindowsAndDoors(mb, cylHalf, cy, rY, rZ, numWins, winLen, winH, glassCol, doorCol) {
+    const span = cylHalf * 1.66;
+    const step = numWins > 1 ? span / (numWins - 1) : 0;
+    const yBot = cy + rY * 0.08;
+    const yTop = yBot + winH;
+    for (let s = -1; s <= 1; s += 2) {
+      const zSide = s * (rZ * 0.992);
+      const n = [0, 0.12, s];
+      for (let w = 0; w < numWins; w++) {
+        const wx = cylHalf * 0.80 - w * step;
+        const p1 = [wx - winLen * 0.5, yBot, zSide];
+        const p2 = [wx + winLen * 0.5, yBot, zSide];
+        const p3 = [wx + winLen * 0.5, yTop, zSide];
+        const p4 = [wx - winLen * 0.5, yTop, zSide];
+        if (s > 0) mb.addQuad(p1, p2, p3, p4, n, glassCol);
+        else mb.addQuad(p2, p1, p4, p3, n, glassCol);
+      }
+      // Forward & Aft Passenger Door Outlines
+      if (doorCol) {
+        [cylHalf * 0.91, -cylHalf * 0.89].forEach((dx) => {
+          const dw = winLen * 1.45;
+          const dBot = cy - rY * 0.24;
+          const dTop = cy + rY * 0.44;
+          const p1 = [dx - dw * 0.5, dBot, zSide];
+          const p2 = [dx + dw * 0.5, dBot, zSide];
+          const p3 = [dx + dw * 0.5, dTop, zSide];
+          const p4 = [dx - dw * 0.5, dTop, zSide];
+          if (s > 0) mb.addQuad(p1, p2, p3, p4, n, doorCol);
+          else mb.addQuad(p2, p1, p4, p3, n, doorCol);
+        });
+      }
+    }
+  }
+
+  // High-Detail 16-Segment Turbofan Engine Nacelle (Sculpted Inlet Lip, Fan Disc, Bypass Cowl & Core Nozzle)
+  function addTurbofanNacelle(mb, cx, cy, cz, len, radius, cowlingCol) {
+    const silver = [0.82, 0.86, 0.91, 1];
+    const fanDark = [0.09, 0.12, 0.16, 1];
+    const exhaustCol = [0.28, 0.32, 0.37, 1];
+    const xFront = cx + len * 0.5;
+    const xRear = cx - len * 0.5;
+    // Contoured metallic inlet lip
+    mb.addFrustumX(xFront - len * 0.12, cy, cz, radius, radius, xFront, cy, cz, radius * 0.86, radius * 0.86, silver, 16);
+    mb.addFrustumX(xFront - len * 0.18, cy, cz, radius * 0.78, radius * 0.78, xFront, cy, cz, radius * 0.86, radius * 0.86, [0.45, 0.50, 0.56, 1], 16);
+    // Dark recessed fan blades + polished titanium spinner cone
+    mb.addFrustumX(xFront - len * 0.19, cy, cz, 0.01, 0.01, xFront - len * 0.16, cy, cz, radius * 0.79, radius * 0.79, fanDark, 16, false, true);
+    mb.addFrustumX(xFront - len * 0.16, cy, cz, radius * 0.22, radius * 0.22, xFront - len * 0.04, cy, cz, 0.02, 0.02, silver, 10, false, true);
+    // Sculpted outer bypass barrel (2 smooth stages)
+    mb.addFrustumX(cx - len * 0.08, cy, cz, radius * 1.02, radius * 0.99, xFront - len * 0.12, cy, cz, radius, radius, cowlingCol, 16);
+    mb.addFrustumX(xRear + len * 0.18, cy, cz, radius * 0.84, radius * 0.84, cx - len * 0.08, cy, cz, radius * 1.02, radius * 0.99, cowlingCol, 16);
+    // Primary metallic core exhaust cone
+    mb.addFrustumX(xRear - len * 0.10, cy, cz, radius * 0.44, radius * 0.44, xRear + len * 0.18, cy, cz, radius * 0.78, radius * 0.78, exhaustCol, 14, true, false);
+  }
+
+  // Real 3D Multi-Blade Propeller + Spinner Cone + Subtle Motion Disc
+  function addPropellerAssembly(mb, xBase, py, pz, bladeRadius, numBlades, spinnerLen, spinnerR, spinnerCol) {
+    const bladeDark = [0.13, 0.15, 0.18, 1];
+    const tipYellow = [0.96, 0.80, 0.12, 1];
+    mb.addFrustumX(xBase, py, pz, spinnerR, spinnerR, xBase + spinnerLen * 0.65, py, pz, spinnerR * 0.52, spinnerR * 0.52, spinnerCol, 12);
+    mb.addFrustumX(xBase + spinnerLen * 0.65, py, pz, spinnerR * 0.52, spinnerR * 0.52, xBase + spinnerLen, py, pz, 0.02, 0.02, spinnerCol, 10, false, true);
+
+    const bx = xBase + spinnerLen * 0.34;
+    const halfChord = Math.max(0.07, bladeRadius * 0.075);
+    for (let b = 0; b < numBlades; b++) {
+      const ang = (b / numBlades) * Math.PI * 2 + 0.38;
+      const dy = Math.sin(ang);
+      const dz = Math.cos(ang);
+      const pyIn = py + dy * (spinnerR * 0.7);
+      const pzIn = pz + dz * (spinnerR * 0.7);
+      const pyMid = py + dy * (bladeRadius * 0.86);
+      const pzMid = pz + dz * (bladeRadius * 0.86);
+      const pyTip = py + dy * bladeRadius;
+      const pzTip = pz + dz * bladeRadius;
+
+      const cyPerp = -dz * halfChord;
+      const czPerp = dy * halfChord;
+      const pitchX = halfChord * 0.45;
+
+      const p1 = [bx - pitchX, pyIn - cyPerp * 0.7, pzIn - czPerp * 0.7];
+      const p2 = [bx + pitchX, pyIn + cyPerp * 0.7, pzIn + czPerp * 0.7];
+      const p3 = [bx + pitchX * 0.7, pyMid + cyPerp, pzMid + czPerp];
+      const p4 = [bx - pitchX * 0.7, pyMid - cyPerp, pzMid - czPerp];
+      mb.addQuad(p1, p2, p3, p4, [1, 0, 0], bladeDark);
+      mb.addQuad(p4, p3, p2, p1, [-1, 0, 0], bladeDark);
+
+      const t1 = [bx - pitchX * 0.5, pyTip - cyPerp * 0.65, pzTip - czPerp * 0.65];
+      const t2 = [bx + pitchX * 0.5, pyTip + cyPerp * 0.65, pzTip + czPerp * 0.65];
+      mb.addQuad(p4, p3, t2, t1, [1, 0, 0], tipYellow);
+      mb.addQuad(t1, t2, p3, p4, [-1, 0, 0], tipYellow);
+    }
+    // Thin subtle motion-blur ring
+    mb.addFrustumX(bx - 0.015, py, pz, bladeRadius, bladeRadius, bx + 0.015, py, pz, bladeRadius, bladeRadius, [0.78, 0.85, 0.92, 0.28], 16, true, true);
+  }
+
+  // 1. GULFSTREAM IV & GULFSTREAM V (20-Seg Fuselage, 6-Ring Ogive Nose, Panoramic Oval Windows & Rear Rolls-Royce Nacelles!)
   function buildGulfstreamMesh(isG5) {
     const mb = new MeshBuilder();
     const gb = new MeshBuilder();
     const white = [0.97, 0.98, 1.0, 1];
-    const belly = [0.86, 0.89, 0.93, 1];
+    const belly = [0.85, 0.89, 0.93, 1];
     const stripe = isG5 ? [0.72, 0.12, 0.24, 1] : [0.10, 0.30, 0.66, 1];
     const gold = [0.90, 0.74, 0.22, 1];
-    const glass = [0.09, 0.16, 0.26, 1];
-    const nacCol = [0.92, 0.95, 0.99, 1];
+    const glass = [0.08, 0.15, 0.24, 1];
+    const nacCol = [0.94, 0.96, 1.0, 1];
 
     const cylHalf = isG5 ? 10.2 : 8.8;
     const rY = 1.24;
@@ -4907,41 +5202,33 @@ html, body {
     const halfSpan = isG5 ? 14.2 : 11.8;
     const tailTopY = isG5 ? 7.9 : 7.2;
 
-    // Smooth circular fuselage + tapered tailcone + 3-stage aerodynamic nose radome
-    mb.addFrustumX(-cylHalf, cy, 0, rY, rZ, cylHalf, cy, 0, rY, rZ, white, 14);
-    mb.addFrustumX(-cylHalf - 5.2, cy + 0.55, 0, 0.22, 0.20, -cylHalf, cy, 0, rY, rZ, white, 14, true, false);
-    mb.addFrustumX(cylHalf, cy - 0.06, 0, rY, rZ, cylHalf + 2.2, cy - 0.18, 0, rY * 0.74, rZ * 0.74, white, 14);
-    mb.addFrustumX(cylHalf + 2.2, cy - 0.18, 0, rY * 0.74, rZ * 0.74, cylHalf + 4.1, cy - 0.30, 0, rY * 0.36, rZ * 0.36, white, 12);
-    mb.addFrustumX(cylHalf + 4.1, cy - 0.30, 0, rY * 0.36, rZ * 0.36, cylHalf + 5.1, cy - 0.36, 0, 0.05, 0.05, [0.22, 0.25, 0.30, 1], 10, false, true);
+    mb.addFrustumX(-cylHalf, cy, 0, rY, rZ, cylHalf, cy, 0, rY, rZ, white, 20);
+    addSmoothTailCone(mb, -cylHalf, cy, rY, rZ, 5.4, 0.56, white, 20);
+    addOgiveRadome(mb, cylHalf, cy, rY, rZ, 5.0, 0.34, white, [0.22, 0.26, 0.30, 1], 20);
 
-    // Executive cheatline + wraparound cockpit glass + signature Gulfstream panoramic oval windows
-    mb.addFrustumX(-cylHalf + 0.4, cy - 0.12, 0, 0.22, rZ + 0.03, cylHalf + 1.2, cy - 0.12, 0, 0.18, rZ * 0.85 + 0.03, stripe, 10);
-    mb.addFrustumX(-cylHalf + 0.4, cy - 0.30, 0, 0.10, rZ + 0.025, cylHalf + 1.0, cy - 0.30, 0, 0.08, rZ * 0.82 + 0.025, gold, 10);
-    mb.addFrustumX(cylHalf + 0.3, cy + 0.38, 0, 0.56, rZ * 0.82, cylHalf + 2.1, cy + 0.18, 0, 0.36, rZ * 0.62, glass, 10);
-    const winCount = isG5 ? 7 : 6;
-    for (let w = 0; w < winCount; w++) {
-      const wx = cylHalf - 2.2 - w * 2.15;
-      mb.addBox(wx, cy + 0.26, 0, 0.92, 0.46, rZ * 2.03, glass);
-    }
+    // Executive double cheatline + flush contoured wraparound windshield + Gulfstream panoramic oval windows
+    mb.addFrustumX(-cylHalf - 1.2, cy - 0.14, 0, 0.18, rZ * 0.96 + 0.018, cylHalf + 1.5, cy - 0.16, 0, 0.14, rZ * 0.84 + 0.018, stripe, 16);
+    mb.addFrustumX(-cylHalf - 1.0, cy - 0.30, 0, 0.08, rZ * 0.95 + 0.016, cylHalf + 1.2, cy - 0.30, 0, 0.07, rZ * 0.80 + 0.016, gold, 16);
+    addContouredWindshield(mb, cylHalf + 0.35, cylHalf + 2.15, cy, rY, rZ, glass);
+    addCabinWindowsAndDoors(mb, cylHalf * 0.82, cy, rY, rZ, isG5 ? 7 : 6, 0.96, 0.48, glass, [0.76, 0.81, 0.87, 1]);
 
-    // Wing-body belly fairing + 3D Airfoil Swept Wings + Tall Canted Gulfstream Winglets + Rear Nacelles
-    mb.addFrustumX(-3.8, cy - 0.68, 0, 0.52, rZ * 1.12, 4.2, cy - 0.68, 0, 0.48, rZ * 1.08, belly, 10);
+    // Wing-body fairing + Swept Low Airfoil Wings + Canted Gulfstream Winglets + Rear Turbofans
+    mb.addFrustumX(-4.2, cy - 0.72, 0, 0.50, rZ * 1.12, 4.4, cy - 0.72, 0, 0.46, rZ * 1.08, belly, 14, true, true);
     for (let s = -1; s <= 1; s += 2) {
-      mb.addAirfoilWing(3.6, -3.0, 1.42, s * 1.05, -3.2, -6.2, 1.92, s * halfSpan, 0.44, 0.18, white, belly);
-      mb.addFin3D(-3.3, -6.1, 1.88, -4.4, -6.5, 4.35, s * halfSpan, s * (halfSpan + 0.45), 0.12, stripe);
-      // Horizontal pylon + Cylindrical Rear-Mounted Rolls-Royce Turbofans
-      mb.addBox(-7.4, 2.52, s * 1.45, 2.6, 0.28, 1.2, white);
+      mb.addAirfoilWing(3.8, -3.1, 1.42, s * 1.04, -3.2, -6.2, 1.94, s * halfSpan, 0.46, 0.16, white, belly);
+      mb.addFin3D(-3.3, -6.1, 1.90, -4.5, -6.5, 4.38, s * halfSpan, s * (halfSpan + 0.48), 0.11, stripe);
+      mb.addAirfoilWing(-6.2, -8.8, 2.52, s * 0.95, -6.4, -8.7, 2.58, s * 2.18, 0.24, 0.20, white, belly);
       addTurbofanNacelle(mb, -7.6, 2.62, s * 2.18, 5.1, 0.78, nacCol);
     }
 
-    // Swept 3D Vertical Stabilizer + Bullet Fairing + Swept T-Tail Horizontal Stabilizer
-    mb.addFin3D(-8.4, -13.2, cy + 0.9, -12.4, -15.4, tailTopY, 0, 0, 0.22, stripe);
-    mb.addFrustumX(-15.6, tailTopY, 0, 0.24, 0.24, -11.8, tailTopY, 0, 0.28, 0.28, white, 8, true, true);
+    // Dorsal Fin Fillet + Swept Vertical Stabilizer + T-Tail Bullet & Swept Stabilizer
+    mb.addFin3D(-5.5, -9.2, cy + rY * 0.85, -8.4, -9.4, cy + rY * 1.45, 0, 0, 0.14, white);
+    mb.addFin3D(-8.2, -13.3, cy + 0.95, -12.4, -15.4, tailTopY, 0, 0, 0.22, stripe);
+    mb.addFrustumX(-15.7, tailTopY, 0, 0.20, 0.20, -11.6, tailTopY, 0, 0.26, 0.26, white, 12, true, true);
     for (let s = -1; s <= 1; s += 2) {
-      mb.addAirfoilWing(-12.1, -14.8, tailTopY, 0, -14.0, -15.8, tailTopY - 0.15, s * (isG5 ? 4.4 : 3.9), 0.22, 0.10, white, belly);
+      mb.addAirfoilWing(-12.0, -14.8, tailTopY, 0, -14.0, -15.8, tailTopY - 0.14, s * (isG5 ? 4.4 : 3.9), 0.22, 0.09, white, belly);
     }
 
-    // Retractable Tricycle Landing Gear
     gb.addLandingGearAssembly(cylHalf + 1.2, 1.35, 0.36, 0, 0.36, 0.20, true, false);
     gb.addLandingGearAssembly(-1.3, 1.38, 0.45, -2.15, 0.45, 0.26, true, false);
     gb.addLandingGearAssembly(-1.3, 1.38, 0.45, 2.15, 0.45, 0.26, true, false);
@@ -4950,11 +5237,11 @@ html, body {
       mesh: mb.upload(),
       gear: gb.upload(),
       fixedGear: false,
-      lights: buildNavLightsForSpan(cylHalf + 4.8, -4.7, halfSpan + 0.3, 1.95, -15.6, tailTopY)
+      lights: buildNavLightsForSpan(-4.7, halfSpan + 0.15, 1.95, cy + rY, -cylHalf - 5.4, cy + 0.56)
     };
   }
 
-  // 2. BEECHCRAFT KING AIR 200 (Rounded Twin-Turboprop + PT6 Cowlings + 4-Blade Spinners + T-Tail!)
+  // 2. BEECHCRAFT KING AIR 200 (Smooth Pressurized Cabin, PT6A Nacelles + Real 4-Blade Propellers & T-Tail!)
   function buildBeech200Mesh() {
     const mb = new MeshBuilder();
     const gb = new MeshBuilder();
@@ -4962,36 +5249,35 @@ html, body {
     const belly = [0.85, 0.88, 0.92, 1];
     const navy = [0.12, 0.34, 0.68, 1];
     const gold = [0.90, 0.70, 0.16, 1];
-    const glass = [0.10, 0.19, 0.29, 1];
-    const propDisc = [0.76, 0.84, 0.90, 0.65];
+    const glass = [0.09, 0.18, 0.27, 1];
 
     const cy = 1.72;
-    mb.addFrustumX(-4.8, cy, 0, 0.98, 0.92, 4.8, cy, 0, 0.98, 0.92, white, 12);
-    mb.addFrustumX(-7.6, cy + 0.32, 0, 0.18, 0.16, -4.8, cy, 0, 0.98, 0.92, white, 12, true, false);
-    mb.addFrustumX(4.8, cy - 0.05, 0, 0.96, 0.90, 6.8, cy - 0.18, 0, 0.58, 0.56, white, 12);
-    mb.addFrustumX(6.8, cy - 0.18, 0, 0.58, 0.56, 8.2, cy - 0.28, 0, 0.08, 0.08, [0.20, 0.24, 0.28, 1], 10, false, true);
+    const rY = 0.98;
+    const rZ = 0.92;
+    mb.addFrustumX(-4.8, cy, 0, rY, rZ, 4.8, cy, 0, rY, rZ, white, 18);
+    addSmoothTailCone(mb, -4.8, cy, rY, rZ, 3.1, 0.34, white, 18);
+    addOgiveRadome(mb, 4.8, cy, rY, rZ, 3.3, 0.26, white, [0.18, 0.22, 0.26, 1], 18);
 
-    mb.addFrustumX(-4.8, cy - 0.12, 0, 0.16, 0.95, 5.8, cy - 0.14, 0, 0.14, 0.78, navy, 10);
-    mb.addFrustumX(-4.8, cy - 0.26, 0, 0.08, 0.94, 5.6, cy - 0.26, 0, 0.07, 0.76, gold, 10);
-    mb.addFrustumX(4.2, cy + 0.36, 0, 0.46, 0.78, 5.8, cy + 0.16, 0, 0.28, 0.58, glass, 10);
-    for (let w = 0; w < 5; w++) {
-      mb.addBox(3.0 - w * 1.45, cy + 0.22, 0, 0.55, 0.42, 1.88, glass);
+    mb.addFrustumX(-5.2, cy - 0.14, 0, 0.14, rZ + 0.015, 5.8, cy - 0.16, 0, 0.11, rZ * 0.78 + 0.015, navy, 14);
+    mb.addFrustumX(-5.0, cy - 0.27, 0, 0.07, rZ + 0.014, 5.5, cy - 0.27, 0, 0.06, rZ * 0.75 + 0.014, gold, 14);
+    addContouredWindshield(mb, 4.35, 5.95, cy, rY, rZ, glass);
+    addCabinWindowsAndDoors(mb, 3.6, cy, rY, rZ, 5, 0.56, 0.42, glass, null);
+
+    // Straight Low Airfoil Wings + Sculpted PT6A Turboprop Nacelles + Chrome Exhaust Stacks + 4-Blade Props!
+    for (let s = -1; s <= 1; s += 2) {
+      mb.addAirfoilWing(2.1, -0.7, 1.22, s * 0.84, 1.4, -0.4, 1.64, s * 8.65, 0.36, 0.14, white, belly);
+      mb.addFrustumX(-0.6, 1.32, s * 3.25, 0.36, 0.34, 1.4, 1.32, s * 3.25, 0.54, 0.50, white, 14, true, false);
+      mb.addFrustumX(1.4, 1.32, s * 3.25, 0.54, 0.50, 3.85, 1.34, s * 3.25, 0.44, 0.42, white, 14);
+      // Lower chin air scoop on PT6 nacelle
+      mb.addFrustumX(2.4, 1.02, s * 3.25, 0.22, 0.24, 3.75, 1.08, s * 3.25, 0.18, 0.22, navy, 10, true, true);
+      addPropellerAssembly(mb, 3.85, 1.34, s * 3.25, 1.36, 4, 0.72, 0.26, [0.86, 0.90, 0.95, 1]);
     }
 
-    // Straight Low Airfoil Wings + Twin PT6A Turboprop Nacelles & Spinners
+    mb.addFin3D(-3.0, -5.0, cy + 0.75, -4.6, -5.2, cy + 1.25, 0, 0, 0.10, white);
+    mb.addFin3D(-4.5, -7.2, cy + 0.72, -6.2, -8.2, 5.45, 0, 0, 0.16, navy);
+    mb.addFrustumX(-8.3, 5.44, 0, 0.16, 0.16, -5.9, 5.44, 0, 0.20, 0.20, white, 10, true, true);
     for (let s = -1; s <= 1; s += 2) {
-      mb.addAirfoilWing(2.1, -0.6, 1.22, s * 0.85, 1.4, -0.4, 1.62, s * 8.65, 0.34, 0.14, white, belly);
-      mb.addFrustumX(-0.4, 1.32, s * 3.25, 0.46, 0.44, 3.8, 1.32, s * 3.25, 0.54, 0.50, white, 12, true, false);
-      mb.addBox(1.8, 1.32, s * 3.25, 3.8, 0.18, 1.04, navy);
-      // Polished Chrome Propeller Spinner + Translucent Prop Disc
-      mb.addFrustumX(3.8, 1.32, s * 3.25, 0.26, 0.26, 4.55, 1.32, s * 3.25, 0.03, 0.03, [0.85, 0.89, 0.94, 1], 10, false, true);
-      mb.addFrustumX(4.02, 1.32, s * 3.25, 1.38, 1.38, 4.10, 1.32, s * 3.25, 1.38, 1.38, propDisc, 14, true, true);
-    }
-
-    // Iconic King Air Swept T-Tail
-    mb.addFin3D(-4.6, -7.2, cy + 0.7, -6.2, -8.2, 5.45, 0, 0, 0.16, navy);
-    for (let s = -1; s <= 1; s += 2) {
-      mb.addAirfoilWing(-6.1, -7.8, 5.42, 0, -6.8, -8.1, 5.42, s * 2.85, 0.18, 0.09, white, belly);
+      mb.addAirfoilWing(-6.1, -7.8, 5.42, 0, -6.8, -8.1, 5.42, s * 2.85, 0.18, 0.08, white, belly);
     }
 
     gb.addLandingGearAssembly(5.9, 1.15, 0.34, 0, 0.34, 0.18, false, false);
@@ -5002,38 +5288,38 @@ html, body {
       mesh: mb.upload(),
       gear: gb.upload(),
       fixedGear: false,
-      lights: buildNavLightsForSpan(8.0, 0.8, 8.75, 1.62, -8.1, 5.45)
+      lights: buildNavLightsForSpan(0.8, 8.72, 1.64, cy + rY, -7.9, cy + 0.34)
     };
   }
 
-  // 3. BEECHCRAFT BEECHJET 400A (Sleek Cylindrical Light Bizjet + Rear Nacelles + T-Tail!)
+  // 3. BEECHCRAFT BEECHJET 400A (Smooth Ogive Light Jet + Flush Windshield + Rear JT15D Turbofans!)
   function buildBeech400Mesh() {
     const mb = new MeshBuilder();
     const gb = new MeshBuilder();
     const white = [0.97, 0.98, 1.0, 1];
     const belly = [0.85, 0.88, 0.92, 1];
     const accent = [0.08, 0.52, 0.78, 1];
-    const glass = [0.10, 0.18, 0.28, 1];
+    const glass = [0.09, 0.17, 0.26, 1];
 
     const cy = 1.68;
-    mb.addFrustumX(-5.4, cy, 0, 0.96, 0.92, 5.4, cy, 0, 0.96, 0.92, white, 12);
-    mb.addFrustumX(-8.2, cy + 0.38, 0, 0.18, 0.16, -5.4, cy, 0, 0.96, 0.92, white, 12, true, false);
-    mb.addFrustumX(5.4, cy - 0.06, 0, 0.94, 0.90, 7.6, cy - 0.20, 0, 0.52, 0.50, white, 12);
-    mb.addFrustumX(7.6, cy - 0.20, 0, 0.52, 0.50, 9.1, cy - 0.30, 0, 0.06, 0.06, [0.20, 0.24, 0.28, 1], 10, false, true);
+    const rY = 0.96;
+    const rZ = 0.92;
+    mb.addFrustumX(-5.4, cy, 0, rY, rZ, 5.4, cy, 0, rY, rZ, white, 18);
+    addSmoothTailCone(mb, -5.4, cy, rY, rZ, 3.1, 0.38, white, 18);
+    addOgiveRadome(mb, 5.4, cy, rY, rZ, 3.6, 0.28, white, [0.20, 0.24, 0.28, 1], 18);
 
-    mb.addFrustumX(-5.4, cy - 0.12, 0, 0.18, 0.95, 6.4, cy - 0.14, 0, 0.14, 0.76, accent, 10);
-    mb.addFrustumX(4.8, cy + 0.35, 0, 0.45, 0.76, 6.6, cy + 0.15, 0, 0.28, 0.56, glass, 10);
-    for (let w = 0; w < 5; w++) {
-      mb.addBox(3.6 - w * 1.45, cy + 0.20, 0, 0.52, 0.40, 1.88, glass);
-    }
+    mb.addFrustumX(-5.8, cy - 0.14, 0, 0.15, rZ + 0.015, 6.4, cy - 0.16, 0, 0.12, rZ * 0.76 + 0.015, accent, 14);
+    addContouredWindshield(mb, 4.85, 6.55, cy, rY, rZ, glass);
+    addCabinWindowsAndDoors(mb, 4.1, cy, rY, rZ, 5, 0.54, 0.40, glass, null);
 
     for (let s = -1; s <= 1; s += 2) {
-      mb.addAirfoilWing(2.2, -1.8, 1.12, s * 0.85, -1.4, -3.5, 1.45, s * 7.35, 0.32, 0.14, white, belly);
-      mb.addBox(-4.2, 2.12, s * 1.15, 1.8, 0.22, 0.8, white);
-      addTurbofanNacelle(mb, -4.3, 2.18, s * 1.62, 3.4, 0.54, [0.90, 0.93, 0.97, 1]);
+      mb.addAirfoilWing(2.3, -1.8, 1.12, s * 0.84, -1.4, -3.5, 1.46, s * 7.35, 0.34, 0.13, white, belly);
+      mb.addAirfoilWing(-3.4, -5.2, 2.12, s * 0.82, -3.5, -5.1, 2.16, s * 1.62, 0.20, 0.16, white, belly);
+      addTurbofanNacelle(mb, -4.3, 2.18, s * 1.62, 3.5, 0.54, [0.92, 0.95, 0.99, 1]);
     }
 
-    mb.addFin3D(-5.0, -7.8, cy + 0.7, -6.8, -8.8, 5.25, 0, 0, 0.16, accent);
+    mb.addFin3D(-4.9, -7.8, cy + 0.72, -6.8, -8.8, 5.25, 0, 0, 0.16, accent);
+    mb.addFrustumX(-8.9, 5.24, 0, 0.16, 0.16, -6.5, 5.24, 0, 0.20, 0.20, white, 10, true, true);
     for (let s = -1; s <= 1; s += 2) {
       mb.addAirfoilWing(-6.7, -8.4, 5.22, 0, -7.5, -8.8, 5.18, s * 2.55, 0.18, 0.08, white, belly);
     }
@@ -5046,49 +5332,47 @@ html, body {
       mesh: mb.upload(),
       gear: gb.upload(),
       fixedGear: false,
-      lights: buildNavLightsForSpan(8.8, -2.5, 7.45, 1.48, -8.8, 5.25)
+      lights: buildNavLightsForSpan(-2.5, 7.42, 1.48, cy + rY, -8.5, cy + 0.38)
     };
   }
 
-  // 4. BOMBARDIER DASH 8 Q400 (Long Cylindrical High-Wing Regional Turboprop + PW150A Nacelles + Tall T-Tail!)
+  // 4. BOMBARDIER DASH 8 Q400 (20-Seg Slender Regional Airframe + PW150A Nacelles + 6-Blade Scimitar Props!)
   function buildDash8Mesh() {
     const mb = new MeshBuilder();
     const gb = new MeshBuilder();
     const white = [0.96, 0.98, 1.0, 1];
     const belly = [0.84, 0.88, 0.92, 1];
     const teal = [0.06, 0.58, 0.56, 1];
-    const glass = [0.10, 0.20, 0.30, 1];
-    const propDisc = [0.75, 0.83, 0.90, 0.68];
+    const glass = [0.09, 0.18, 0.28, 1];
 
     const cy = 2.15;
-    mb.addFrustumX(-12.2, cy, 0, 1.36, 1.32, 12.8, cy, 0, 1.36, 1.32, white, 14);
-    mb.addFrustumX(-16.8, cy + 0.62, 0, 0.24, 0.22, -12.2, cy, 0, 1.36, 1.32, white, 14, true, false);
-    mb.addFrustumX(12.8, cy - 0.08, 0, 1.34, 1.30, 15.6, cy - 0.26, 0, 0.82, 0.80, white, 14);
-    mb.addFrustumX(15.6, cy - 0.26, 0, 0.82, 0.80, 17.6, cy - 0.42, 0, 0.10, 0.10, [0.20, 0.24, 0.28, 1], 10, false, true);
+    const rY = 1.36;
+    const rZ = 1.32;
+    mb.addFrustumX(-12.2, cy, 0, rY, rZ, 12.8, cy, 0, rY, rZ, white, 20);
+    addSmoothTailCone(mb, -12.2, cy, rY, rZ, 5.0, 0.64, white, 20);
+    addOgiveRadome(mb, 12.8, cy, rY, rZ, 4.7, 0.38, white, [0.16, 0.20, 0.24, 1], 20);
 
-    mb.addFrustumX(-12.0, cy - 0.28, 0, 0.24, 1.35, 13.8, cy - 0.28, 0, 0.20, 1.12, teal, 10);
-    mb.addFrustumX(13.0, cy + 0.48, 0, 0.58, 1.08, 15.2, cy + 0.20, 0, 0.36, 0.80, glass, 10);
-    for (let w = 0; w < 14; w++) {
-      mb.addBox(11.0 - w * 1.62, cy + 0.24, 0, 0.46, 0.42, 2.68, glass);
-    }
+    mb.addFrustumX(-12.8, cy - 0.28, 0, 0.20, rZ + 0.018, 14.0, cy - 0.30, 0, 0.16, rZ * 0.82 + 0.018, teal, 16);
+    addContouredWindshield(mb, 13.0, 15.1, cy, rY, rZ, glass);
+    addCabinWindowsAndDoors(mb, 11.2, cy, rY, rZ, 16, 0.44, 0.44, glass, [0.74, 0.80, 0.86, 1]);
 
-    // High Wing Center Fairing + Straight High Airfoil Wings + Long PW150A Nacelles & 6-Blade Prop Discs!
-    mb.addBox(1.5, 3.55, 0, 4.2, 0.48, 3.2, white);
+    // Aerodynamic High-Wing Saddle Fairing + High Straight Wings + Long PW150A Nacelles + 6-Blade Props!
+    mb.addFrustumX(-1.4, cy + rY * 0.92, 0, 0.38, 1.48, 3.8, cy + rY * 0.92, 0, 0.36, 1.42, white, 12, true, true);
     for (let s = -1; s <= 1; s += 2) {
-      mb.addAirfoilWing(3.2, -0.2, 3.58, s * 1.25, 2.1, 0.1, 3.68, s * 14.25, 0.44, 0.18, white, belly);
-      mb.addFrustumX(-0.8, 2.85, s * 4.85, 0.55, 0.52, 5.8, 2.85, s * 4.85, 0.68, 0.64, teal, 12, true, false);
-      mb.addFrustumX(5.8, 2.85, s * 4.85, 0.38, 0.38, 6.85, 2.85, s * 4.85, 0.04, 0.04, [0.90, 0.93, 0.97, 1], 10, false, true);
-      mb.addFrustumX(6.15, 2.85, s * 4.85, 2.05, 2.05, 6.25, 2.85, s * 4.85, 2.05, 2.05, propDisc, 16, true, true);
+      mb.addAirfoilWing(3.3, -0.3, 3.56, s * 1.22, 2.1, 0.1, 3.66, s * 14.25, 0.46, 0.17, white, belly);
+      mb.addFrustumX(-1.4, 2.92, s * 4.85, 0.42, 0.40, 2.2, 2.86, s * 4.85, 0.68, 0.64, teal, 14, true, false);
+      mb.addFrustumX(2.2, 2.86, s * 4.85, 0.68, 0.64, 5.85, 2.86, s * 4.85, 0.56, 0.54, teal, 14);
+      addPropellerAssembly(mb, 5.85, 2.86, s * 4.85, 2.05, 6, 0.96, 0.36, [0.92, 0.95, 0.98, 1]);
     }
 
-    // Tall Regional T-Tail + Dorsal Fillet
-    mb.addFin3D(-10.8, -15.6, cy + 1.0, -13.6, -16.8, 8.45, 0, 0, 0.24, teal);
-    mb.addFrustumX(-17.0, 8.45, 0, 0.28, 0.28, -13.2, 8.45, 0, 0.30, 0.30, white, 8, true, true);
+    // Long Q400 Dorsal Fin Fillet + Swept Vertical Tail + Bullet T-Tail
+    mb.addFin3D(-7.2, -11.4, cy + rY * 0.82, -10.8, -11.6, cy + rY * 1.65, 0, 0, 0.16, teal);
+    mb.addFin3D(-10.8, -15.6, cy + 1.05, -13.6, -16.8, 8.45, 0, 0, 0.24, teal);
+    mb.addFrustumX(-17.1, 8.45, 0, 0.24, 0.24, -13.1, 8.45, 0, 0.28, 0.28, white, 12, true, true);
     for (let s = -1; s <= 1; s += 2) {
-      mb.addAirfoilWing(-13.4, -16.2, 8.42, 0, -14.4, -16.6, 8.42, s * 4.65, 0.24, 0.11, white, belly);
+      mb.addAirfoilWing(-13.4, -16.2, 8.42, 0, -14.4, -16.6, 8.42, s * 4.65, 0.24, 0.10, white, belly);
     }
 
-    // Long Nacelle-Retracting Main Gear + Nose Gear
     gb.addLandingGearAssembly(13.6, 1.35, 0.38, 0, 0.38, 0.20, true, false);
     gb.addLandingGearAssembly(1.1, 2.65, 0.48, -4.85, 0.48, 0.24, true, false);
     gb.addLandingGearAssembly(1.1, 2.65, 0.48, 4.85, 0.48, 0.24, true, false);
@@ -5097,72 +5381,68 @@ html, body {
       mesh: mb.upload(),
       gear: gb.upload(),
       fixedGear: false,
-      lights: buildNavLightsForSpan(17.4, 1.6, 14.35, 3.7, -16.8, 8.45)
+      lights: buildNavLightsForSpan(1.5, 14.32, 3.68, cy + rY + 0.25, -17.2, cy + 0.64)
     };
   }
 
-  // 5. CESSNA 172 SKYHAWK (Rounded Cabin + Wing V-Struts + Spinner + Fixed Wheel-Spats Tricycle Gear!)
+  // 5. CESSNA 172 SKYHAWK (Sculpted Cowling, Panoramic Cabin Glass, Wing V-Struts, 2-Blade Prop & Wheel Spats!)
   function buildC172Mesh() {
     const mb = new MeshBuilder();
     const gb = new MeshBuilder();
     const white = [0.97, 0.99, 1.0, 1];
     const belly = [0.86, 0.90, 0.94, 1];
     const trim = [0.12, 0.66, 0.42, 1];
-    const glass = [0.11, 0.22, 0.32, 1];
-    const propDisc = [0.75, 0.82, 0.88, 0.65];
+    const glass = [0.10, 0.21, 0.31, 1];
 
-    // Rounded cabin + engine cowling + tapered empennage cone
-    mb.addFrustumX(-1.8, 1.48, 0, 0.86, 0.80, 2.6, 1.48, 0, 0.86, 0.80, white, 12);
-    mb.addFrustumX(2.6, 1.42, 0, 0.80, 0.76, 4.6, 1.38, 0, 0.56, 0.62, white, 12, false, true);
-    mb.addFrustumX(-7.2, 1.62, 0, 0.22, 0.18, -1.8, 1.48, 0, 0.82, 0.76, white, 12, true, false);
-    mb.addFrustumX(-6.8, 1.38, 0, 0.16, 0.24, 4.4, 1.24, 0, 0.20, 0.82, trim, 10);
+    // Sculpted Cabin + Tapered Lycoming Engine Cowling + Empennage Tailcone
+    mb.addFrustumX(-1.8, 1.48, 0, 0.86, 0.80, 2.4, 1.48, 0, 0.86, 0.80, white, 16);
+    mb.addFrustumX(2.4, 1.42, 0, 0.80, 0.78, 3.8, 1.38, 0, 0.66, 0.72, white, 16);
+    mb.addFrustumX(3.8, 1.38, 0, 0.66, 0.72, 4.65, 1.36, 0, 0.44, 0.56, white, 16, false, true);
+    mb.addFrustumX(-7.2, 1.62, 0, 0.20, 0.16, -1.8, 1.48, 0, 0.82, 0.76, white, 16, true, false);
+    mb.addFrustumX(-6.8, 1.38, 0, 0.12, 0.20, 4.4, 1.24, 0, 0.15, 0.81, trim, 12);
 
-    // Panoramic Cessna Wraparound Windshield, Side & Rear Windows
-    mb.addFrustumX(0.2, 1.98, 0, 0.48, 0.74, 2.7, 1.82, 0, 0.34, 0.68, glass, 10);
-    mb.addBox(1.1, 1.95, 0, 2.5, 0.65, 1.48, glass);
+    // Flush Contoured Windshield + Side Cabin Windows + Rear Omni-Vision Window
+    addContouredWindshield(mb, 1.55, 2.85, 1.54, 0.88, 0.80, glass);
+    addCabinWindowsAndDoors(mb, 1.15, 1.55, 0.82, 0.79, 2, 1.15, 0.52, glass, null);
 
-    // High Cambered Wing + Diagonal Cessna Wing V-Struts!
+    // High Cambered Airfoil Wing + Wing Struts + 2-Blade Propeller & Chrome Spinner
     for (let s = -1; s <= 1; s += 2) {
-      mb.addAirfoilWing(2.3, 0.1, 2.58, s * 0.6, 2.1, 0.4, 2.72, s * 6.2, 0.26, 0.14, white, belly);
-      mb.addBox(1.9, 2.66, s * 3.2, 0.42, 0.12, 5.8, trim);
-      // Diagonal wing strut from lower fuselage to mid-wing!
-      const stPts = [[1.2, 1.02, s * 0.75], [1.35, 1.02, s * 0.75], [1.45, 2.58, s * 3.35], [1.30, 2.58, s * 3.35]];
+      mb.addAirfoilWing(2.35, 0.05, 2.56, s * 0.55, 2.15, 0.42, 2.72, s * 6.22, 0.26, 0.13, white, belly);
+      const stPts = [[1.25, 0.98, s * 0.72], [1.38, 0.98, s * 0.72], [1.48, 2.56, s * 3.40], [1.35, 2.56, s * 3.40]];
       mb.addQuad(stPts[0], stPts[1], stPts[2], stPts[3], [0, 0, s], white);
       mb.addQuad(stPts[3], stPts[2], stPts[1], stPts[0], [0, 0, -s], white);
     }
 
-    // Swept Tail Fin + Horizontal Tailplane + Chrome Prop Spinner & Disc
-    mb.addFin3D(-5.4, -7.4, 1.65, -6.6, -7.8, 3.85, 0, 0, 0.12, trim);
+    mb.addFin3D(-3.8, -5.6, 1.56, -5.4, -5.8, 2.05, 0, 0, 0.08, trim);
+    mb.addFin3D(-5.3, -7.4, 1.62, -6.6, -7.8, 3.85, 0, 0, 0.12, trim);
     for (let s = -1; s <= 1; s += 2) {
-      mb.addAirfoilWing(-6.0, -7.4, 1.68, 0, -6.4, -7.5, 1.68, s * 2.35, 0.14, 0.08, white, belly);
+      mb.addAirfoilWing(-6.0, -7.4, 1.68, 0, -6.4, -7.5, 1.68, s * 2.35, 0.14, 0.07, white, belly);
     }
-    mb.addFrustumX(4.6, 1.38, 0, 0.28, 0.28, 5.35, 1.38, 0, 0.03, 0.03, trim, 10, false, true);
-    mb.addFrustumX(4.92, 1.38, 0, 1.28, 1.28, 5.00, 1.38, 0, 1.28, 1.28, propDisc, 14, true, true);
+    addPropellerAssembly(mb, 4.65, 1.36, 0, 1.24, 2, 0.68, 0.25, trim);
 
-    // Fixed Tricycle Gear + Aerodynamic Wheel Fairings ("Wheel Pants")
-    gb.addLandingGearAssembly(3.5, 1.05, 0.30, 0, 0.28, 0.16, false, false);
-    gb.addLandingGearAssembly(0.5, 1.08, 0.32, -1.42, 0.30, 0.18, false, false);
-    gb.addLandingGearAssembly(0.5, 1.08, 0.32, 1.42, 0.30, 0.18, false, false);
-    gb.addFrustumX(3.05, 0.36, 0, 0.22, 0.18, 3.95, 0.36, 0, 0.16, 0.14, white, 8, true, true);
-    gb.addFrustumX(0.05, 0.38, -1.42, 0.24, 0.18, 0.95, 0.38, -1.42, 0.16, 0.14, trim, 8, true, true);
-    gb.addFrustumX(0.05, 0.38, 1.42, 0.24, 0.18, 0.95, 0.38, 1.42, 0.16, 0.14, trim, 8, true, true);
+    gb.addLandingGearAssembly(3.5, 1.02, 0.30, 0, 0.28, 0.16, false, false);
+    gb.addLandingGearAssembly(0.5, 1.05, 0.32, -1.42, 0.30, 0.18, false, false);
+    gb.addLandingGearAssembly(0.5, 1.05, 0.32, 1.42, 0.30, 0.18, false, false);
+    gb.addFrustumX(3.05, 0.36, 0, 0.20, 0.16, 3.95, 0.36, 0, 0.14, 0.12, white, 10, true, true);
+    gb.addFrustumX(0.05, 0.38, -1.42, 0.22, 0.17, 0.95, 0.38, -1.42, 0.14, 0.12, trim, 10, true, true);
+    gb.addFrustumX(0.05, 0.38, 1.42, 0.22, 0.17, 0.95, 0.38, 1.42, 0.14, 0.12, trim, 10, true, true);
 
     return {
       mesh: mb.upload(),
       gear: gb.upload(),
       fixedGear: true,
-      lights: buildNavLightsForSpan(5.2, 1.3, 6.25, 2.72, -7.7, 3.85)
+      lights: buildNavLightsForSpan(1.3, 6.26, 2.72, 2.62, -7.4, 1.65)
     };
   }
 
-  // 6. COMMERCIAL JET AIRLINERS (B738, A320, A333 Widebody — Smooth Cylindrical Tubes + High-Bypass Turbofans!)
+  // 6. COMMERCIAL JET AIRLINERS (B738, A320, A333 Widebody — 20-Seg Tubes, 6-Ring Ogive Noses & High-Bypass Turbofans!)
   function buildAirlinerMesh(tailColor, lengthScale = 1.0, isWidebody = false) {
     const mb = new MeshBuilder();
     const gb = new MeshBuilder();
     const white = [0.96, 0.98, 1.0, 1];
     const belly = [0.80, 0.84, 0.89, 1];
-    const glass = [0.09, 0.16, 0.26, 1];
-    const engineCol = [0.91, 0.94, 0.98, 1];
+    const glass = [0.08, 0.15, 0.24, 1];
+    const engineCol = [0.93, 0.95, 0.99, 1];
 
     const cylHalf = 12.8 * lengthScale;
     const rY = (isWidebody ? 2.05 : 1.92) * lengthScale * (isWidebody ? 0.86 : 1.0);
@@ -5170,102 +5450,112 @@ html, body {
     const cy = 2.55 * lengthScale;
     const span = 17.8 * lengthScale;
 
-    // Main Cylindrical Pressurized Fuselage + Belly Wing-Box Fairing
-    mb.addFrustumX(-cylHalf, cy, 0, rY, rZ, cylHalf, cy, 0, rY, rZ, white, 16);
-    mb.addFrustumX(-4.8 * lengthScale, cy - rY * 0.62, 0, rY * 0.48, rZ * 1.08, 5.2 * lengthScale, cy - rY * 0.62, 0, rY * 0.45, rZ * 1.05, belly, 12);
+    // 20-Segment Smooth Cylindrical Airframe + Sculpted Wing-Body Belly Fairing
+    mb.addFrustumX(-cylHalf, cy, 0, rY, rZ, cylHalf, cy, 0, rY, rZ, white, 20);
+    mb.addFrustumX(-5.2 * lengthScale, cy - rY * 0.64, 0, rY * 0.46, rZ * 1.07, 5.4 * lengthScale, cy - rY * 0.64, 0, rY * 0.43, rZ * 1.04, belly, 14, true, true);
 
-    // 3-Stage Rounded Airliner Radome Nose + Cockpit 6-Pane Windshield + Cabin Window Line!
-    mb.addFrustumX(cylHalf, cy - 0.08 * lengthScale, 0, rY, rZ, cylHalf + 2.4 * lengthScale, cy - 0.24 * lengthScale, 0, rY * 0.78, rZ * 0.78, white, 16);
-    mb.addFrustumX(cylHalf + 2.4 * lengthScale, cy - 0.24 * lengthScale, 0, rY * 0.78, rZ * 0.78, cylHalf + 4.4 * lengthScale, cy - 0.44 * lengthScale, 0, rY * 0.42, rZ * 0.42, white, 14);
-    mb.addFrustumX(cylHalf + 4.4 * lengthScale, cy - 0.44 * lengthScale, 0, rY * 0.42, rZ * 0.42, cylHalf + 5.5 * lengthScale, cy - 0.56 * lengthScale, 0, 0.08, 0.08, white, 12, false, true);
+    // 6-Ring Parabolic Ogive Radome Nose + Contoured Flush 6-Pane Cockpit Windshield + Cabin Windows & Entry Doors!
+    addOgiveRadome(mb, cylHalf, cy, rY, rZ, 5.5 * lengthScale, 0.52 * lengthScale, white, [0.88, 0.91, 0.95, 1], 20);
+    addContouredWindshield(mb, cylHalf + 0.55 * lengthScale, cylHalf + 2.75 * lengthScale, cy, rY, rZ, glass);
+    addCabinWindowsAndDoors(
+      mb,
+      cylHalf,
+      cy,
+      rY,
+      rZ,
+      isWidebody ? 28 : 20,
+      0.34 * lengthScale,
+      0.38 * lengthScale,
+      glass,
+      [0.72, 0.78, 0.85, 1]
+    );
 
-    mb.addFrustumX(cylHalf + 0.5 * lengthScale, cy + rY * 0.34, 0, rY * 0.38, rZ * 0.82, cylHalf + 2.6 * lengthScale, cy + rY * 0.10, 0, rY * 0.26, rZ * 0.60, glass, 10);
-    const numWins = isWidebody ? 22 : 16;
-    const winSpan = (cylHalf * 1.75) / numWins;
-    for (let w = 0; w < numWins; w++) {
-      const wx = cylHalf * 0.86 - w * winSpan;
-      mb.addBox(wx, cy + rY * 0.22, 0, winSpan * 0.42, 0.34 * lengthScale, rZ * 2.02, glass);
-    }
+    // Smooth 4-Ring Tapered Tailcone + Metallic APU Exhaust
+    addSmoothTailCone(mb, -cylHalf, cy, rY, rZ, 6.8 * lengthScale, rY * 0.40, white, 20);
 
-    // Tapered Rear Fuselage Tailcone + Metallic APU Exhaust Tip
-    mb.addFrustumX(-cylHalf - 6.2 * lengthScale, cy + rY * 0.36, 0, rY * 0.20, rZ * 0.18, -cylHalf, cy, 0, rY, rZ, white, 16);
-    mb.addFrustumX(-cylHalf - 7.1 * lengthScale, cy + rY * 0.40, 0, 0.12, 0.12, -cylHalf - 6.2 * lengthScale, cy + rY * 0.36, 0, rY * 0.20, rZ * 0.18, [0.42, 0.46, 0.52, 1], 10, true, false);
-
-    // Swept 3D Cambered Airfoil Wings + Flap Track Fairings + Blended Winglets + Underwing High-Bypass Turbofans!
+    // Swept 3D Cambered Airfoil Wings + Flap Track Fairings + Blended Winglets + High-Bypass Turbofans
     for (let s = -1; s <= 1; s += 2) {
       mb.addAirfoilWing(
-        5.0 * lengthScale,
-        -3.2 * lengthScale,
+        5.1 * lengthScale,
+        -3.3 * lengthScale,
         cy - rY * 0.32,
-        s * rZ * 0.88,
+        s * rZ * 0.86,
         -2.8 * lengthScale,
         -6.8 * lengthScale,
-        cy + rY * 0.26,
+        cy + rY * 0.28,
         s * span,
-        0.72 * lengthScale,
-        0.22 * lengthScale,
+        0.74 * lengthScale,
+        0.21 * lengthScale,
         [0.92, 0.95, 0.98, 1],
         belly
       );
-      // Tall Airline-Livery Blended Winglet
       mb.addFin3D(
         -3.0 * lengthScale,
         -6.6 * lengthScale,
-        cy + rY * 0.24,
-        -4.4 * lengthScale,
+        cy + rY * 0.25,
+        -4.5 * lengthScale,
         -7.1 * lengthScale,
-        cy + rY * 1.65,
+        cy + rY * 1.68,
         s * span,
-        s * (span + 0.55 * lengthScale),
-        0.14 * lengthScale,
+        s * (span + 0.58 * lengthScale),
+        0.13 * lengthScale,
         tailColor
       );
-      // Flap track canoes under wing
-      [0.36, 0.58, 0.78].forEach((f) => {
-        const fx = (-2.2 - f * 3.4) * lengthScale;
+      [0.34, 0.54, 0.74].forEach((f) => {
+        const fx = (-2.2 - f * 3.5) * lengthScale;
         const fz = s * span * f;
-        const fy = cy - rY * 0.32 + f * rY * 0.50 - 0.25 * lengthScale;
-        mb.addFrustumX(fx - 1.4 * lengthScale, fy, fz, 0.14 * lengthScale, 0.12 * lengthScale, fx + 0.8 * lengthScale, fy, fz, 0.18 * lengthScale, 0.15 * lengthScale, belly, 6, true, true);
+        const fy = cy - rY * 0.32 + f * rY * 0.52 - 0.24 * lengthScale;
+        mb.addFrustumX(fx - 1.5 * lengthScale, fy, fz, 0.13 * lengthScale, 0.11 * lengthScale, fx + 0.8 * lengthScale, fy, fz, 0.17 * lengthScale, 0.14 * lengthScale, belly, 8, true, true);
       });
-      // Underwing Engine Pylon + Cylindrical High-Bypass Turbofan Nacelle with Fan Disc!
       const engZ = s * 5.9 * lengthScale;
-      const engY = cy - rY * 0.72;
-      mb.addFin3D(3.2 * lengthScale, -0.4 * lengthScale, engY + 0.5 * lengthScale, 2.2 * lengthScale, -1.2 * lengthScale, cy - rY * 0.18, engZ, engZ, 0.18 * lengthScale, belly);
-      addTurbofanNacelle(mb, 2.2 * lengthScale, engY, engZ, 4.9 * lengthScale, 1.08 * lengthScale, engineCol);
+      const engY = cy - rY * 0.70;
+      mb.addFin3D(3.4 * lengthScale, -0.5 * lengthScale, engY + 0.45 * lengthScale, 2.2 * lengthScale, -1.3 * lengthScale, cy - rY * 0.16, engZ, engZ, 0.18 * lengthScale, belly);
+      addTurbofanNacelle(mb, 2.3 * lengthScale, engY, engZ, 4.9 * lengthScale, 1.10 * lengthScale, engineCol);
     }
 
-    // Swept 3D Horizontal Stabilizer (with dihedral) + Tall Airline-Livery Vertical Tail Fin!
+    // Swept 3D Horizontal Tailplane + Dorsal Fin Fillet + Tall Airline-Livery Vertical Tail Fin
     for (let s = -1; s <= 1; s += 2) {
       mb.addAirfoilWing(
         -cylHalf - 0.8 * lengthScale,
-        -cylHalf - 4.8 * lengthScale,
-        cy + rY * 0.25,
-        s * 0.5,
-        -cylHalf - 3.8 * lengthScale,
-        -cylHalf - 6.2 * lengthScale,
-        cy + rY * 0.62,
-        s * 6.4 * lengthScale,
+        -cylHalf - 4.9 * lengthScale,
+        cy + rY * 0.26,
+        s * 0.45,
+        -cylHalf - 3.9 * lengthScale,
+        -cylHalf - 6.3 * lengthScale,
+        cy + rY * 0.64,
+        s * 6.5 * lengthScale,
         0.34 * lengthScale,
-        0.12 * lengthScale,
+        0.11 * lengthScale,
         [0.90, 0.93, 0.97, 1],
         belly
       );
     }
     mb.addFin3D(
-      -cylHalf * 0.72,
-      -cylHalf - 5.2 * lengthScale,
-      cy + rY * 0.75,
-      -cylHalf - 3.6 * lengthScale,
+      -cylHalf * 0.52,
+      -cylHalf * 0.78,
+      cy + rY * 0.92,
+      -cylHalf * 0.74,
+      -cylHalf * 0.82,
+      cy + rY * 1.38,
+      0,
+      0,
+      0.16 * lengthScale,
+      tailColor
+    );
+    mb.addFin3D(
+      -cylHalf * 0.74,
+      -cylHalf - 5.3 * lengthScale,
+      cy + rY * 0.76,
+      -cylHalf - 3.7 * lengthScale,
       -cylHalf - 6.6 * lengthScale,
-      cy + rY + 6.8 * lengthScale,
+      cy + rY + 6.9 * lengthScale,
       0,
       0,
-      0.28 * lengthScale,
+      0.27 * lengthScale,
       tailColor
     );
 
-    // Retractable Nose + Main Landing Gear (4-Wheel Bogie on Widebody A333!)
-    gb.addLandingGearAssembly((cylHalf + 1.4 * lengthScale), cy - rY * 0.75, 0.45 * lengthScale, 0, 0.44 * lengthScale, 0.24 * lengthScale, true, false);
+    gb.addLandingGearAssembly(cylHalf + 1.4 * lengthScale, cy - rY * 0.75, 0.45 * lengthScale, 0, 0.44 * lengthScale, 0.24 * lengthScale, true, false);
     gb.addLandingGearAssembly(-1.4 * lengthScale, cy - rY * 0.55, 0.58 * lengthScale, -3.1 * lengthScale, 0.56 * lengthScale, 0.30 * lengthScale, true, isWidebody);
     gb.addLandingGearAssembly(-1.4 * lengthScale, cy - rY * 0.55, 0.58 * lengthScale, 3.1 * lengthScale, 0.56 * lengthScale, 0.30 * lengthScale, true, isWidebody);
 
@@ -5274,11 +5564,11 @@ html, body {
       gear: gb.upload(),
       fixedGear: false,
       lights: buildNavLightsForSpan(
-        cylHalf + 5.2 * lengthScale,
         -4.8 * lengthScale,
-        span + 0.4 * lengthScale,
-        cy + rY * 0.30,
-        -cylHalf - 6.8 * lengthScale,
+        span + 0.15 * lengthScale,
+        cy + rY * 0.28,
+        cy + rY,
+        -cylHalf - 6.9 * lengthScale,
         cy + rY * 0.40
       )
     };
@@ -5580,9 +5870,9 @@ html, body {
       let dH = ac.headingRad - ac.rHeading;
       while (dH > Math.PI) dH -= Math.PI * 2;
       while (dH < -Math.PI) dH += Math.PI * 2;
-      ac.rHeading += dH * 0.3;
-      ac.rPitch += ((ac.pitchDeg || 0) - ac.rPitch) * 0.24;
-      ac.rBank += ((ac.bankDeg || 0) - ac.rBank) * 0.24;
+      ac.rHeading += dH * 0.42;
+      ac.rPitch += ((ac.pitchDeg || 0) - ac.rPitch) * 0.26;
+      ac.rBank += ((ac.bankDeg || 0) - ac.rBank) * 0.28;
 
       const distToTower = Math.hypot(ac.rx - cam.x, ac.rz - cam.y, ac.ry - cam.z);
       const isVeh = SIM.isGroundVehicleUnit(ac.unitType);
