@@ -83,6 +83,25 @@ html, body {
   z-index: 12;
 }
 
+.tower-crash-banner {
+  position: fixed;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(127, 29, 29, 0.92);
+  border: 1.5px solid #f97316;
+  color: #fef08a;
+  font-family: 'Consolas', monospace;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 7px 16px;
+  border-radius: 7px;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.65);
+  z-index: 20;
+  pointer-events: none;
+  backdrop-filter: blur(5px);
+}
+
 .compass-tape-wrap {
   display: flex;
   align-items: center;
@@ -290,6 +309,9 @@ html, body {
 
   <!-- OPTIONAL CALLSIGN BINOCULAR OVERLAY LAYER -->
   <div id="acLabelsLayer" class="ac-labels-layer"></div>
+
+  <!-- EMERGENCY CRASH ALERT BANNER -->
+  <div id="towerCrashBanner" class="tower-crash-banner hidden">💥 KAZA-KIRIM ALARMI!</div>
 
   <!-- MINIMAL TOP COMPASS & VIEW CONTROLS -->
   <div class="tower-top-hud">
@@ -1113,13 +1135,13 @@ html, body {
 </script>
   <script>
 /**
- * Isomorphic ATC Simulation, Ground Vehicle & Real-Physics 3D Flight Engine (v4)
+ * Isomorphic ATC Simulation, Ground Vehicle & Real-Physics 3D Flight Engine (v5)
  *
- * Key Upgrades in v4:
- *  - Left Orbit (ORBIT_L) & Right Orbit (ORBIT_R) directional selection
- *  - Continuous Rate-Limited Vertical Speed (vzMps) physics: ZERO sudden altitude drops when clicking Short Final!
- *  - 9 Aircraft Models (GLF4, GLF5, BE20, BE40, C172, DH8D, B738, A320, A333) with authentic performance envelopes
- *  - 100% Unique Callsigns (IFR & VFR), Random 1xxx 4-digit VFR Squawks, Geographic ICAO Origin/Dest & Gate fields!
+ * Key Upgrades in v5:
+ *  - Guaranteed Path Capture & Tight-Turn Auto-Slowdown (zero overshoot / stays glued to drawn route)
+ *  - Departure Runway Selection (03R / 03L / 21L / 21R) + One-Click LINE UP from holding point
+ *  - Ground Taxi Anti-Overlap Separation (taxiing aircraft & vehicles never overlap/stack)
+ *  - Automatic Landing / High-Speed Runway Collision -> Instant Stop + Fire & Smoke (Kaza-Kırım)
  */
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) {
@@ -1136,8 +1158,54 @@ html, body {
 
   const GROUND_UNIT_TYPES = ['FOLLOW_ME', 'FIRE_TRUCK', 'AMBULANCE', 'PUSHBACK', 'PERSON', 'TRUCK'];
 
+  const DEPARTURE_RUNWAYS = {
+    '03R': { id: '03R', rwyY: 0,    thrX: -1800, dirX: 1,  headingRad: 0,       entryXs: [-1800, -1180, -890, -460, -230], upwindWp: 'F21L_OUTER', climbWp: 'IFR_21L_3NM' },
+    '03L': { id: '03L', rwyY: -210, thrX: -1800, dirX: 1,  headingRad: 0,       entryXs: [-1800, -1180, -450],             upwindWp: 'F21R_OUTER', climbWp: 'IFR_21R_3NM' },
+    '21L': { id: '21L', rwyY: 0,    thrX: 1800,  dirX: -1, headingRad: Math.PI, entryXs: [1800, 1360, 940],                upwindWp: 'F03R_OUTER', climbWp: 'IFR_03R_3NM' },
+    '21R': { id: '21R', rwyY: -210, thrX: 1800,  dirX: -1, headingRad: Math.PI, entryXs: [1800, 980, 520],                 upwindWp: 'F03L_OUTER', climbWp: 'IFR_03L_3NM' }
+  };
+
   function isGroundVehicleUnit(unitType) {
     return GROUND_UNIT_TYPES.includes(unitType);
+  }
+
+  function getUnitRadiusM(ac) {
+    const ut = ac.unitType || 'AIRCRAFT';
+    if (ut === 'PERSON') return 3.0;
+    if (ut === 'FOLLOW_ME' || ut === 'AMBULANCE' || ut === 'PUSHBACK') return 6.0;
+    if (ut === 'FIRE_TRUCK' || ut === 'TRUCK') return 8.0;
+    const t = ac.aircraftType || (ac.rules === 'VFR' ? 'C172' : 'B738');
+    if (t === 'C172') return 9.0;
+    if (t === 'BE20' || t === 'BE40') return 12.0;
+    if (t === 'GLF4' || t === 'GLF5' || t === 'DH8D') return 17.0;
+    if (t === 'A333') return 33.0;
+    return 22.0; // B738 / A320
+  }
+
+  function getCrashRadiusM(ac) {
+    const ut = ac.unitType || 'AIRCRAFT';
+    if (ut === 'PERSON') return 3.2;
+    if (ut === 'FOLLOW_ME' || ut === 'AMBULANCE' || ut === 'PUSHBACK') return 5.5;
+    if (ut === 'FIRE_TRUCK' || ut === 'TRUCK') return 7.0;
+    const t = ac.aircraftType || (ac.rules === 'VFR' ? 'C172' : 'B738');
+    if (t === 'C172') return 7.5;
+    if (t === 'BE20' || t === 'BE40') return 10.5;
+    if (t === 'GLF4' || t === 'GLF5' || t === 'DH8D') return 15.0;
+    if (t === 'A333') return 28.0;
+    return 19.0; // B738 / A320
+  }
+
+  function pointToSegmentClosest(px, py, ax, ay, bx, by) {
+    const abx = bx - ax;
+    const aby = by - ay;
+    const abLenSq = abx * abx + aby * aby;
+    if (abLenSq < 0.0001) {
+      return { dist: Math.hypot(px - ax, py - ay), cx: ax, cy: ay, t: 0 };
+    }
+    const t = Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / abLenSq));
+    const cx = ax + abx * t;
+    const cy = ay + aby * t;
+    return { dist: Math.hypot(px - cx, py - cy), cx, cy, t };
   }
 
   function computeZTime() {
@@ -1181,7 +1249,7 @@ html, body {
     return fallbackM;
   }
 
-  // Authentic envelopes per aircraftType (C172, BE20, BE40, GLF4, GLF5, DH8D, B738, A320, A333) & vehicles!
+  // Authentic envelopes per aircraftType with tight route-hugging turn radii & safe maneuver floor speeds
   function getEnvelope(ac) {
     const ut = ac.unitType || 'AIRCRAFT';
     if (ut === 'PERSON') {
@@ -1189,47 +1257,47 @@ html, body {
         isVehicle: true,
         taxiKt: 4,
         turnTaxiKt: 3,
-        backtrackKt: 3,
+        backtrackKt: 2.5,
         sliderMinKt: 0,
         sliderMaxKt: 14,
-        taxiFilletRadiusM: 2.5,
-        groundTurnRateRadSec: 1.4
+        taxiFilletRadiusM: 2.2,
+        groundTurnRateRadSec: 1.5
       };
     }
     if (ut === 'PUSHBACK') {
       return {
         isVehicle: true,
         taxiKt: 12,
-        turnTaxiKt: 8,
-        backtrackKt: 6,
+        turnTaxiKt: 7.5,
+        backtrackKt: 5,
         sliderMinKt: 0,
         sliderMaxKt: 28,
-        taxiFilletRadiusM: 10,
-        groundTurnRateRadSec: 0.65
+        taxiFilletRadiusM: 8.5,
+        groundTurnRateRadSec: 0.72
       };
     }
     if (ut === 'TRUCK') {
       return {
         isVehicle: true,
         taxiKt: 22,
-        turnTaxiKt: 11,
-        backtrackKt: 7,
+        turnTaxiKt: 10,
+        backtrackKt: 6,
         sliderMinKt: 0,
         sliderMaxKt: 55,
-        taxiFilletRadiusM: 14,
-        groundTurnRateRadSec: 0.48
+        taxiFilletRadiusM: 12,
+        groundTurnRateRadSec: 0.55
       };
     }
     if (isGroundVehicleUnit(ut)) {
       return {
         isVehicle: true,
         taxiKt: ut === 'FIRE_TRUCK' ? 30 : 26,
-        turnTaxiKt: 14,
-        backtrackKt: 9,
+        turnTaxiKt: 13,
+        backtrackKt: 7.5,
         sliderMinKt: 0,
         sliderMaxKt: 65,
-        taxiFilletRadiusM: 11,
-        groundTurnRateRadSec: 0.72
+        taxiFilletRadiusM: 9.5,
+        groundTurnRateRadSec: 0.80
       };
     }
 
@@ -1239,8 +1307,8 @@ html, body {
       return {
         isVehicle: false,
         taxiKt: 13,
-        turnTaxiKt: 7.5,
-        backtrackKt: 4.8,
+        turnTaxiKt: 7.2,
+        backtrackKt: 4.2,
         rotateKt: 56,
         liftoffKt: 64,
         climbKt: 84,
@@ -1249,139 +1317,268 @@ html, body {
         approachKt: 68,
         touchdownKt: 55,
         minAirKt: 45,
+        minManeuverKt: 42,
         maxClimbMps: 4.8,
         maxDescentMps: 4.5,
         sliderMinKt: 0,
         sliderMaxKt: 155,
-        idealTurnRadiusM: 360,
-        taxiFilletRadiusM: 16,
+        idealTurnRadiusM: 175,
+        taxiFilletRadiusM: 12,
         orbitRadiusM: 350,
-        maxBankDeg: 24,
-        turnRateRadSec: 0.18,
-        groundTurnRateRadSec: 0.52,
+        maxBankDeg: 28,
+        maxManeuverBankDeg: 36,
+        turnRateRadSec: 0.22,
+        groundTurnRateRadSec: 0.62,
         takeoffRollMaxM: 310
       };
     }
 
     if (type === 'BE20') {
-      // Beechcraft King Air 200 Twin Turboprop
       return {
         isVehicle: false,
         taxiKt: 15,
-        turnTaxiKt: 8.5,
-        backtrackKt: 5.0,
+        turnTaxiKt: 8.0,
+        backtrackKt: 4.5,
         rotateKt: 94,
         liftoffKt: 102,
         climbKt: 132,
         cruiseKt: 165,
-        patternTurnKt: 124,
+        patternTurnKt: 120,
         approachKt: 106,
         touchdownKt: 92,
-        minAirKt: 72,
+        minAirKt: 68,
+        minManeuverKt: 58,
         maxClimbMps: 7.5,
         maxDescentMps: 5.5,
         sliderMinKt: 0,
         sliderMaxKt: 240,
-        idealTurnRadiusM: 440,
-        taxiFilletRadiusM: 19,
+        idealTurnRadiusM: 220,
+        taxiFilletRadiusM: 14,
         orbitRadiusM: 440,
-        maxBankDeg: 25,
-        turnRateRadSec: 0.15,
-        groundTurnRateRadSec: 0.46,
+        maxBankDeg: 28,
+        maxManeuverBankDeg: 36,
+        turnRateRadSec: 0.18,
+        groundTurnRateRadSec: 0.54,
         takeoffRollMaxM: 520
       };
     }
 
     if (type === 'DH8D') {
-      // Bombardier Dash 8 Q400 Regional Turboprop
       return {
         isVehicle: false,
         taxiKt: 16,
-        turnTaxiKt: 9.0,
-        backtrackKt: 5.2,
+        turnTaxiKt: 8.5,
+        backtrackKt: 4.6,
         rotateKt: 112,
         liftoffKt: 120,
         climbKt: 148,
         cruiseKt: 180,
-        patternTurnKt: 134,
+        patternTurnKt: 128,
         approachKt: 120,
         touchdownKt: 108,
-        minAirKt: 82,
+        minAirKt: 76,
+        minManeuverKt: 64,
         maxClimbMps: 8.0,
         maxDescentMps: 5.8,
         sliderMinKt: 0,
         sliderMaxKt: 260,
-        idealTurnRadiusM: 490,
-        taxiFilletRadiusM: 24,
+        idealTurnRadiusM: 250,
+        taxiFilletRadiusM: 17,
         orbitRadiusM: 500,
-        maxBankDeg: 25,
-        turnRateRadSec: 0.135,
-        groundTurnRateRadSec: 0.42,
+        maxBankDeg: 28,
+        maxManeuverBankDeg: 36,
+        turnRateRadSec: 0.16,
+        groundTurnRateRadSec: 0.50,
         takeoffRollMaxM: 680
       };
     }
 
     if (type === 'BE40' || type === 'GLF4' || type === 'GLF5') {
-      // Business Jets (Beechjet 400, Gulfstream IV & V)
       const isHeavyBiz = type !== 'BE40';
       return {
         isVehicle: false,
         taxiKt: 17,
-        turnTaxiKt: 9.2,
-        backtrackKt: 5.2,
+        turnTaxiKt: 8.6,
+        backtrackKt: 4.6,
         rotateKt: isHeavyBiz ? 126 : 114,
         liftoffKt: isHeavyBiz ? 136 : 122,
         climbKt: isHeavyBiz ? 165 : 152,
         cruiseKt: isHeavyBiz ? 195 : 182,
-        patternTurnKt: isHeavyBiz ? 140 : 132,
+        patternTurnKt: isHeavyBiz ? 132 : 124,
         approachKt: isHeavyBiz ? 132 : 122,
         touchdownKt: isHeavyBiz ? 120 : 110,
-        minAirKt: 85,
+        minAirKt: 78,
+        minManeuverKt: 65,
         maxClimbMps: 10.5,
         maxDescentMps: 6.2,
         sliderMinKt: 0,
         sliderMaxKt: 280,
-        idealTurnRadiusM: 520,
-        taxiFilletRadiusM: 23,
+        idealTurnRadiusM: 260,
+        taxiFilletRadiusM: 16,
         orbitRadiusM: 540,
-        maxBankDeg: 25,
-        turnRateRadSec: 0.13,
-        groundTurnRateRadSec: 0.42,
+        maxBankDeg: 28,
+        maxManeuverBankDeg: 36,
+        turnRateRadSec: 0.16,
+        groundTurnRateRadSec: 0.50,
         takeoffRollMaxM: isHeavyBiz ? 780 : 640
       };
     }
 
-    // Commercial Airliners (B738, A320, A333)
     const isWidebody = type === 'A333';
     return {
       isVehicle: false,
       taxiKt: 17,
-      turnTaxiKt: isWidebody ? 8.5 : 9.2,
-      backtrackKt: 5.0,
+      turnTaxiKt: isWidebody ? 8.2 : 8.8,
+      backtrackKt: 4.5,
       rotateKt: isWidebody ? 142 : 134,
       liftoffKt: isWidebody ? 152 : 144,
       climbKt: 168,
       cruiseKt: isWidebody ? 200 : 190,
-      patternTurnKt: 142,
+      patternTurnKt: 136,
       approachKt: isWidebody ? 142 : 136,
       touchdownKt: isWidebody ? 132 : 126,
-      minAirKt: 90,
+      minAirKt: 82,
+      minManeuverKt: 68,
       maxClimbMps: 10.0,
       maxDescentMps: 6.2,
       sliderMinKt: 0,
       sliderMaxKt: 290,
-      idealTurnRadiusM: isWidebody ? 650 : 560,
-      taxiFilletRadiusM: isWidebody ? 32 : 27,
+      idealTurnRadiusM: isWidebody ? 320 : 280,
+      taxiFilletRadiusM: isWidebody ? 23 : 19,
       orbitRadiusM: isWidebody ? 660 : 590,
-      maxBankDeg: 25,
-      turnRateRadSec: 0.125,
-      groundTurnRateRadSec: 0.38,
+      maxBankDeg: 28,
+      maxManeuverBankDeg: 36,
+      turnRateRadSec: 0.15,
+      groundTurnRateRadSec: 0.46,
       takeoffRollMaxM: isWidebody ? 1020 : 880
     };
   }
 
   // ============================================================================
-  // EXACT TANGENT CIRCULAR FILLET SPLINE + 180° BACKTRACK LOOP EXPANDER
+  // DEPARTURE RUNWAY HOLDING-POINT & ONE-CLICK LINE-UP PLANNER
+  // ============================================================================
+  function getLineupPlan(ac) {
+    if (!ac || isGroundVehicleUnit(ac.unitType)) {
+      return { ready: false, reason: 'Yer araçları piste line-up yapamaz.' };
+    }
+    if (ac.crashed) {
+      return { ready: false, reason: 'Kaza-kırım geçiren unsur hareket edemez!' };
+    }
+    if (ac.z > 2.5) {
+      return { ready: false, reason: 'Havadaki uçak LINE UP yapamaz!' };
+    }
+
+    const rwyId = DEPARTURE_RUNWAYS[ac.departureRunway] ? ac.departureRunway : '03R';
+    const rwy = DEPARTURE_RUNWAYS[rwyId];
+
+    // Ignore aircraft still deep inside apron parking stands
+    if (ac.y > 265 || ac.y < -445) {
+      return {
+        ready: false,
+        rwyId,
+        reason: `${ac.callsign} henüz ${rwyId} pist başı bekleme noktasında değil! Önce pist başına taksi yaptırın.`
+      };
+    }
+
+    let matchedEntryX = null;
+    const is03 = rwy.dirX > 0;
+    const nearThrX = is03
+      ? (ac.x >= -1930 && ac.x <= -1510)
+      : (ac.x >= 1510 && ac.x <= 1930);
+    const yRangeOk = rwy.rwyY === 0
+      ? (ac.y >= -170 && ac.y <= 260)
+      : (ac.y >= -435 && ac.y <= 260);
+
+    if (nearThrX && yRangeOk) {
+      matchedEntryX = rwy.thrX;
+    } else {
+      // Check intersection holding points along the selected departure runway
+      let bestDist = Infinity;
+      for (const ex of rwy.entryXs) {
+        const dx = Math.abs(ac.x - ex);
+        const dy = Math.abs(ac.y - rwy.rwyY);
+        if (dx <= 165 && dy <= 245) {
+          const d = Math.hypot(dx, dy);
+          if (d < bestDist) {
+            bestDist = d;
+            matchedEntryX = ex;
+          }
+        }
+      }
+    }
+
+    if (matchedEntryX === null) {
+      return {
+        ready: false,
+        rwyId,
+        reason: `${ac.callsign} henüz ${rwyId} pist başı bekleme noktasında değil! Önce ${is03 ? 'A2 / E1' : 'A1 / B1'} bekleme noktasına taksi yaptırın.`
+      };
+    }
+
+    // Already cleanly lined up on this runway?
+    const onCenterline = Math.abs(ac.y - rwy.rwyY) <= 8;
+    const alignedHdg = Math.abs(angleDiff(rwy.headingRad, ac.headingRad)) <= 0.14;
+    if (onCenterline && alignedHdg && Math.abs(ac.x - matchedEntryX) <= 160) {
+      return {
+        ready: true,
+        alreadyAligned: true,
+        rwyId,
+        rwy,
+        entryX: matchedEntryX,
+        waypoints: []
+      };
+    }
+
+    const waypoints = [];
+
+    // Smooth asphalt approach along curved A -> A1 corner for 21L / 21R
+    if (matchedEntryX === 1800 && ac.x < 1768 && ac.y > 135) {
+      waypoints.push({ id: 'LU_CRV1', label: 'A-A1', x: 1780, y: 155, z: 0, type: 'ground' });
+      waypoints.push({ id: 'LU_CRV2', label: 'A1-S', x: 1800, y: 95, z: 0, type: 'ground' });
+    } else if (matchedEntryX === 1800 && ac.y < -310) {
+      // Coming from Apron 5 via N5 onto 21R
+      if (ac.x < 1765) {
+        waypoints.push({ id: 'LU_N1B', label: 'N1B', x: 1775, y: -380, z: 0, type: 'ground' });
+      }
+      waypoints.push({ id: 'LU_N1', label: 'N1', x: 1800, y: -315, z: 0, type: 'ground' });
+    }
+
+    // Crossing inner runway 03R/21L cleanly when heading to outer parallel runway 03L/21R
+    if (rwy.rwyY === -210 && ac.y > 25) {
+      if (Math.abs(ac.x - matchedEntryX) > 25 && ac.y > 160) {
+        waypoints.push({ id: 'LU_A_CORNER', label: 'TWY-A', x: matchedEntryX, y: 210, z: 0, type: 'ground' });
+      }
+      waypoints.push({ id: 'LU_CROSS_03R', label: 'PİST GEÇİŞ', x: matchedEntryX, y: 0, z: 0, type: 'ground' });
+      waypoints.push({ id: 'LU_MID', label: 'ARA TAKSİ', x: matchedEntryX, y: -105, z: 0, type: 'ground' });
+    } else if (rwy.rwyY === 0 && Math.abs(ac.x - matchedEntryX) > 35 && Math.abs(ac.y - 210) <= 45) {
+      waypoints.push({ id: 'LU_A_TURN', label: 'TWY-A', x: matchedEntryX, y: 210, z: 0, type: 'ground' });
+    }
+
+    // Entry point onto runway centerline (if not already sitting on runway centerline)
+    if (Math.abs(ac.y - rwy.rwyY) > 10 || Math.abs(ac.x - matchedEntryX) > 25) {
+      const entryPointX = Math.abs(ac.y - rwy.rwyY) <= 10 ? ac.x : matchedEntryX;
+      if (Math.hypot(entryPointX - ac.x, rwy.rwyY - ac.y) > 8) {
+        waypoints.push({ id: 'LU_ENTER', label: `${rwyId} GİRİŞ`, x: entryPointX, y: rwy.rwyY, z: 0, type: 'ground' });
+      }
+    }
+
+    // Final straight alignment point 78m down runway centerline -> guarantees exact nose alignment on centerline!
+    const baseStopX = Math.abs(ac.y - rwy.rwyY) <= 10 ? ac.x : matchedEntryX;
+    const stopX = Math.max(-1825, Math.min(1825, Math.round(baseStopX + rwy.dirX * 78)));
+    waypoints.push({ id: 'LU_ALIGN', label: `${rwyId} LINE UP`, x: stopX, y: rwy.rwyY, z: 0, type: 'ground' });
+
+    return {
+      ready: true,
+      alreadyAligned: false,
+      rwyId,
+      rwy,
+      entryX: matchedEntryX,
+      waypoints
+    };
+  }
+
+  // ============================================================================
+  // EXACT TANGENT CIRCULAR FILLET SPLINE + ROUTE-HUGGING CORNER SPEED PROFILE
   // ============================================================================
   function buildFilletPath(startXY, resolvedRoute, isTaxiMode, env) {
     const rawPts = [{ x: startXY.x, y: startXY.y, z: startXY.z, wpIndex: -1, type: startXY.type }];
@@ -1411,7 +1608,9 @@ html, body {
     if (rawPts.length < 2) return null;
 
     const expandedCorners = [{ x: rawPts[0].x, y: rawPts[0].y }];
-    const loopR = isTaxiMode ? Math.max(8, env.taxiFilletRadiusM * 0.95) : (env.idealTurnRadiusM || 320) * 0.75;
+    const loopR = isTaxiMode
+      ? Math.max(6, env.taxiFilletRadiusM * 0.70)
+      : Math.max(105, (env.idealTurnRadiusM || 240) * 0.55);
 
     for (let i = 1; i < rawPts.length - 1; i++) {
       const prev = expandedCorners[expandedCorners.length - 1];
@@ -1426,10 +1625,10 @@ html, body {
         const uy = Math.sin(a1);
         const px = -uy;
         const py = ux;
-        expandedCorners.push({ x: curr.x - ux * loopR * 0.4 + px * loopR * 1.35, y: curr.y - uy * loopR * 0.4 + py * loopR * 1.35 });
-        expandedCorners.push({ x: curr.x + ux * loopR * 0.9 + px * loopR * 0.35, y: curr.y + uy * loopR * 0.9 + py * loopR * 0.35 });
-        expandedCorners.push({ x: curr.x - ux * loopR * 1.4, y: curr.y - uy * loopR * 1.4 });
-      } else if (turn > 0.035) {
+        expandedCorners.push({ x: curr.x - ux * loopR * 0.35 + px * loopR * 1.15, y: curr.y - uy * loopR * 0.35 + py * loopR * 1.15 });
+        expandedCorners.push({ x: curr.x + ux * loopR * 0.75 + px * loopR * 0.30, y: curr.y + uy * loopR * 0.75 + py * loopR * 0.30 });
+        expandedCorners.push({ x: curr.x - ux * loopR * 1.1, y: curr.y - uy * loopR * 1.1 });
+      } else if (turn > 0.03) {
         expandedCorners.push({ x: curr.x, y: curr.y });
       }
     }
@@ -1438,7 +1637,7 @@ html, body {
     const corners = [expandedCorners[0]];
     for (let i = 1; i < expandedCorners.length; i++) {
       const p = corners[corners.length - 1];
-      if (Math.hypot(expandedCorners[i].x - p.x, expandedCorners[i].y - p.y) > 2.5) {
+      if (Math.hypot(expandedCorners[i].x - p.x, expandedCorners[i].y - p.y) > 2.2) {
         corners.push(expandedCorners[i]);
       }
     }
@@ -1455,7 +1654,7 @@ html, body {
       segDirs.push({ ux: dx / len, uy: dy / len, angle: Math.atan2(dy, dx) });
     }
 
-    const baseR = isTaxiMode ? env.taxiFilletRadiusM : (env.idealTurnRadiusM || 380);
+    const baseR = isTaxiMode ? env.taxiFilletRadiusM : (env.idealTurnRadiusM || 250);
     const cornerFillets = new Array(corners.length).fill(null);
 
     for (let k = 1; k < corners.length - 1; k++) {
@@ -1464,16 +1663,17 @@ html, body {
       const dot = Math.max(-1, Math.min(1, dIn.ux * dOut.ux + dIn.uy * dOut.uy));
       const dTheta = Math.acos(dot);
 
-      if (dTheta < 0.035 || dTheta > Math.PI - 0.02) continue;
+      if (dTheta < 0.03 || dTheta > Math.PI - 0.02) continue;
 
       const halfTan = Math.tan(dTheta * 0.5);
-      const maxLeadIn = segLens[k - 1] * (k === 1 ? 0.82 : 0.47);
-      const maxLeadOut = segLens[k] * (k === corners.length - 2 ? 0.82 : 0.47);
+      // Tight lead caps (<= 0.36 * segment) so aircraft NEVER cuts wide chunks off the drawn polyline!
+      const maxLeadIn = segLens[k - 1] * 0.36;
+      const maxLeadOut = segLens[k] * 0.36;
       const maxLead = Math.min(maxLeadIn, maxLeadOut);
 
       const idealLead = baseR * halfTan;
       const lead = Math.min(idealLead, maxLead);
-      const radius = Math.max(2.5, lead / halfTan);
+      const radius = Math.max(2.2, lead / halfTan);
 
       const cross = dIn.ux * dOut.uy - dIn.uy * dOut.ux;
       const dir = cross >= 0 ? 1 : -1;
@@ -1489,14 +1689,16 @@ html, body {
 
       let maxTurnKt = env.turnTaxiKt;
       if (isTaxiMode || env.isVehicle) {
-        // Lateral comfort/grip limit (~0.09G) -> slower speed on tight corners so wheels never scrub/drift!
-        const latAccelMax = env.isVehicle ? 1.45 : 0.86;
+        const latAccelMax = env.isVehicle ? 1.40 : 0.78;
         const maxGroundMps = Math.sqrt(latAccelMax * radius);
-        maxTurnKt = Math.max(env.isVehicle ? 2.5 : 4.2, Math.min(env.turnTaxiKt, maxGroundMps / KT_TO_MPS));
+        maxTurnKt = Math.max(env.isVehicle ? 2.2 : 3.2, Math.min(env.turnTaxiKt, maxGroundMps / KT_TO_MPS));
       } else {
-        const bankRad = ((env.maxBankDeg || 25) * Math.PI) / 180;
+        // Compute exact speed that keeps aircraft strictly on the curved fillet arc without overshooting!
+        const bankRad = ((env.maxManeuverBankDeg || 35) * Math.PI) / 180;
         const maxV_mps = Math.sqrt(radius * GRAVITY * Math.tan(bankRad));
-        maxTurnKt = Math.max(env.minAirKt * 0.92, Math.min(env.patternTurnKt * 1.04, maxV_mps / KT_TO_MPS));
+        const physKt = maxV_mps / KT_TO_MPS;
+        const minSafeFloor = Math.max(38, (env.minManeuverKt || 60) * 0.65);
+        maxTurnKt = Math.max(minSafeFloor, Math.min(env.patternTurnKt, physKt));
       }
 
       cornerFillets[k] = { lead, radius, dir, dTheta, cx, cy, startAlpha, arcLen, maxTurnKt };
@@ -1550,7 +1752,7 @@ html, body {
     }
 
     const previewPoints = [];
-    const sampleStep = Math.max(12, Math.min(90, totalLen / 95));
+    const sampleStep = Math.max(10, Math.min(80, totalLen / 110));
     for (let s = 0; s <= totalLen; s += sampleStep) {
       const pt = evalSpline2D(pieces, totalLen, s);
       previewPoints.push([Math.round(pt.x), Math.round(pt.y)]);
@@ -1584,7 +1786,6 @@ html, body {
             bestS = s;
           }
         }
-        // If a ground touchdown point lies inside a turn fillet ARC, shift touchdown to arc exit (wings-level on centerline!)
         if (rawPts[i].isTouchdownTarget && rawPts[i].z <= 0.5) {
           for (const pc of pieces) {
             if (pc.kind === 'ARC' && bestS >= pc.s0 - 1 && bestS <= pc.s1 + 1) {
@@ -1605,7 +1806,6 @@ html, body {
       }
     }
 
-    // Compute rollout span if spline ends with a ground landing rollout
     let touchdownS = null;
     let rolloutSpanM = 0;
     for (let i = 1; i < stations.length; i++) {
@@ -1620,12 +1820,13 @@ html, body {
   }
 
   /**
-   * Scans ALL upcoming ARC pieces within braking range so aircraft decelerates smoothly BEFORE entering any corner!
+   * Look-ahead braking curve scanner: aircraft decelerates well BEFORE entering any tight turn
+   * so it stays 100% locked onto the drawn path without overshooting!
    */
   function computeCurveBrakingLimitKt(pieces, curS, isGround) {
     let limitKt = Infinity;
-    const scanDist = isGround ? 190 : 2000;
-    const comfortDecelMps2 = isGround ? 1.35 : 3.1;
+    const scanDist = isGround ? 210 : 2400;
+    const comfortDecelMps2 = isGround ? 1.55 : 4.2;
 
     for (let i = 0; i < pieces.length; i++) {
       const p = pieces[i];
@@ -1633,11 +1834,11 @@ html, body {
       const dAhead = p.s0 - curS;
       if (dAhead > scanDist) break;
 
-      if (dAhead <= 2.0) {
+      if (dAhead <= 4.0) {
         limitKt = Math.min(limitKt, p.maxTurnKt);
       } else {
         const vArcMps = p.maxTurnKt * KT_TO_MPS;
-        const allowMps = Math.sqrt(vArcMps * vArcMps + 2 * comfortDecelMps2 * (dAhead - 2.0));
+        const allowMps = Math.sqrt(vArcMps * vArcMps + 2 * comfortDecelMps2 * (dAhead - 4.0));
         limitKt = Math.min(limitKt, allowMps / KT_TO_MPS);
       }
     }
@@ -1678,10 +1879,6 @@ html, body {
     return { x: 0, y: 0, heading: 0, curvature: 0, dir: 0, radius: Infinity, maxTurnKt: Infinity };
   }
 
-  /**
-   * Computes desired reference altitude & look-ahead touchdown distance along spline stations.
-   * Actual ac.z is integrated via rate-limited vertical speed physics so sudden drops are impossible!
-   */
   function evalDesiredAltitude(stations, s, env, currentSpeedKt) {
     if (env.isVehicle) {
       return {
@@ -1695,7 +1892,6 @@ html, body {
       };
     }
 
-    // Look ahead for any ground touchdown station after an airborne station
     let tdStation = null;
     for (let i = 1; i < stations.length; i++) {
       if (stations[i].z <= 1.0 && (stations[i].isTouchdownTarget || stations[i - 1].z > 2.5)) {
@@ -1722,7 +1918,6 @@ html, body {
     const u = localS / segLen;
     const dz = stB.z - stA.z;
 
-    // 1. Takeoff & Initial Climb: Ground -> Air
     if (stA.z <= 1.5 && stB.z > 5) {
       const alreadyRollingFast = stA.s > 250 && currentSpeedKt >= env.rotateKt * 0.82;
       const rollDist = alreadyRollingFast
@@ -1756,7 +1951,6 @@ html, body {
       };
     }
 
-    // 2. Final Approach & Landing: Air -> Ground
     if (stA.z > 2 && stB.z <= 1.5) {
       return {
         desiredZ: (1 - u) * stA.z,
@@ -1769,7 +1963,6 @@ html, body {
       };
     }
 
-    // 3. Airborne to Airborne (with look-ahead continuous descent if landing ahead!)
     if (stA.z > 2 && stB.z > 2) {
       const smoothU = u * u * (3 - 2 * u);
       return {
@@ -1783,7 +1976,6 @@ html, body {
       };
     }
 
-    // 4. Ground / Post-Touchdown Rollout (or flare float if still slightly airborne past nominal TD)
     return {
       desiredZ: 0,
       distToStationEnd: distRem,
@@ -1795,10 +1987,6 @@ html, body {
     };
   }
 
-  /**
-   * Real-Life Aerodynamic Vertical Speed & Stabilized Approach Glidepath Controller!
-   * Guarantees smooth, physically-realistic climb/descent & 100% reliable touchdown on ANY ground point.
-   */
   function stepVerticalPhysics(ac, altGuide, env, dt) {
     if (env.isVehicle) {
       ac.z = 0;
@@ -1815,16 +2003,13 @@ html, body {
     }
 
     const speedMps = Math.max(16, ac.speedKt * KT_TO_MPS);
-    // Gentle realistic climb slope (~6.5 deg max) so pattern/takeoff climbs are never overly steep
     const maxClimbMps = Math.min(env.maxClimbMps || 8.5, speedMps * Math.tan((6.5 * Math.PI) / 180));
 
-    // Descent envelope: gentle 4.2 deg in pattern/cruise; up to 11.2 deg stabilized full-flap/spoiler slip when landing close-in
     const isLanding = !!altGuide.hasLandingTarget || altGuide.targetEndZ <= 1.0;
     const maxSinkAngleDeg = isLanding ? 11.2 : 4.2;
     const maxVertSinkCap = isLanding ? (env.maxDescentMps || 6.0) * 2.35 : (env.maxDescentMps || 6.0);
     let maxSinkMps = Math.min(maxVertSinkCap, speedMps * Math.tan((maxSinkAngleDeg * Math.PI) / 180));
 
-    // Progressive landing flare below 13m AGL: softens vertical rate smoothly onto main gear!
     if (isLanding && altGuide.targetEndZ <= 1.0 && ac.z < 13 && ac.z > 0) {
       const flareT = Math.max(0.14, ac.z / 13);
       maxSinkMps = Math.min(maxSinkMps, 0.85 + flareT * 4.2);
@@ -1832,7 +2017,6 @@ html, body {
 
     let desiredVz = 0;
     if (isLanding && altGuide.phase === 'ROLLOUT' && ac.z > 0.15) {
-      // Slightly past nominal TD marker while flaring: settle smoothly onto runway within remaining rollout!
       const remM = Math.max(18, altGuide.distToStationEnd * 0.45);
       const tRem = Math.max(0.6, remM / speedMps);
       desiredVz = Math.max(-maxSinkMps, -ac.z / tRem);
@@ -1840,7 +2024,6 @@ html, body {
       const timeRem = altGuide.distToStationEnd / speedMps;
       let rawGlideVz = (altGuide.targetEndZ - ac.z) / Math.max(0.75, timeRem);
 
-      // Look-ahead continuous glide check to final touchdown so intermediate waypoints never hold plane too high!
       if (altGuide.hasLandingTarget && altGuide.distToTouchdown > 20) {
         const tdTimeRem = altGuide.distToTouchdown / speedMps;
         const totalTdGlideVz = (0 - ac.z) / Math.max(0.85, tdTimeRem);
@@ -1854,7 +2037,6 @@ html, body {
       desiredVz = Math.max(-maxSinkMps, Math.min(maxClimbMps, dz * 0.65));
     }
 
-    // Smooth vertical acceleration (< 0.35G) so pitch & fpm transition naturally
     const maxVertAccel = (isLanding ? 4.2 : 3.2) * dt;
     const dvz = desiredVz - (ac.vzMps || 0);
     ac.vzMps = (ac.vzMps || 0) + (Math.abs(dvz) <= maxVertAccel ? dvz : Math.sign(dvz) * maxVertAccel);
@@ -1865,16 +2047,13 @@ html, body {
       ac.vzMps = 0;
     }
 
-    // Realistic deck pitch from actual flight path angle + aerodynamic angle of attack (higher AoA at low approach speed!)
     const flightPathDeg = (Math.atan2(ac.vzMps, speedMps) * 180) / Math.PI;
     let targetPitch = 0;
     if (ac.z <= 0.12) {
       targetPitch = 0;
     } else if (isLanding && ac.z < 16) {
-      // Classic nose-up landing flare attitude (+3.5° to +5.0°)
       targetPitch = 2.4 + (1 - ac.z / 16) * 2.4;
     } else if (isLanding && ac.vzMps < -1.0) {
-      // Approach with flaps extended: deck attitude stays near level / slightly nose-up (-2.2° to +3.5°), never steep nose-down!
       targetPitch = Math.max(-2.4, Math.min(4.5, flightPathDeg * 0.42 + 3.2));
     } else {
       targetPitch = Math.max(-2.2, Math.min(8.5, flightPathDeg + 2.2));
@@ -1890,6 +2069,8 @@ html, body {
     let simPaused = false;
     let nextAcSeq = 10;
     let nextPuddleSeq = 1;
+    let crashEventSeq = 0;
+    let lastCrashEvent = null;
 
     const usedCallsigns = new Set();
 
@@ -1907,7 +2088,11 @@ html, body {
     const puddles = [];
     const aircraftMap = new Map();
 
-    // Guaranteed unique Callsign generator (no duplicates ever in VFR or IFR!)
+    function getDefaultDepRunway() {
+      const windFavors03 = Math.cos(((atis.windDir - 33) * Math.PI) / 180) >= -0.1;
+      return windFavors03 ? '03R' : '21L';
+    }
+
     function ensureUniqueCallsign(requestedCs, rules, unitType) {
       const activeSet = new Set();
       for (const a of aircraftMap.values()) activeSet.add(a.callsign);
@@ -1956,7 +2141,6 @@ html, body {
       return `TRK${Date.now() % 10000}`;
     }
 
-    // Guaranteed unique 4-digit Squawk: VFR ALWAYS 1xxx (random octal 1001..1777), IFR discrete 2xxx..5xxx!
     function generateUniqueSquawk(rules, requestedSq, isVehicle) {
       if (isVehicle) return '0000';
       const activeSq = new Set();
@@ -1964,7 +2148,6 @@ html, body {
 
       const clean = String(requestedSq || '').trim();
       if (rules === 'VFR') {
-        // VFR MUST be 4 digits starting with '1' (1xxx) and unique!
         if (/^1[0-7]{3}$/.test(clean) && clean !== '1000' && !activeSq.has(clean)) {
           return clean;
         }
@@ -1981,7 +2164,7 @@ html, body {
           return clean;
         }
         for (let i = 0; i < 400; i++) {
-          const d1 = 2 + Math.floor(Math.random() * 4); // 2, 3, 4, 5
+          const d1 = 2 + Math.floor(Math.random() * 4);
           const d2 = Math.floor(Math.random() * 8);
           const d3 = Math.floor(Math.random() * 8);
           const d4 = Math.floor(Math.random() * 7) + 1;
@@ -2055,6 +2238,9 @@ html, body {
       const id = cfg.id || `AC_${nextAcSeq}`;
       const callsign = ensureUniqueCallsign(cfg.callsign, rules, unitType);
       const squawk = generateUniqueSquawk(rules, cfg.squawk, isVeh);
+      const depRwy = isVeh
+        ? ''
+        : (DEPARTURE_RUNWAYS[cfg.departureRunway] ? cfg.departureRunway : getDefaultDepRunway());
 
       const ac = {
         id,
@@ -2069,7 +2255,11 @@ html, body {
         airway: cfg.airway || (isVeh ? 'GND' : rules === 'VFR' ? 'VFR' : 'UW73'),
         squawk,
         assignedLevel,
-        star: cfg.star || (isVeh ? unitType : isAirSpawn ? (rules === 'VFR' ? 'VFR ARR' : 'ESB1A') : (rules === 'VFR' ? 'VFR DEP' : 'SID-03R')),
+        star: cfg.star || (isVeh ? unitType : isAirSpawn ? (rules === 'VFR' ? 'VFR ARR' : 'ESB1A') : (rules === 'VFR' ? 'VFR DEP' : `SID-${depRwy}`)),
+        departureRunway: depRwy,
+        linedUpRunway: null,
+        lineupTargetRunway: null,
+        lineupFinalHeading: null,
         stripCategory: cfg.stripCategory || null,
 
         x,
@@ -2087,6 +2277,10 @@ html, body {
 
         smokeOn: !!cfg.smokeOn,
         fireOn: !!cfg.fireOn,
+        crashed: false,
+        taxiYielding: false,
+        yieldToCallsign: '',
+        isLandingPhase: false,
 
         activeCommand: cfg.activeCommand || (isAirSpawn ? 'FLY' : 'IDLE'),
         activeRoute: [],
@@ -2094,6 +2288,7 @@ html, body {
         spline: null,
         splineS: 0,
         aligningToSpline: false,
+        landingSettleActive: false,
         orbitCenter: null,
         holdAnchor: null
       };
@@ -2145,8 +2340,19 @@ html, body {
       ac.splineS = 0;
       ac.aligningToSpline = false;
       ac.landingSettleActive = false;
+      ac.isLandingPhase = false;
       ac.orbitCenter = null;
       ac.holdAnchor = null;
+      ac.linedUpRunway = null;
+      ac.lineupTargetRunway = null;
+      ac.lineupFinalHeading = null;
+      ac.taxiYielding = false;
+      ac.yieldToCallsign = '';
+      if (ac.crashed) {
+        ac.crashed = false;
+        ac.fireOn = false;
+        ac.smokeOn = false;
+      }
       ac.bankDeg = 0;
       ac.verticalRateFpm = 0;
 
@@ -2181,6 +2387,13 @@ html, body {
         return teleportAircraft(ac, waypointInputs);
       }
 
+      if (ac.crashed) {
+        return {
+          ok: false,
+          error: `${ac.callsign} kaza-kırım geçirdi ve hareket edemez! Kaldırmak için KILL veya kurtarmak için IŞINLA kullanın.`
+        };
+      }
+
       const validWaypoints = Array.isArray(waypointInputs)
         ? waypointInputs.map(resolvePointInput).filter(Boolean)
         : [];
@@ -2189,13 +2402,53 @@ html, body {
       const env = getEnvelope(ac);
 
       const isOrbitCmd = cmd === 'ORBIT' || cmd === 'ORBIT_R' || cmd === 'ORBIT_L';
-      const orbitDir = cmd === 'ORBIT_L' ? -1 : 1; // -1 = Left Orbit, +1 = Right Orbit
+      const orbitDir = cmd === 'ORBIT_L' ? -1 : 1;
 
-      if (env.isVehicle && (cmd === 'FLY' || isOrbitCmd)) {
+      if (env.isVehicle && (cmd === 'FLY' || isOrbitCmd || cmd === 'LINEUP')) {
         return {
           ok: false,
-          error: 'Yer aracı / personel havalanamaz! Yerde yönlendirmek için TAXI, durdurmak için HOLD veya IŞINLA kullanın.'
+          error: 'Yer aracı / personel yalnızca yerde TAXI, HOLD veya IŞINLA komutları ile yönlendirilebilir.'
         };
+      }
+
+      // --- ONE-CLICK LINE UP ONTO SELECTED DEPARTURE RUNWAY ---
+      if (cmd === 'LINEUP') {
+        const plan = getLineupPlan(ac);
+        if (!plan.ready) {
+          return { ok: false, error: plan.reason };
+        }
+        if (plan.alreadyAligned) {
+          ac.y = plan.rwy.rwyY;
+          ac.headingRad = plan.rwy.headingRad;
+          ac.magHeading = Math.round(AIRPORT.vectorToMagHeading(Math.cos(ac.headingRad), Math.sin(ac.headingRad)));
+          ac.speedKt = 0;
+          ac.activeCommand = 'IDLE';
+          ac.activeRoute = [];
+          ac.spline = null;
+          ac.linedUpRunway = plan.rwyId;
+          return { ok: true, targetLabel: `${plan.rwyId} LINE UP HAZIR` };
+        }
+
+        const spline = buildFilletPath({ x: ac.x, y: ac.y, z: 0, type: 'ground' }, plan.waypoints, true, env);
+        ac.activeCommand = 'LINEUP';
+        ac.activeRoute = plan.waypoints;
+        ac.routeIndex = 0;
+        ac.spline = spline;
+        ac.splineS = 0;
+        ac.lineupTargetRunway = plan.rwyId;
+        ac.lineupFinalHeading = plan.rwy.headingRad;
+        ac.linedUpRunway = null;
+        ac.isLandingPhase = false;
+        ac.landingSettleActive = false;
+        ac.orbitCenter = null;
+        ac.holdAnchor = null;
+        if (spline && spline.pieces.length > 0) {
+          const initTan = evalSpline2D(spline.pieces, spline.totalLen, 0).heading;
+          ac.aligningToSpline = Math.abs(angleDiff(initTan, ac.headingRad)) > 0.12;
+        } else {
+          ac.aligningToSpline = false;
+        }
+        return { ok: true, targetLabel: `${plan.rwyId} LINE UP` };
       }
 
       if (cmd === 'TAXI') {
@@ -2224,9 +2477,13 @@ html, body {
         ac.routeIndex = 0;
         ac.spline = spline;
         ac.splineS = 0;
+        ac.linedUpRunway = null;
+        ac.lineupTargetRunway = null;
+        ac.lineupFinalHeading = null;
+        ac.isLandingPhase = false;
         if (spline && spline.pieces.length > 0) {
           const initTan = evalSpline2D(spline.pieces, spline.totalLen, 0).heading;
-          ac.aligningToSpline = Math.abs(angleDiff(initTan, ac.headingRad)) > 0.24;
+          ac.aligningToSpline = Math.abs(angleDiff(initTan, ac.headingRad)) > 0.12;
         } else {
           ac.aligningToSpline = false;
         }
@@ -2237,28 +2494,46 @@ html, body {
       }
 
       if (cmd === 'FLY') {
-        if (validWaypoints.length === 0) {
-          if (!isCurrentlyAirborne) {
-            return { ok: false, error: 'Yerdeki uçağı kaldırmak için pist/hava noktalarından oluşan bir rota çizip FLY butonuna basın.' };
+        let effectiveWaypoints = validWaypoints;
+
+        // One-Click Takeoff after LINE UP: if aircraft is lined up on runway and user presses FLY with no waypoints,
+        // automatically roll straight down the runway and climb out on runway heading!
+        if (effectiveWaypoints.length === 0 && !isCurrentlyAirborne) {
+          const depRwy = DEPARTURE_RUNWAYS[ac.linedUpRunway || ac.departureRunway];
+          const onRwyAligned = depRwy &&
+            Math.abs(ac.y - depRwy.rwyY) <= 14 &&
+            Math.abs(ac.x) <= 1860 &&
+            Math.abs(angleDiff(depRwy.headingRad, ac.headingRad)) <= 0.35;
+
+          if (onRwyAligned) {
+            const upWp = AIRPORT.WAYPOINT_MAP[depRwy.upwindWp];
+            const clWp = AIRPORT.WAYPOINT_MAP[depRwy.climbWp];
+            effectiveWaypoints = [upWp, clWp].filter(Boolean);
+          } else {
+            return { ok: false, error: 'Yerdeki uçağı kaldırmak için önce LINE UP yapın veya pist/hava rotası çizip FLY butonuna basın.' };
           }
+        }
+
+        if (effectiveWaypoints.length === 0) {
           ac.activeCommand = 'FLY';
           ac.activeRoute = [];
           ac.routeIndex = 0;
           ac.spline = null;
           ac.splineS = 0;
           ac.targetAirZ = ac.z;
+          ac.isLandingPhase = false;
           ac.orbitCenter = null;
           ac.holdAnchor = null;
           return { ok: true };
         }
 
-        const hasAnyAirNode = validWaypoints.some((w) => w.type === 'air');
-        const resolvedRoute = validWaypoints.map((w, idx) => {
+        const hasAnyAirNode = effectiveWaypoints.some((w) => w.type === 'air');
+        const resolvedRoute = effectiveWaypoints.map((w, idx) => {
           if (w.type === 'air') {
             const targetZ = w.z || AIRPORT.PATTERN_ALT_M;
             return { id: w.id, label: w.label, x: w.x, y: w.y, z: targetZ, type: 'air' };
           } else {
-            if (!hasAnyAirNode && !isCurrentlyAirborne && idx === validWaypoints.length - 1) {
+            if (!hasAnyAirNode && !isCurrentlyAirborne && idx === effectiveWaypoints.length - 1) {
               const liftZ = Math.min(parseLevelToMeters(ac.assignedLevel, AIRPORT.PATTERN_ALT_M), AIRPORT.PATTERN_ALT_M);
               return { id: w.id, label: w.label, x: w.x, y: w.y, z: liftZ, type: 'air' };
             }
@@ -2266,7 +2541,6 @@ html, body {
           }
         });
 
-        // --- GUARANTEED LANDING & AIRCRAFT-TYPE ROLLOUT EXTENSION (ZERO RUNWAY EXCURSION!) ---
         const isLandingRoute =
           (isCurrentlyAirborne || hasAnyAirNode) &&
           resolvedRoute.length > 0 &&
@@ -2284,31 +2558,28 @@ html, body {
           if (tdIdx < resolvedRoute.length) {
             resolvedRoute[tdIdx].isTouchdownTarget = true;
 
-            // Extreme high-altitude close-in guard: if aircraft is way too high right above touchdown (>11° slope),
-            // insert smooth descending orbit pattern legs before tdIdx so descent physics never dives steeply!
             const startHighZ = lastAirIdx >= 0 ? resolvedRoute[lastAirIdx].z : ac.z;
             const prevAnchor = lastAirIdx >= 0 ? resolvedRoute[lastAirIdx] : { x: ac.x, y: ac.y };
             const tdNode = resolvedRoute[tdIdx];
             const directDist = Math.max(40, Math.hypot(tdNode.x - prevAnchor.x, tdNode.y - prevAnchor.y));
 
             if (startHighZ > 115 && startHighZ / directDist > 0.195) {
-              const neededTotalDist = startHighZ / 0.105; // ~6.0° smooth stabilized descent gradient
+              const neededTotalDist = startHighZ / 0.105;
               const deficitM = Math.max(0, neededTotalDist - directDist);
-              const rLoop = Math.max(360, (env.orbitRadiusM || 420) * 0.92);
+              const rLoop = Math.max(320, (env.orbitRadiusM || 400) * 0.85);
               const loopCircum = 2 * Math.PI * rLoop;
               const numLoops = Math.min(3, Math.max(1, Math.ceil(deficitM / loopCircum)));
 
               const inAng = Math.atan2(tdNode.y - prevAnchor.y, tdNode.x - prevAnchor.x);
               const ux = Math.cos(inAng);
               const uy = Math.sin(inAng);
-              // Turn away from the parallel runways if possible
               const sideSign = prevAnchor.y < -105 ? -1 : 1;
               const px = -uy * sideSign;
               const py = ux * sideSign;
 
               const spiralPts = [];
-              const cx = tdNode.x - ux * (rLoop * 2.1) + px * rLoop;
-              const cy = tdNode.y - uy * (rLoop * 2.1) + py * rLoop;
+              const cx = tdNode.x - ux * (rLoop * 2.0) + px * rLoop;
+              const cy = tdNode.y - uy * (rLoop * 2.0) + py * rLoop;
               const totalCorners = numLoops * 4;
               for (let k = 0; k < totalCorners; k++) {
                 const frac = (k + 1) / (totalCorners + 1);
@@ -2328,7 +2599,6 @@ html, body {
             }
           }
 
-          // Append post-touchdown deceleration rollout beyond the user's selected final landing point!
           const lastWp = resolvedRoute[resolvedRoute.length - 1];
           const typeMeta = AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType];
           const idealRolloutM = typeMeta && typeMeta.rolloutM ? typeMeta.rolloutM : 500;
@@ -2338,7 +2608,7 @@ html, body {
 
           if (onRwy03L || onRwy03R) {
             const rwyY = onRwy03L ? -210 : 0;
-            lastWp.y = rwyY; // Ensure touchdown aligns cleanly on runway centerline
+            lastWp.y = rwyY;
             const refPt = resolvedRoute.length >= 2 ? resolvedRoute[resolvedRoute.length - 2] : { x: ac.x, y: ac.y };
             const dx = lastWp.x - refPt.x;
             let dirX;
@@ -2350,7 +2620,6 @@ html, body {
               dirX = lastWp.x <= 0 ? 1 : -1;
             }
 
-            // Hard runway stop margin: +/-1835m (40m safely inside +/-1875m physical runway pavement ends!)
             const SAFE_STOP_X = 1835;
             const availRunwayM = dirX > 0 ? SAFE_STOP_X - lastWp.x : lastWp.x - (-SAFE_STOP_X);
             const wantedRollM = tdIdx === resolvedRoute.length - 1 ? idealRolloutM : Math.round(idealRolloutM * 0.55);
@@ -2361,7 +2630,6 @@ html, body {
               actualRollM = Math.min(wantedRollM, availRunwayM);
               stopX = Math.max(-1845, Math.min(1845, lastWp.x + dirX * actualRollM));
             } else {
-              // Even if user clicked the far departure threshold (e.g. +1800 landing East), stop before +1855m!
               const emergencyAvail = dirX > 0 ? Math.max(8, 1852 - lastWp.x) : Math.max(8, lastWp.x - (-1852));
               actualRollM = Math.min(48, emergencyAvail);
               stopX = Math.max(-1852, Math.min(1852, lastWp.x + dirX * actualRollM));
@@ -2379,7 +2647,6 @@ html, body {
               });
             }
           } else if (tdIdx === resolvedRoute.length - 1) {
-            // Landing onto a non-runway ground point (e.g., Taxiway Alpha): roll forward moderately by aircraft size
             const refPt = resolvedRoute.length >= 2 ? resolvedRoute[resolvedRoute.length - 2] : { x: ac.x, y: ac.y };
             const dx = lastWp.x - refPt.x;
             const dy = lastWp.y - refPt.y;
@@ -2419,10 +2686,14 @@ html, body {
         ac.routeIndex = 0;
         ac.spline = spline;
         ac.splineS = 0;
+        ac.linedUpRunway = null;
+        ac.lineupTargetRunway = null;
+        ac.lineupFinalHeading = null;
+        ac.isLandingPhase = isLandingRoute;
         ac.targetAirZ = resolvedRoute[resolvedRoute.length - 1].z;
         if (spline && spline.pieces.length > 0) {
           const initTan = evalSpline2D(spline.pieces, spline.totalLen, 0).heading;
-          ac.aligningToSpline = Math.abs(angleDiff(initTan, ac.headingRad)) > 0.22;
+          ac.aligningToSpline = Math.abs(angleDiff(initTan, ac.headingRad)) > 0.11;
         } else {
           ac.aligningToSpline = false;
         }
@@ -2439,6 +2710,7 @@ html, body {
         const canonicalCmd = orbitDir === -1 ? 'ORBIT_L' : 'ORBIT_R';
         ac.activeCommand = canonicalCmd;
         ac.orbitDirPref = orbitDir;
+        ac.isLandingPhase = false;
         ac.holdAnchor = null;
 
         if (validWaypoints.length > 0) {
@@ -2460,6 +2732,10 @@ html, body {
             env
           );
           ac.splineS = 0;
+          if (ac.spline && ac.spline.pieces.length > 0) {
+            const initTan = evalSpline2D(ac.spline.pieces, ac.spline.totalLen, 0).heading;
+            ac.aligningToSpline = Math.abs(angleDiff(initTan, ac.headingRad)) > 0.11;
+          }
           ac.orbitCenter = null;
         } else {
           ac.activeRoute = [];
@@ -2481,6 +2757,7 @@ html, body {
       if (cmd === 'HOLD') {
         ac.activeCommand = 'HOLD';
         ac.orbitCenter = null;
+        ac.isLandingPhase = false;
         if (!isCurrentlyAirborne) {
           ac.activeRoute = [];
           ac.routeIndex = 0;
@@ -2502,6 +2779,10 @@ html, body {
           ac.targetAirZ = resolvedRoute[resolvedRoute.length - 1].z;
           ac.spline = buildFilletPath({ x: ac.x, y: ac.y, z: ac.z, type: 'air' }, resolvedRoute, false, env);
           ac.splineS = 0;
+          if (ac.spline && ac.spline.pieces.length > 0) {
+            const initTan = evalSpline2D(ac.spline.pieces, ac.spline.totalLen, 0).heading;
+            ac.aligningToSpline = Math.abs(angleDiff(initTan, ac.headingRad)) > 0.11;
+          }
           ac.holdAnchor = null;
         } else {
           ac.activeRoute = [];
@@ -2531,16 +2812,199 @@ html, body {
     }
 
     // ========================================================================
-    // 3D KINEMATICS STEPPER
+    // GROUND TAXI ANTI-OVERLAP SEPARATION (Prevents taxiing units from stacking)
+    // ========================================================================
+    function computeTaxiSeparationCap(ac, env) {
+      ac.taxiYielding = false;
+      ac.yieldToCallsign = '';
+      if (ac.z > 2.5 || (ac.activeCommand !== 'TAXI' && ac.activeCommand !== 'LINEUP')) {
+        return Infinity;
+      }
+
+      let lookX = Math.cos(ac.headingRad);
+      let lookY = Math.sin(ac.headingRad);
+      if (ac.spline && !ac.aligningToSpline && ac.splineS < ac.spline.totalLen - 2) {
+        const aheadPt = evalSpline2D(ac.spline.pieces, ac.spline.totalLen, Math.min(ac.spline.totalLen, ac.splineS + 26));
+        const adx = aheadPt.x - ac.x;
+        const ady = aheadPt.y - ac.y;
+        const alen = Math.hypot(adx, ady);
+        if (alen > 1) {
+          lookX = adx / alen;
+          lookY = ady / alen;
+        }
+      }
+
+      const myR = getUnitRadiusM(ac);
+      let capKt = Infinity;
+
+      for (const other of aircraftMap.values()) {
+        if (other.id === ac.id || other.z > 5.0) continue;
+        const otherR = getUnitRadiusM(other);
+        const minSep = myR + otherR + 12;
+        const dx = other.x - ac.x;
+        const dy = other.y - ac.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > minSep + 55) continue;
+
+        const along = dx * lookX + dy * lookY;
+        const cross = Math.abs(-dx * lookY + dy * lookX);
+
+        // Forward corridor or immediate frontal overlap danger
+        const inForwardCorridor = along > 0 && cross < minSep * 0.82 && dist < minSep + 48;
+        const immediateOverlap = along > -3 && dist < minSep * 0.98;
+
+        if (inForwardCorridor || immediateOverlap) {
+          if (dist <= minSep) {
+            capKt = 0;
+            ac.taxiYielding = true;
+            ac.yieldToCallsign = other.callsign;
+            break;
+          } else {
+            const frac = Math.max(0, (dist - minSep) / 48);
+            const scaledKt = env.taxiKt * frac;
+            if (scaledKt < capKt) {
+              capKt = scaledKt;
+              if (scaledKt < 3.0) {
+                ac.taxiYielding = true;
+                ac.yieldToCallsign = other.callsign;
+              }
+            }
+          }
+        }
+      }
+      return capKt;
+    }
+
+    function wouldTaxiOverlap(ac, nextX, nextY) {
+      if (ac.z > 2.5 || (ac.activeCommand !== 'TAXI' && ac.activeCommand !== 'LINEUP')) return null;
+      const myR = getUnitRadiusM(ac);
+      for (const other of aircraftMap.values()) {
+        if (other.id === ac.id || other.z > 5.0) continue;
+        const minSep = (myR + getUnitRadiusM(other) + 10) * 0.90;
+        const curD = Math.hypot(other.x - ac.x, other.y - ac.y);
+        const nextD = Math.hypot(other.x - nextX, other.y - nextY);
+        if (nextD < minSep && nextD < curD - 0.01) {
+          return other;
+        }
+      }
+      return null;
+    }
+
+    // ========================================================================
+    // AUTOMATIC LANDING / HIGH-SPEED RUNWAY COLLISION -> STOP & BURN (KAZA-KIRIM)
+    // ========================================================================
+    function triggerUnitCrash(unit) {
+      unit.crashed = true;
+      unit.activeCommand = 'CRASHED';
+      unit.speedKt = 0;
+      unit.z = 0;
+      unit.vzMps = 0;
+      unit.pitchDeg = 0;
+      unit.bankDeg = 0;
+      unit.verticalRateFpm = 0;
+      unit.spline = null;
+      unit.splineS = 0;
+      unit.activeRoute = [];
+      unit.routeIndex = 0;
+      unit.aligningToSpline = false;
+      unit.landingSettleActive = false;
+      unit.isLandingPhase = false;
+      unit.customSpeedKt = null;
+      unit.orbitCenter = null;
+      unit.holdAnchor = null;
+      unit.linedUpRunway = null;
+      unit.taxiYielding = false;
+      unit.yieldToCallsign = '';
+      unit.fireOn = true;
+      unit.smokeOn = true;
+    }
+
+    function checkLandingCollisions(prevPos) {
+      const units = Array.from(aircraftMap.values());
+      for (let i = 0; i < units.length; i++) {
+        const ac = units[i];
+        if (ac.crashed || isGroundVehicleUnit(ac.unitType)) continue;
+        if (ac.activeCommand !== 'FLY') continue;
+
+        // Active landing / final approach / rollout / flare settle OR high-speed runway movement (>=30 kt)
+        const isHighSpeedOrLanding = ac.isLandingPhase || ac.landingSettleActive || (ac.z <= 12 && ac.speedKt >= 30);
+        if (!isHighSpeedOrLanding) continue;
+
+        const p0 = prevPos.get(ac.id) || { x: ac.x, y: ac.y, z: ac.z };
+        const minZ = Math.min(p0.z, ac.z);
+        if (minZ > 14.0) continue;
+
+        const acCrashR = getCrashRadiusM(ac);
+
+        for (let j = 0; j < units.length; j++) {
+          if (i === j) continue;
+          const other = units[j];
+          // Ground traffic / vehicle / parked / lined-up / taxiing / another low landing aircraft
+          if (other.z > 8.0) continue;
+
+          const targetHeight = other.unitType === 'PERSON'
+            ? 4.2
+            : isGroundVehicleUnit(other.unitType)
+            ? 6.8
+            : 11.5;
+
+          if (minZ > other.z + targetHeight) continue;
+
+          const hitDist = acCrashR + getCrashRadiusM(other);
+          const seg = pointToSegmentClosest(other.x, other.y, p0.x, p0.y, ac.x, ac.y);
+
+          if (seg.dist <= hitDist) {
+            // Stop right at the point of collision and ignite both units!
+            ac.x = seg.cx;
+            ac.y = seg.cy;
+            triggerUnitCrash(ac);
+            if (!other.crashed) {
+              triggerUnitCrash(other);
+            } else {
+              other.fireOn = true;
+              other.smokeOn = true;
+            }
+            lastCrashEvent = {
+              id: ++crashEventSeq,
+              time: Date.now(),
+              callsigns: [ac.callsign, other.callsign],
+              x: Math.round(ac.x),
+              y: Math.round(ac.y)
+            };
+            break;
+          }
+        }
+      }
+    }
+
+    // ========================================================================
+    // 3D KINEMATICS STEPPER (WITH GUARANTEED ROUTE CAPTURE & AUTO-SLOWDOWN)
     // ========================================================================
     function stepAircraft(ac, dt) {
       const env = getEnvelope(ac);
       const prevZ = ac.z;
 
+      // 0. CRASHED (Stopped dead and burning)
+      if (ac.crashed || ac.activeCommand === 'CRASHED') {
+        ac.speedKt = 0;
+        ac.z = 0;
+        ac.vzMps = 0;
+        ac.pitchDeg = 0;
+        ac.bankDeg = 0;
+        ac.fireOn = true;
+        ac.smokeOn = true;
+        finalizeMetrics(ac, prevZ, dt);
+        return;
+      }
+
       // 1. IDLE or GROUND HOLD
       if (ac.activeCommand === 'IDLE' || (ac.activeCommand === 'HOLD' && ac.holdAnchor && ac.holdAnchor.groundHold)) {
-        ac.speedKt = Math.max(0, ac.speedKt - 16 * dt);
+        ac.speedKt = Math.max(0, ac.speedKt - 18 * dt);
         ac.vzMps = 0;
+        ac.taxiYielding = false;
+        ac.yieldToCallsign = '';
+        ac.isLandingPhase = false;
         ac.pitchDeg += (0 - ac.pitchDeg) * Math.min(1, 5 * dt);
         ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 5 * dt);
         if (ac.speedKt > 0.1) {
@@ -2552,48 +3016,93 @@ html, body {
         return;
       }
 
-      // 2. FOLLOWING EXACT FILLET SPLINE ROUTE (ZERO-DRIFT SPEED-COUPLED CORNERING!)
+      // 2. FOLLOWING EXACT FILLET SPLINE ROUTE (GUARANTEED CAPTURE + ZERO OVERSHOOT!)
       if (ac.spline && ac.splineS < ac.spline.totalLen) {
         const sp = ac.spline;
         const remTotal = sp.totalLen - ac.splineS;
         const cur2D = evalSpline2D(sp.pieces, sp.totalLen, ac.splineS);
         const altGuide = evalDesiredAltitude(sp.stations, ac.splineS, env, ac.speedKt);
-        const isGroundMode = ac.z <= 2.5 || ac.activeCommand === 'TAXI' || env.isVehicle;
+        const isTaxiLike = ac.activeCommand === 'TAXI' || ac.activeCommand === 'LINEUP' || env.isVehicle;
+        const isGroundMode = ac.z <= 2.5 || isTaxiLike;
 
-        // Scan ALL upcoming ARC pieces so aircraft smoothly brakes BEFORE any tight turn (never misses short segments!)
+        ac.isLandingPhase = !isTaxiLike && (
+          altGuide.hasLandingTarget ||
+          altGuide.phase === 'APPROACH' ||
+          altGuide.phase === 'ROLLOUT'
+        );
+
         const upcomingTurnLimitKt = Math.min(
           cur2D.maxTurnKt,
           computeCurveBrakingLimitKt(sp.pieces, ac.splineS, isGroundMode)
         );
 
+        // Compute dynamic capture slowdown when aligning from an off-axis heading
+        let captureSpeedLimitKt = Infinity;
+        let captureTargetWp = null;
+        let captureDistM = 0;
+        let captureDiff = 0;
+        let captureToAng = ac.headingRad;
+
+        if (ac.aligningToSpline) {
+          captureTargetWp = ac.activeRoute.length > 0
+            ? ac.activeRoute[Math.min(ac.routeIndex, ac.activeRoute.length - 1)]
+            : evalSpline2D(sp.pieces, sp.totalLen, Math.min(sp.totalLen, ac.splineS + (isGroundMode ? 24 : 180)));
+
+          captureDistM = Math.hypot(captureTargetWp.x - ac.x, captureTargetWp.y - ac.y);
+          captureToAng = Math.atan2(captureTargetWp.y - ac.y, captureTargetWp.x - ac.x);
+          captureDiff = angleDiff(captureToAng, ac.headingRad);
+          const absDiff = Math.abs(captureDiff);
+
+          if (isGroundMode) {
+            if (absDiff > 0.85 || captureDistM < 38) {
+              captureSpeedLimitKt = env.isVehicle ? 2.8 : 3.4;
+            } else {
+              captureSpeedLimitKt = env.isVehicle ? 5.5 : 5.2;
+            }
+          } else {
+            // Exact geometric radius required to hit captureTargetWp without overshooting!
+            let reqR;
+            if (absDiff <= Math.PI * 0.5) {
+              reqR = captureDistM / Math.max(0.18, 2 * Math.sin(absDiff));
+            } else {
+              reqR = Math.min(captureDistM * 0.36, (env.idealTurnRadiusM || 250) * 0.58);
+            }
+            reqR = Math.max(46, Math.min(env.idealTurnRadiusM || 280, reqR));
+            const maxBankRad = ((env.maxManeuverBankDeg || 36) * Math.PI) / 180;
+            const maxV_mps = Math.sqrt(reqR * GRAVITY * Math.tan(maxBankRad));
+            captureSpeedLimitKt = Math.max(42, Math.min(env.patternTurnKt || 125, maxV_mps / KT_TO_MPS));
+          }
+        }
+
         let desiredKt = env.taxiKt;
         let accelKtPerSec = 9;
-        let decelKtPerSec = 14;
+        let decelKtPerSec = 18;
 
-        if (ac.aligningToSpline && ac.z <= 2.5) {
-          desiredKt = Math.min(env.backtrackKt || 5.0, 5.4);
-          accelKtPerSec = 5.5;
-          decelKtPerSec = 12;
-        } else if (ac.aligningToSpline && ac.z > 2.5) {
-          desiredKt = env.patternTurnKt || 125;
-          accelKtPerSec = 7.5;
-          decelKtPerSec = 18;
-        } else if (ac.activeCommand === 'TAXI' || env.isVehicle) {
-          desiredKt = Math.min(env.taxiKt, upcomingTurnLimitKt);
-          if (remTotal < 42) {
-            desiredKt = Math.min(desiredKt, Math.max(Math.min(3.5, env.taxiKt), env.taxiKt * (remTotal / 42)));
-          }
+        if (ac.aligningToSpline && isGroundMode) {
+          desiredKt = captureSpeedLimitKt;
           accelKtPerSec = 6.5;
-          decelKtPerSec = 11.5;
+          decelKtPerSec = 24;
+        } else if (ac.aligningToSpline && !isGroundMode) {
+          desiredKt = Math.min(captureSpeedLimitKt, upcomingTurnLimitKt);
+          accelKtPerSec = 9;
+          decelKtPerSec = 48; // Strong speedbrakes to guarantee tight turn capture!
+        } else if (isTaxiLike) {
+          const baseGroundKt = ac.activeCommand === 'LINEUP' ? Math.min(env.taxiKt, 13) : env.taxiKt;
+          desiredKt = Math.min(baseGroundKt, upcomingTurnLimitKt);
+          if (remTotal < 44) {
+            desiredKt = Math.min(desiredKt, Math.max(Math.min(3.0, baseGroundKt), baseGroundKt * (remTotal / 44)));
+          }
+          accelKtPerSec = 6.8;
+          decelKtPerSec = 20;
         } else {
           const hasFutureAir = sp.stations.some((st) => st.s > ac.splineS + 5 && st.z > 5);
           if (altGuide.phase === 'TAKEOFF_ROLL') {
             desiredKt = Math.min(env.liftoffKt, upcomingTurnLimitKt);
-            accelKtPerSec = ac.rules === 'VFR' ? 10 : 12.5;
+            accelKtPerSec = ac.rules === 'VFR' ? 10.5 : 13.0;
           } else if (altGuide.phase === 'CLIMB') {
             desiredKt = Math.min(env.climbKt, upcomingTurnLimitKt);
-            accelKtPerSec = 8;
-            decelKtPerSec = 13;
+            accelKtPerSec = 8.5;
+            decelKtPerSec = 36;
           } else if (altGuide.hasLandingTarget && ac.z > 0.6) {
             const distTD = Math.max(25, altGuide.distToTouchdown > 0 ? altGuide.distToTouchdown : remTotal);
             const grad = ac.z / distTD;
@@ -2607,15 +3116,15 @@ html, body {
             const comfortSinkMps = (env.maxDescentMps || 5.8) * 1.06;
             const sinkCoupledKt = grad > 0.045 ? (comfortSinkMps / grad) / KT_TO_MPS : Infinity;
             desiredKt = Math.max(
-              env.minAirKt * 0.88,
+              Math.min(env.minAirKt * 0.85, upcomingTurnLimitKt),
               Math.min(baseAppKt, upcomingTurnLimitKt, sinkCoupledKt)
             );
-            accelKtPerSec = 7;
-            decelKtPerSec = grad > 0.065 ? 21 : 15;
+            accelKtPerSec = 7.5;
+            decelKtPerSec = 38;
           } else if (altGuide.phase === 'APPROACH' || altGuide.phase === 'DESCENT') {
             desiredKt = ac.z < 20 ? env.touchdownKt : Math.min(env.approachKt, upcomingTurnLimitKt);
-            accelKtPerSec = 7;
-            decelKtPerSec = 13;
+            accelKtPerSec = 7.5;
+            decelKtPerSec = 36;
           } else if ((altGuide.phase === 'GROUND' || altGuide.phase === 'ROLLOUT') && !hasFutureAir && ac.z <= 2.0) {
             const rolloutRefM = Math.max(40, sp.rolloutSpanM || 450);
             const vTdMps = (env.touchdownKt || 110) * KT_TO_MPS;
@@ -2627,22 +3136,23 @@ html, body {
 
             const curMps = ac.speedKt * KT_TO_MPS;
             const reqBrakeMps2 = (curMps * curMps) / (2 * Math.max(1.2, remTotal));
-            decelKtPerSec = Math.max(10, (reqBrakeMps2 / KT_TO_MPS) * 1.12);
+            decelKtPerSec = Math.max(12, (reqBrakeMps2 / KT_TO_MPS) * 1.15);
             accelKtPerSec = 5;
           } else if (altGuide.phase === 'GROUND' && hasFutureAir) {
             desiredKt = Math.min(env.rotateKt, upcomingTurnLimitKt);
-            accelKtPerSec = 12.5;
+            accelKtPerSec = 13.0;
           } else {
             desiredKt = Math.min(env.cruiseKt, upcomingTurnLimitKt);
-            accelKtPerSec = 8;
-            decelKtPerSec = 14;
+            accelKtPerSec = 8.5;
+            decelKtPerSec = 40;
           }
         }
 
+        // Manual speed slider still respects curve/capture safety slowdown so aircraft never leaves the drawn path!
         if (ac.customSpeedKt !== null) {
           const hasFutureAir = sp.stations.some((st) => st.s > ac.splineS + 5 && st.z > 5);
           if ((altGuide.phase === 'ROLLOUT' || (altGuide.phase === 'GROUND' && !hasFutureAir)) && ac.z <= 2.0 && ac.activeCommand === 'FLY') {
-            // Autobrakes override manual slider on landing rollout
+            // Autobrakes override slider on landing rollout
           } else if (altGuide.hasLandingTarget && ac.z > 1.0) {
             const distTD = Math.max(20, altGuide.distToTouchdown > 0 ? altGuide.distToTouchdown : remTotal);
             const maxPhysSink = (env.maxDescentMps || 6.0) * 2.25;
@@ -2650,19 +3160,24 @@ html, body {
               env.touchdownKt * 0.9,
               ((maxPhysSink / Math.max(0.025, ac.z / distTD)) / KT_TO_MPS) * 0.92
             );
-            desiredKt = Math.max(env.minAirKt * 0.9, Math.min(ac.customSpeedKt, maxLandableKt, upcomingTurnLimitKt * 1.06));
-            decelKtPerSec = Math.max(decelKtPerSec, 22);
+            desiredKt = Math.min(ac.customSpeedKt, maxLandableKt, upcomingTurnLimitKt, captureSpeedLimitKt);
+            decelKtPerSec = Math.max(decelKtPerSec, 42);
           } else {
-            // Even with manual speed slider, respect curve physics so aircraft slows into sharp turns instead of drifting!
             const manualRaw = ac.z > 3 ? Math.max(20, ac.customSpeedKt) : Math.max(0, ac.customSpeedKt);
-            const antiDriftCap = ac.aligningToSpline
-              ? (isGroundMode ? 6.5 : (env.patternTurnKt || 130) * 1.05)
-              : upcomingTurnLimitKt * (isGroundMode ? 1.15 : 1.08);
-            desiredKt = Math.min(manualRaw, antiDriftCap);
-            if (ac.activeCommand === 'TAXI' && remTotal < 18 && desiredKt > 6) {
+            desiredKt = Math.min(manualRaw, upcomingTurnLimitKt, captureSpeedLimitKt);
+            if (isTaxiLike && remTotal < 18 && desiredKt > 6) {
               desiredKt = 6;
             }
-            decelKtPerSec = Math.max(decelKtPerSec, isGroundMode ? 14 : 18);
+            decelKtPerSec = Math.max(decelKtPerSec, isGroundMode ? 22 : 44);
+          }
+        }
+
+        // Ground Taxi Anti-Overlap Separation Cap!
+        if (isTaxiLike && ac.z <= 2.5) {
+          const trafficCapKt = computeTaxiSeparationCap(ac, env);
+          if (trafficCapKt < desiredKt) {
+            desiredKt = trafficCapKt;
+            decelKtPerSec = Math.max(decelKtPerSec, 28);
           }
         }
 
@@ -2675,75 +3190,107 @@ html, body {
         const stepM = ac.speedKt * KT_TO_MPS * dt;
 
         if (ac.aligningToSpline) {
-          const isGround = ac.z <= 2.5;
-          const nextRouteWp = ac.activeRoute.length > 0 ? ac.activeRoute[Math.min(ac.routeIndex, ac.activeRoute.length - 1)] : null;
-          const lookDist = isGround ? Math.max(26, env.taxiFilletRadiusM * 1.5) : Math.max(200, ac.speedKt * 1.6);
-          const fallbackPt = evalSpline2D(sp.pieces, sp.totalLen, Math.min(sp.totalLen, ac.splineS + lookDist));
-          const aimPt = nextRouteWp && Math.hypot(nextRouteWp.x - ac.x, nextRouteWp.y - ac.y) > (isGround ? 14 : 90)
-            ? nextRouteWp
-            : fallbackPt;
+          const isGround = isGroundMode;
+          const absDiff = Math.abs(captureDiff);
 
-          const toTargetAng = Math.atan2(aimPt.y - ac.y, aimPt.x - ac.x);
-          const diff = angleDiff(toTargetAng, ac.headingRad);
+          // Check if we already clipped/reached the current target waypoint while turning
+          const wpCaptureR = isGround ? 8.5 : Math.max(36, ac.speedKt * KT_TO_MPS * 0.55);
+          if (captureDistM <= wpCaptureR && ac.activeRoute.length > 0 && ac.routeIndex < ac.activeRoute.length - 1) {
+            ac.routeIndex++;
+            const remRoute = ac.activeRoute.slice(ac.routeIndex);
+            const reSpline = buildFilletPath(
+              { x: ac.x, y: ac.y, z: isGround ? 0 : ac.z, type: isGround ? 'ground' : 'air' },
+              remRoute,
+              isTaxiLike,
+              env
+            );
+            if (reSpline && reSpline.totalLen > (isGround ? 3 : 15)) {
+              ac.activeRoute = remRoute;
+              ac.routeIndex = 0;
+              ac.spline = reSpline;
+              ac.splineS = 0;
+              const nextTan = evalSpline2D(reSpline.pieces, reSpline.totalLen, 0).heading;
+              ac.aligningToSpline = Math.abs(angleDiff(nextTan, ac.headingRad)) > 0.11;
+            }
+            finalizeMetrics(ac, prevZ, dt);
+            return;
+          }
 
           if (isGround) {
-            // Strict nosewheel-steered rolling arc: turn rate is proportional to wheel forward roll stepM -> ZERO drift!
-            const minWheelTurnRadius = Math.max(2.5, (env.taxiFilletRadiusM || 18) * 0.55);
-            const maxWheelTurn = stepM / minWheelTurnRadius;
-            if (stepM > 0.002) {
-              ac.headingRad += Math.abs(diff) <= maxWheelTurn ? diff : Math.sign(diff) * maxWheelTurn;
-              ac.x += Math.cos(ac.headingRad) * stepM;
-              ac.y += Math.sin(ac.headingRad) * stepM;
+            // Crisp ground nosewheel turn without drifting off asphalt
+            const minWheelR = env.isVehicle
+              ? 2.2
+              : Math.max(4.5, Math.min((env.taxiFilletRadiusM || 15) * 0.42, captureDistM * 0.28));
+            const maxWheelTurn = stepM > 0.002
+              ? Math.max(stepM / minWheelR, Math.min(1.15, absDiff * 2.2) * dt)
+              : 0;
+            const nextHdg = normalizeAngle(
+              ac.headingRad + (absDiff <= maxWheelTurn ? captureDiff : Math.sign(captureDiff) * maxWheelTurn)
+            );
+            const nextX = ac.x + Math.cos(nextHdg) * stepM;
+            const nextY = ac.y + Math.sin(nextHdg) * stepM;
+
+            const blocker = isTaxiLike ? wouldTaxiOverlap(ac, nextX, nextY) : null;
+            if (blocker) {
+              ac.speedKt = 0;
+              ac.taxiYielding = true;
+              ac.yieldToCallsign = blocker.callsign;
+            } else if (stepM > 0.002) {
+              ac.headingRad = nextHdg;
+              ac.x = nextX;
+              ac.y = nextY;
             }
-            ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 5 * dt);
+            ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 6 * dt);
           } else {
-            // Smooth coordinated airborne turn: bank rolls smoothly at <=13.5 deg/s, turn rate comes directly from bank!
-            const desiredBank = Math.max(-(env.maxBankDeg || 25), Math.min(env.maxBankDeg || 25, (diff / 0.38) * (env.maxBankDeg || 25)));
-            const maxRollStep = 13.5 * dt;
+            // Coordinated high-authority airborne turn with guaranteed waypoint capture
+            const maxCapBank = env.maxManeuverBankDeg || 36;
+            const desiredBank = Math.max(-maxCapBank, Math.min(maxCapBank, (captureDiff / 0.26) * maxCapBank));
+            const maxRollStep = 34.0 * dt;
             const dBank = desiredBank - ac.bankDeg;
             ac.bankDeg += Math.abs(dBank) <= maxRollStep ? dBank : Math.sign(dBank) * maxRollStep;
 
-            const vMps = Math.max(22, ac.speedKt * KT_TO_MPS);
+            const vMps = Math.max(18, ac.speedKt * KT_TO_MPS);
             const coordOmega = (GRAVITY * Math.tan((ac.bankDeg * Math.PI) / 180)) / vMps;
+            const minTurnR = (vMps * vMps) / (GRAVITY * Math.tan((maxCapBank * Math.PI) / 180));
+
+            let omega = coordOmega;
+            // Anti-orbit capture guarantee if waypoint is very close
+            if (absDiff > 0.08 && captureDistM < minTurnR * 2.25) {
+              const boostOmega = Math.min(0.68, absDiff * 1.75);
+              if (Math.abs(omega) < boostOmega || Math.sign(omega) !== Math.sign(captureDiff)) {
+                omega = Math.sign(captureDiff) * boostOmega;
+              }
+            }
+            const dHdg = Math.abs(omega * dt) > absDiff ? captureDiff : omega * dt;
             if (stepM > 0.01) {
-              ac.headingRad = normalizeAngle(ac.headingRad + coordOmega * dt);
+              ac.headingRad = normalizeAngle(ac.headingRad + dHdg);
               ac.x += Math.cos(ac.headingRad) * stepM;
               ac.y += Math.sin(ac.headingRad) * stepM;
             }
           }
 
-          let bestS = ac.splineS;
-          let bestDist = Infinity;
-          const scanEnd = Math.min(sp.totalLen, ac.splineS + lookDist * 1.6);
-          for (let s = ac.splineS; s <= scanEnd; s += isGround ? 3 : 12) {
-            const p = evalSpline2D(sp.pieces, sp.totalLen, s);
-            const d = Math.hypot(p.x - ac.x, p.y - ac.y);
-            if (d < bestDist) {
-              bestDist = d;
-              bestS = s;
-            }
-          }
-          ac.splineS = bestS;
+          // Recompute alignment error after moving
+          const newToAng = Math.atan2(captureTargetWp.y - ac.y, captureTargetWp.x - ac.x);
+          const newAbsDiff = Math.abs(angleDiff(newToAng, ac.headingRad));
+          const newDist = Math.hypot(captureTargetWp.x - ac.x, captureTargetWp.y - ac.y);
 
           const curAltGuide = evalDesiredAltitude(sp.stations, ac.splineS, env, ac.speedKt);
           stepVerticalPhysics(ac, curAltGuide, env, dt);
 
-          const alignedPt = evalSpline2D(sp.pieces, sp.totalLen, ac.splineS);
-          const headErrToSpline = Math.abs(angleDiff(alignedPt.heading, ac.headingRad));
-          const headErrToAim = Math.abs(angleDiff(toTargetAng, ac.headingRad));
-
-          if (headErrToSpline < 0.025 && bestDist < (isGround ? 0.6 : 6)) {
-            ac.aligningToSpline = false;
-          } else if (headErrToAim < (isGround ? 0.025 : 0.035) && ac.activeRoute.length > 0) {
-            // Re-anchor exact C1 tangent fillet spline from current wheel/flight position -> ZERO lateral jump or drift!
-            const remRoute = ac.activeRoute.slice(Math.min(ac.routeIndex, ac.activeRoute.length - 1));
+          // Lock cleanly onto the exact C1 drawn spline the instant nose points to the waypoint!
+          if (newAbsDiff < (isGround ? 0.06 : 0.065) || newDist < (isGround ? 6.5 : 32)) {
+            let startIdx = Math.min(ac.routeIndex, Math.max(0, ac.activeRoute.length - 1));
+            if (newDist < (isGround ? 6.5 : 32) && startIdx < ac.activeRoute.length - 1) {
+              startIdx++;
+            }
+            const remRoute = ac.activeRoute.slice(startIdx);
             const reSpline = buildFilletPath(
               { x: ac.x, y: ac.y, z: isGround ? 0 : ac.z, type: isGround ? 'ground' : 'air' },
               remRoute,
-              ac.activeCommand === 'TAXI' || env.isVehicle,
+              isTaxiLike,
               env
             );
-            if (reSpline && reSpline.totalLen > (isGround ? 4 : 20)) {
+            if (reSpline && reSpline.totalLen > (isGround ? 2.5 : 14)) {
               ac.activeRoute = remRoute;
               ac.routeIndex = 0;
               ac.spline = reSpline;
@@ -2751,51 +3298,59 @@ html, body {
               ac.aligningToSpline = false;
             } else {
               ac.aligningToSpline = false;
+              ac.splineS = sp.totalLen;
             }
           }
         } else {
-          ac.splineS = Math.min(sp.totalLen, ac.splineS + stepM);
-          const next2D = evalSpline2D(sp.pieces, sp.totalLen, ac.splineS);
-          const nextAltGuide = evalDesiredAltitude(sp.stations, ac.splineS, env, ac.speedKt);
+          // Riding strictly on the exact C1 tangent fillet spline (0.0m lateral deviation!)
+          const nextSplineS = Math.min(sp.totalLen, ac.splineS + stepM);
+          const next2D = evalSpline2D(sp.pieces, sp.totalLen, nextSplineS);
 
-          ac.x = next2D.x;
-          ac.y = next2D.y;
+          const blocker = isTaxiLike ? wouldTaxiOverlap(ac, next2D.x, next2D.y) : null;
+          if (blocker) {
+            ac.speedKt = 0;
+            ac.taxiYielding = true;
+            ac.yieldToCallsign = blocker.callsign;
+          } else {
+            ac.splineS = nextSplineS;
+            const nextAltGuide = evalDesiredAltitude(sp.stations, ac.splineS, env, ac.speedKt);
 
-          // Hard runway excursion safety guard during landing rollout
-          if (nextAltGuide.phase === 'ROLLOUT' && ac.z <= 2.0) {
-            if (Math.abs(ac.y) <= 28 || Math.abs(ac.y - (-210)) <= 28) {
-              ac.x = Math.max(-1855, Math.min(1855, ac.x));
+            ac.x = next2D.x;
+            ac.y = next2D.y;
+
+            if (nextAltGuide.phase === 'ROLLOUT' && ac.z <= 2.0) {
+              if (Math.abs(ac.y) <= 28 || Math.abs(ac.y - (-210)) <= 28) {
+                ac.x = Math.max(-1855, Math.min(1855, ac.x));
+              }
             }
+
+            stepVerticalPhysics(ac, nextAltGuide, env, dt);
+
+            if (stepM > 0.001) {
+              const hDiff = angleDiff(next2D.heading, ac.headingRad);
+              const pathOmega = Number.isFinite(next2D.radius) && next2D.radius > 1
+                ? (ac.speedKt * KT_TO_MPS) / next2D.radius
+                : 0;
+              const maxTrackRate = Math.max(2.6, pathOmega * 1.85) * dt;
+              ac.headingRad += Math.abs(hDiff) <= maxTrackRate ? hDiff : Math.sign(hDiff) * maxTrackRate;
+            }
+
+            const vMps = ac.speedKt * KT_TO_MPS;
+            const rollLeadS = Math.min(sp.totalLen, ac.splineS + vMps * 1.3);
+            const lead2D = evalSpline2D(sp.pieces, sp.totalLen, rollLeadS);
+            const activeCurv = Math.abs(next2D.curvature) > 0.0001
+              ? next2D
+              : (Math.abs(lead2D.curvature) > 0.0001 ? { ...lead2D, curvature: lead2D.curvature * 0.65 } : next2D);
+
+            let targetBank = 0;
+            if (!env.isVehicle && ac.z > 3.5 && Math.abs(activeCurv.curvature) > 0.00005) {
+              const idealBankRad = Math.atan((vMps * vMps * Math.abs(activeCurv.curvature)) / GRAVITY);
+              targetBank = activeCurv.dir * Math.min(env.maxManeuverBankDeg || 35, (idealBankRad * 180) / Math.PI);
+            }
+            const maxRollStep = (ac.aircraftType === 'A333' ? 18.0 : 24.0) * dt;
+            const dBank = targetBank - ac.bankDeg;
+            ac.bankDeg += Math.abs(dBank) <= maxRollStep ? dBank : Math.sign(dBank) * maxRollStep;
           }
-
-          stepVerticalPhysics(ac, nextAltGuide, env, dt);
-
-          // Lock fuselage nose cleanly to C1 path tangent so velocity vector & nose heading match 100% (ZERO sideslip!)
-          if (stepM > 0.001) {
-            const hDiff = angleDiff(next2D.heading, ac.headingRad);
-            const pathOmega = Number.isFinite(next2D.radius) && next2D.radius > 1
-              ? (ac.speedKt * KT_TO_MPS) / next2D.radius
-              : 0;
-            const maxTrackRate = Math.max(2.2, pathOmega * 1.65) * dt;
-            ac.headingRad += Math.abs(hDiff) <= maxTrackRate ? hDiff : Math.sign(hDiff) * maxTrackRate;
-          }
-
-          // Smooth roll-in / roll-out bank anticipation (1.5s lead + 13.5 deg/s roll rate limit!)
-          const vMps = ac.speedKt * KT_TO_MPS;
-          const rollLeadS = Math.min(sp.totalLen, ac.splineS + vMps * 1.5);
-          const lead2D = evalSpline2D(sp.pieces, sp.totalLen, rollLeadS);
-          const activeCurv = Math.abs(next2D.curvature) > 0.0001
-            ? next2D
-            : (Math.abs(lead2D.curvature) > 0.0001 ? { ...lead2D, curvature: lead2D.curvature * 0.65 } : next2D);
-
-          let targetBank = 0;
-          if (!env.isVehicle && ac.z > 3.5 && Math.abs(activeCurv.curvature) > 0.00005) {
-            const idealBankRad = Math.atan((vMps * vMps * Math.abs(activeCurv.curvature)) / GRAVITY);
-            targetBank = activeCurv.dir * Math.min(env.maxBankDeg, (idealBankRad * 180) / Math.PI);
-          }
-          const maxRollStep = (ac.aircraftType === 'A333' ? 11.0 : 13.5) * dt;
-          const dBank = targetBank - ac.bankDeg;
-          ac.bankDeg += Math.abs(dBank) <= maxRollStep ? dBank : Math.sign(dBank) * maxRollStep;
         }
 
         let passedIdx = 0;
@@ -2808,12 +3363,31 @@ html, body {
 
         if (ac.splineS >= sp.totalLen - 0.6) {
           const finalRouteTargetZ = ac.activeRoute.length > 0 ? ac.activeRoute[ac.activeRoute.length - 1].z : ac.z;
+          const wasLineup = ac.activeCommand === 'LINEUP';
+          const luRwyId = ac.lineupTargetRunway;
+          const luHdg = ac.lineupFinalHeading;
+
           ac.spline = null;
           ac.splineS = 0;
           ac.activeRoute = [];
           ac.routeIndex = 0;
+          ac.aligningToSpline = false;
 
-          if (ac.activeCommand === 'TAXI' || env.isVehicle || (ac.activeCommand === 'FLY' && finalRouteTargetZ <= 1.0 && ac.z <= 4.0)) {
+          if (wasLineup) {
+            const rwyObj = DEPARTURE_RUNWAYS[luRwyId];
+            if (rwyObj) ac.y = rwyObj.rwyY;
+            if (typeof luHdg === 'number') ac.headingRad = luHdg;
+            ac.z = 0;
+            ac.vzMps = 0;
+            ac.speedKt = 0;
+            ac.customSpeedKt = null;
+            ac.pitchDeg = 0;
+            ac.bankDeg = 0;
+            ac.linedUpRunway = luRwyId || ac.departureRunway;
+            ac.lineupTargetRunway = null;
+            ac.lineupFinalHeading = null;
+            ac.activeCommand = 'IDLE';
+          } else if (ac.activeCommand === 'TAXI' || env.isVehicle || (ac.activeCommand === 'FLY' && finalRouteTargetZ <= 1.0 && ac.z <= 4.0)) {
             if (Math.abs(ac.y) <= 28 || Math.abs(ac.y - (-210)) <= 28) {
               ac.x = Math.max(-1855, Math.min(1855, ac.x));
             }
@@ -2823,11 +3397,12 @@ html, body {
             ac.customSpeedKt = null;
             ac.pitchDeg = 0;
             ac.bankDeg = 0;
+            ac.isLandingPhase = false;
             ac.activeCommand = 'IDLE';
           } else if (ac.activeCommand === 'FLY' && finalRouteTargetZ <= 1.0 && ac.z > 4.0) {
-            // Fallback flare extension: never abort/go-around if slightly above ground at end; settle smoothly to IDLE!
             ac.targetAirZ = 0;
             ac.landingSettleActive = true;
+            ac.isLandingPhase = true;
           } else if (ac.activeCommand === 'ORBIT_L' || ac.activeCommand === 'ORBIT_R') {
             const dir = ac.activeCommand === 'ORBIT_L' ? -1 : 1;
             const r = env.orbitRadiusM;
@@ -2843,6 +3418,7 @@ html, body {
             startRacetrackHold(ac, env);
           } else {
             ac.targetAirZ = Math.max(90, finalRouteTargetZ || ac.z);
+            ac.isLandingPhase = false;
           }
         }
 
@@ -2850,8 +3426,9 @@ html, body {
         return;
       }
 
-      // 2b. FALLBACK FLARE SETTLE (Guarantees 100% physical landing completion without go-around!)
+      // 2b. FALLBACK FLARE SETTLE
       if (ac.activeCommand === 'FLY' && ac.landingSettleActive && !env.isVehicle) {
+        ac.isLandingPhase = true;
         ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 5 * dt);
         if (ac.z > 0.2) {
           const flareSpd = Math.max(env.minAirKt * 0.88, env.touchdownKt * 0.92);
@@ -2879,14 +3456,16 @@ html, body {
           ac.speedKt = 0;
           ac.customSpeedKt = null;
           ac.landingSettleActive = false;
+          ac.isLandingPhase = false;
           ac.activeCommand = 'IDLE';
         }
         finalizeMetrics(ac, prevZ, dt);
         return;
       }
 
-      // 3. CONTINUOUS FLIGHT AFTER FINISHING WAYPOINTS (Smoothly settles onto targetAirZ!)
+      // 3. CONTINUOUS FLIGHT AFTER FINISHING WAYPOINTS
       if (ac.activeCommand === 'FLY' && ac.z > 0.5 && !env.isVehicle) {
+        ac.isLandingPhase = false;
         const targetSpd = ac.customSpeedKt !== null ? Math.max(20, ac.customSpeedKt) : env.cruiseKt;
         ac.speedKt += (targetSpd - ac.speedKt) * Math.min(1, 2.2 * dt);
         ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 3.8 * dt);
@@ -2900,10 +3479,11 @@ html, body {
         return;
       }
 
-      // 4. CONTINUOUS 360° LEFT OR RIGHT ORBIT (Smooth Roll-In!)
+      // 4. CONTINUOUS 360° LEFT OR RIGHT ORBIT
       if ((ac.activeCommand === 'ORBIT_L' || ac.activeCommand === 'ORBIT_R' || ac.activeCommand === 'ORBIT') && ac.orbitCenter && !env.isVehicle) {
+        ac.isLandingPhase = false;
         const oc = ac.orbitCenter;
-        const maxOrbSpd = Math.sqrt(oc.radius * GRAVITY * Math.tan(((env.maxBankDeg || 25) * Math.PI) / 180)) / KT_TO_MPS;
+        const maxOrbSpd = Math.sqrt(oc.radius * GRAVITY * Math.tan(((env.maxBankDeg || 28) * Math.PI) / 180)) / KT_TO_MPS;
         const rawTargetSpd = ac.customSpeedKt !== null ? Math.max(20, ac.customSpeedKt) : env.patternTurnKt;
         const targetSpd = Math.min(rawTargetSpd, maxOrbSpd * 1.05);
         ac.speedKt += (targetSpd - ac.speedKt) * Math.min(1, 2.0 * dt);
@@ -2917,7 +3497,7 @@ html, body {
         ac.headingRad = normalizeAngle(radialAngle + (Math.PI / 2) * oc.dir);
         const idealOrbBank = ((Math.atan((speedMps * speedMps) / (oc.radius * GRAVITY)) * 180) / Math.PI) * oc.dir;
         const dBank = idealOrbBank - ac.bankDeg;
-        const maxRoll = 13.5 * dt;
+        const maxRoll = 16.0 * dt;
         ac.bankDeg += Math.abs(dBank) <= maxRoll ? dBank : Math.sign(dBank) * maxRoll;
         finalizeMetrics(ac, prevZ, dt);
         return;
@@ -2925,6 +3505,7 @@ html, body {
 
       // 5. AIRBORNE RACETRACK HOLD
       if (ac.activeCommand === 'HOLD' && ac.holdAnchor && !ac.holdAnchor.groundHold && !env.isVehicle) {
+        ac.isLandingPhase = false;
         const h = ac.holdAnchor;
         const targetSpd = ac.customSpeedKt !== null ? Math.max(20, ac.customSpeedKt) : env.patternTurnKt;
         ac.speedKt += (targetSpd - ac.speedKt) * Math.min(1, 2.2 * dt);
@@ -2979,8 +3560,8 @@ html, body {
       aircraftMap.clear();
       usedCallsigns.clear();
       nextAcSeq = 10;
+      lastCrashEvent = null;
 
-      // 1. IFR B738 Departure at Gate 404 -> LTFM (West of LTAC -> Even+500: 8500 FT!)
       createAircraft({
         id: 'AC_1',
         callsign: 'THY214',
@@ -2993,10 +3574,10 @@ html, body {
         squawk: '4215',
         assignedLevel: '8500 FT',
         star: 'SID-03R',
+        departureRunway: '03R',
         waypointId: 'S404'
       });
 
-      // 2. IFR A320 Departure at Gate 102 -> LTCG (East of LTAC -> Odd+500: 7500 FT!)
       createAircraft({
         id: 'AC_2',
         callsign: 'PGT408',
@@ -3009,10 +3590,10 @@ html, body {
         squawk: '4232',
         assignedLevel: '7500 FT',
         star: 'SID-03R',
+        departureRunway: '03R',
         waypointId: 'S102'
       });
 
-      // 3. VFR Gulfstream V Business Jet at Stand 302 -> LTBJ (West of LTAC -> Even+500: 6500 FT!)
       createAircraft({
         id: 'AC_3',
         callsign: 'TC-GLF',
@@ -3025,10 +3606,10 @@ html, body {
         squawk: '1342',
         assignedLevel: '6500 FT',
         star: 'VFR DEP',
+        departureRunway: '03R',
         waypointId: 'S302'
       });
 
-      // 4. VFR Beechcraft King Air 200 on Downwind from LTFM (1xxx VFR squawk!)
       const vfrAir = createAircraft({
         id: 'AC_4',
         callsign: 'TC-BKA',
@@ -3041,12 +3622,12 @@ html, body {
         squawk: '1526',
         assignedLevel: '650 FT',
         star: 'BATI-DW',
+        departureRunway: '03R',
         waypointId: 'NDW_7',
         headingRad: Math.PI
       });
       assignCommand(vfrAir, 'FLY', ['NDW_5', 'NDW_3', 'NDW_1', 'NP_W_MID', 'F03R_OUTER']);
 
-      // 5. IFR Arrival on 03R 5 NM from LTFC (Left / SW sector!)
       const ifrArr = createAircraft({
         id: 'AC_5',
         callsign: 'AJT712',
@@ -3059,12 +3640,12 @@ html, body {
         squawk: '4512',
         assignedLevel: '1350 FT',
         star: 'BAGLU1A',
+        departureRunway: '03R',
         waypointId: 'W_03R_5NM',
         headingRad: 0
       });
       assignCommand(ifrArr, 'ORBIT_R', []);
 
-      // 6. Follow-Me Vehicle ready near Tower
       createAircraft({
         id: 'AC_6',
         unitType: 'FOLLOW_ME',
@@ -3155,6 +3736,12 @@ html, body {
             if (typeof info.aircraftType === 'string' && AIRPORT.AIRCRAFT_TYPE_MAP[info.aircraftType]) {
               ac.aircraftType = info.aircraftType;
             }
+            if (typeof info.departureRunway === 'string' && DEPARTURE_RUNWAYS[info.departureRunway]) {
+              ac.departureRunway = info.departureRunway;
+              if (ac.linedUpRunway && ac.linedUpRunway !== ac.departureRunway) {
+                ac.linedUpRunway = null;
+              }
+            }
           }
           if (typeof info.origin === 'string' && info.origin.trim()) {
             ac.origin = info.origin.trim().toUpperCase().slice(0, 8);
@@ -3212,7 +3799,7 @@ html, body {
             reply: {
               type: 'COMMAND_APPLIED',
               id: ac.id,
-              command: msg.command === 'TELEPORT' ? 'TELEPORT' : ac.activeCommand,
+              command: msg.command === 'TELEPORT' ? 'TELEPORT' : msg.command === 'LINEUP' ? 'LINEUP' : ac.activeCommand,
               routeCount: ac.activeRoute.length,
               targetLabel: res.targetLabel || ''
             }
@@ -3245,6 +3832,7 @@ html, body {
             squawk: cfg.squawk,
             assignedLevel: cfg.assignedLevel,
             star: cfg.star,
+            departureRunway: cfg.departureRunway,
             waypointId: wp.id
           });
           if (wp.type === 'air' && !isGroundVehicleUnit(created.unitType)) {
@@ -3268,6 +3856,7 @@ html, body {
             loadDefaultScenario();
           } else if (msg.action === 'CLEAR_ALL') {
             aircraftMap.clear();
+            lastCrashEvent = null;
           }
           return { ok: true };
         }
@@ -3278,15 +3867,24 @@ html, body {
     function tick(realDt) {
       if (!simPaused) {
         const dt = Math.min(0.1, realDt) * simSpeed;
+        const prevPos = new Map();
+        for (const ac of aircraftMap.values()) {
+          prevPos.set(ac.id, { x: ac.x, y: ac.y, z: ac.z });
+        }
         for (const ac of aircraftMap.values()) {
           stepAircraft(ac, dt);
         }
+        checkLandingCollisions(prevPos);
       }
     }
 
     function serializeSnapshot(connectedClients = { total: 1, tower: 0, radar: 1 }) {
       const list = [];
       for (const ac of aircraftMap.values()) {
+        const luPlan = (!isGroundVehicleUnit(ac.unitType) && ac.z <= 2.5 && !ac.crashed)
+          ? getLineupPlan(ac)
+          : { ready: false, alreadyAligned: false };
+
         list.push({
           id: ac.id,
           unitType: ac.unitType || 'AIRCRAFT',
@@ -3301,6 +3899,9 @@ html, body {
           squawk: ac.squawk,
           assignedLevel: ac.assignedLevel,
           star: ac.star,
+          departureRunway: ac.departureRunway || '03R',
+          linedUpRunway: ac.linedUpRunway || (luPlan.alreadyAligned ? luPlan.rwyId : null),
+          lineupReady: !!luPlan.ready,
           stripCategory: ac.stripCategory || null,
           x: Math.round(ac.x * 10) / 10,
           y: Math.round(ac.y * 10) / 10,
@@ -3315,6 +3916,9 @@ html, body {
           verticalRateFpm: ac.verticalRateFpm,
           smokeOn: !!ac.smokeOn,
           fireOn: !!ac.fireOn,
+          crashed: !!ac.crashed,
+          taxiYielding: !!ac.taxiYielding,
+          yieldToCallsign: ac.yieldToCallsign || '',
           activeCommand: ac.activeCommand,
           activeRoute: ac.activeRoute,
           routeIndex: ac.routeIndex,
@@ -3333,6 +3937,7 @@ html, body {
         weather: { ...weather },
         puddles: puddles.slice(),
         aircraft: list,
+        lastCrashEvent,
         connectedClients
       };
     }
@@ -3358,7 +3963,11 @@ html, body {
 
   return {
     GROUND_UNIT_TYPES,
+    DEPARTURE_RUNWAYS,
     isGroundVehicleUnit,
+    getUnitRadiusM,
+    getCrashRadiusM,
+    getLineupPlan,
     computeZTime,
     getEnvelope,
     buildFilletPath,
@@ -3366,7 +3975,6 @@ html, body {
     createSimulationWorld
   };
 });
-
 </script>
   <script>
 /**
@@ -3833,6 +4441,8 @@ html, body {
   let weather = { precip: 'NONE' };
   let puddles = [];
   let zTimeStr = '--:--';
+  let seenTowerCrashId = 0;
+  let crashBannerTimer = null;
   const acRenderMap = new Map();
 
   const urlRoom = new URLSearchParams(location.search).get('room');
@@ -3962,6 +4572,17 @@ html, body {
       atis = msg.atis;
       if (msg.weather) weather = msg.weather;
       if (Array.isArray(msg.puddles)) puddles = msg.puddles;
+      if (msg.lastCrashEvent && msg.lastCrashEvent.id > seenTowerCrashId) {
+        seenTowerCrashId = msg.lastCrashEvent.id;
+        const banner = document.getElementById('towerCrashBanner');
+        if (banner) {
+          const cs = msg.lastCrashEvent.callsigns || [];
+          banner.textContent = `💥 KAZA-KIRIM ALARMI: ${cs[0] || '?'} ↔ ${cs[1] || '?'} ÇARPIŞTI!`;
+          banner.classList.remove('hidden');
+          clearTimeout(crashBannerTimer);
+          crashBannerTimer = setTimeout(() => banner.classList.add('hidden'), 6500);
+        }
+      }
       renderTowerAtis(msg.zTime);
 
       const seen = new Set();
@@ -5710,10 +6331,12 @@ html, body {
       fxSpawnAccum = 0;
       for (const ac of acRenderMap.values()) {
         if (!ac.smokeOn && !ac.fireOn) continue;
-        const baseScale = ac.unitType === 'PERSON' ? 0.35 : SIM.isGroundVehicleUnit(ac.unitType) ? 0.65 : 1.0;
+        const crashBoost = ac.crashed ? 1.45 : 1.0;
+        const baseScale = (ac.unitType === 'PERSON' ? 0.35 : SIM.isGroundVehicleUnit(ac.unitType) ? 0.65 : 1.0) * crashBoost;
 
-        if (ac.fireOn && fxParticles.length < 380) {
-          for (let k = 0; k < 2; k++) {
+        if (ac.fireOn && fxParticles.length < 440) {
+          const fireBurst = ac.crashed ? 3 : 2;
+          for (let k = 0; k < fireBurst; k++) {
             fxParticles.push({
               kind: Math.random() < 0.45 ? 'FIRE_Y' : 'FIRE_O',
               x: ac.rx + (Math.random() - 0.5) * 6 * baseScale,
