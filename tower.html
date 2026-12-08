@@ -399,18 +399,18 @@ html, body {
   <div class="tower-corner-controls">
     <a href="./index.html" class="twr-mini-btn" title="Ana Başlatıcıya Dön">⌂ Menü</a>
     <span class="twr-room-pill hidden" id="twrRoomPill">ODA: ---</span>
-    <button type="button" class="twr-mini-btn" id="btnBirdsEye" title="Havadan Kuşbakışı / Kule POV Geçişi (B)">🦅 Kuşbakışı</button>
+    <button type="button" class="twr-mini-btn hidden" id="btnBirdsEye" title="Havadan Kuşbakışı / Kule POV Geçişi (B)">🦅 Kuşbakışı</button>
     <button type="button" class="twr-mini-btn" id="btnResetPov" title="Bakışı Pist Merkezine Sıfırla (R)">🎯 Merkez</button>
     <button type="button" class="twr-mini-btn" id="btnToggleTags" title="Görsel Çağrı Adı Etiketlerini Aç/Kapat (L)">🏷 Etiket: Kapalı</button>
     <span class="twr-conn-dot" id="twrWsDot" title="Bağlantı Durumu"></span>
   </div>
 
   <div class="tower-controls-hint" id="controlsHint">
-    🖱 Sürükle / Kaydır: <b>360° Bakış</b> &nbsp;|&nbsp; Tekerlek: <b>Dürbün (1x–10x)</b> &nbsp;|&nbsp; <b>B</b>: Kuşbakışı &nbsp;|&nbsp; Sağ Bar: <b>POV Yükseklik</b>
+    🖱 Sürükle / Kaydır: <b>360° Bakış</b> &nbsp;|&nbsp; Tekerlek / İki Parmak: <b>Dürbün (1x–10x)</b>
   </div>
 
-  <!-- VERTICAL POV ELEVATION TOGGLE BAR -->
-  <aside class="pov-elev-dock" aria-label="POV Yükseklik Kontrolü">
+  <!-- VERTICAL POV ELEVATION TOGGLE BAR (Only active when Instructor/Admin permits) -->
+  <aside class="pov-elev-dock hidden" id="povElevDock" aria-label="POV Yükseklik Kontrolü">
     <span class="pov-dock-title" id="lblPovModeTitle">POV YÜK</span>
     <button type="button" class="pov-nudge-btn" id="btnPovUp" title="Bakış Yüksekliğini Artır">▲</button>
     <div class="pov-slider-wrap">
@@ -2331,6 +2331,12 @@ html, body {
 
     // Ground taxi collision mode: false = taxiing units obey clearances & collide on wrong instructions!
     let autoTaxiYield = false;
+
+    // Admin/Instructor Permissions for 3D Tower POV (locked by default until admin enables from Radar!)
+    const towerPermissions = {
+      allowPovHeight: false,
+      allowBirdsEye: false
+    };
 
     // Rewind & Full Scenario Replay Engine
     const MAX_HISTORY_FRAMES = 4500; // ~37.5 minutes at 0.5s intervals
@@ -4302,6 +4308,16 @@ html, body {
           return { ok: true, reply: { type: 'AIRCRAFT_SPAWNED', aircraftId: created.id } };
         }
 
+        case 'SET_TOWER_PERMISSIONS': {
+          if (typeof msg.allowPovHeight === 'boolean') {
+            towerPermissions.allowPovHeight = msg.allowPovHeight;
+          }
+          if (typeof msg.allowBirdsEye === 'boolean') {
+            towerPermissions.allowBirdsEye = msg.allowBirdsEye;
+          }
+          return { ok: true };
+        }
+
         case 'SIM_CONTROL': {
           if (typeof msg.simSpeed === 'number') {
             simSpeed = Math.max(0.5, Math.min(8, msg.simSpeed));
@@ -4621,6 +4637,7 @@ html, body {
         simSpeed,
         simPaused,
         autoTaxiYield,
+        towerPermissions: { ...towerPermissions },
         atis: { ...kfA.atis, liveWindDir: atis.liveWindDir, liveWindSpeed: atis.liveWindSpeed },
         weather: { ...kfA.weather },
         puddles: (kfA.puddles || []).slice(),
@@ -4655,6 +4672,7 @@ html, body {
         simSpeed,
         simPaused,
         autoTaxiYield,
+        towerPermissions: { ...towerPermissions },
         atis: { ...atis },
         weather: { ...weather },
         puddles: puddles.slice(),
@@ -5187,6 +5205,7 @@ html, body {
   let displayWindKt = 12;
   let weather = { precip: 'NONE' };
   let puddles = [];
+  let towerPermissions = { allowPovHeight: false, allowBirdsEye: false };
   let zTimeStr = '--:--';
   let seenTowerCrashId = 0;
   let crashBannerTimer = null;
@@ -5344,6 +5363,7 @@ html, body {
       atis = msg.atis;
       if (msg.weather) weather = msg.weather;
       if (Array.isArray(msg.puddles)) puddles = msg.puddles;
+      if (msg.towerPermissions) applyTowerPermissions(msg.towerPermissions);
       if (msg.lastCrashEvent && msg.lastCrashEvent.id > seenTowerCrashId) {
         seenTowerCrashId = msg.lastCrashEvent.id;
         const banner = document.getElementById('towerCrashBanner');
@@ -5509,13 +5529,63 @@ html, body {
     updateTopHud();
   }, { passive: false });
 
+  const povElevDock = document.getElementById('povElevDock');
   const inpPovElev = document.getElementById('inpPovElev');
   const lblPovElevVal = document.getElementById('lblPovElevVal');
   const lblPovModeTitle = document.getElementById('lblPovModeTitle');
   const btnBirdsEye = document.getElementById('btnBirdsEye');
+  const controlsHintEl = document.getElementById('controlsHint');
+
+  function applyTowerPermissions(perms) {
+    const prevHeight = !!towerPermissions.allowPovHeight;
+    const prevBirds = !!towerPermissions.allowBirdsEye;
+    towerPermissions = {
+      allowPovHeight: !!(perms && perms.allowPovHeight),
+      allowBirdsEye: !!(perms && perms.allowBirdsEye)
+    };
+
+    if (povElevDock) {
+      povElevDock.classList.toggle('hidden', !towerPermissions.allowPovHeight);
+    }
+    if (btnBirdsEye) {
+      btnBirdsEye.classList.toggle('hidden', !towerPermissions.allowBirdsEye);
+    }
+
+    // If admin revokes Bird's-Eye while controller is using it, smoothly return to Tower POV
+    if (!towerPermissions.allowBirdsEye && cam.mode === 'birdseye') {
+      setCameraMode('tower');
+    }
+
+    // If admin revokes POV height control, smoothly reset elevation back to standard defaults
+    if (prevHeight && !towerPermissions.allowPovHeight) {
+      cam.towerElevM = AIRPORT.TOWER.cabElevationM;
+      cam.birdsEyeElevM = 1280;
+      cam.targetY = cam.mode === 'birdseye' ? cam.birdsEyeElevM : cam.towerElevM;
+    }
+
+    if (controlsHintEl) {
+      let hint = '🖱 Sürükle / Kaydır: <b>360° Bakış</b> &nbsp;|&nbsp; Tekerlek: <b>Dürbün (1x–10x)</b>';
+      if (towerPermissions.allowBirdsEye) hint += ' &nbsp;|&nbsp; <b>B</b>: Kuşbakışı';
+      if (towerPermissions.allowPovHeight) hint += ' &nbsp;|&nbsp; Sağ Bar: <b>POV Yükseklik</b>';
+      controlsHintEl.innerHTML = hint;
+    }
+
+    if (prevHeight !== towerPermissions.allowPovHeight || prevBirds !== towerPermissions.allowBirdsEye) {
+      syncPovElevationDock();
+      updateTopHud();
+    }
+  }
 
   function syncPovElevationDock() {
     if (!inpPovElev) return;
+    if (povElevDock) {
+      povElevDock.classList.toggle('hidden', !towerPermissions.allowPovHeight);
+    }
+    if (btnBirdsEye) {
+      btnBirdsEye.classList.toggle('hidden', !towerPermissions.allowBirdsEye);
+      btnBirdsEye.classList.toggle('active', cam.mode === 'birdseye');
+      btnBirdsEye.textContent = cam.mode === 'birdseye' ? '🗼 Kule POV' : '🦅 Kuşbakışı';
+    }
     if (cam.mode === 'birdseye') {
       inpPovElev.min = '300';
       inpPovElev.max = '3500';
@@ -5531,13 +5601,12 @@ html, body {
       lblPovElevVal.textContent = `${Math.round(cam.towerElevM)}m`;
       lblPovModeTitle.textContent = 'POV YÜK';
     }
-    if (btnBirdsEye) {
-      btnBirdsEye.classList.toggle('active', cam.mode === 'birdseye');
-      btnBirdsEye.textContent = cam.mode === 'birdseye' ? '🗼 Kule POV' : '🦅 Kuşbakışı';
-    }
   }
 
   function setCameraMode(mode) {
+    if (mode === 'birdseye' && !towerPermissions.allowBirdsEye) {
+      return;
+    }
     cam.mode = mode === 'birdseye' ? 'birdseye' : 'tower';
     if (cam.mode === 'birdseye') {
       cam.targetX = cam.birdsEyeX;
@@ -5559,6 +5628,7 @@ html, body {
   }
 
   function applyElevationFromSlider(val) {
+    if (!towerPermissions.allowPovHeight) return;
     if (cam.mode === 'birdseye') {
       cam.birdsEyeElevM = Math.max(300, Math.min(3500, Number(val) || 1280));
       cam.targetY = cam.birdsEyeElevM;

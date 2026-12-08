@@ -143,6 +143,23 @@ html, body {
   color: #86efac;
   border-color: rgba(34, 197, 94, 0.45);
 }
+.perm-toggle-btn {
+  background: #1b1620;
+  color: #fca5a5;
+  border: 1px solid #5b2833;
+  padding: 5px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.perm-toggle-btn:hover { filter: brightness(1.16); }
+.perm-toggle-btn.allowed {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border-color: #10b981;
+}
 
 .open-tower-link {
   text-decoration: none;
@@ -1053,6 +1070,8 @@ html, body {
       </div>
       <button class="drawer-toggle-btn" id="btnToggleReplay" title="Geri Sar & Senaryo Replay Paneli">🎬 REPLAY</button>
       <button class="drawer-toggle-btn" id="btnToggleStrips" title="Uçuş Strip Panelini Göster / Gizle">📋 STRİPLER (<span id="stripTotalCount">0</span>)</button>
+      <button type="button" class="perm-toggle-btn" id="btnPermPovHeight" title="Kule POV ve Kuşbakışı yükseklik ayar çubuğuna izin ver / kapat">🔒 POV Yük.</button>
+      <button type="button" class="perm-toggle-btn" id="btnPermBirdsEye" title="Kule ekranında Kuşbakışı (Bird's-Eye) görüş butonuna izin ver / kapat">🔒 Kuşbakışı</button>
       <button class="drawer-toggle-btn" id="btnToggleAtis">🌧 ATIS & HAVA</button>
       <button class="drawer-toggle-btn accent" id="btnToggleSpawn">+ TRAFİK / ARAÇ</button>
       <a href="./tower.html" id="linkOpenTower" target="_blank" class="open-tower-link" title="Kule POV Ekranını Aç">🗼 KULE ↗</a>
@@ -3286,6 +3305,12 @@ html, body {
     // Ground taxi collision mode: false = taxiing units obey clearances & collide on wrong instructions!
     let autoTaxiYield = false;
 
+    // Admin/Instructor Permissions for 3D Tower POV (locked by default until admin enables from Radar!)
+    const towerPermissions = {
+      allowPovHeight: false,
+      allowBirdsEye: false
+    };
+
     // Rewind & Full Scenario Replay Engine
     const MAX_HISTORY_FRAMES = 4500; // ~37.5 minutes at 0.5s intervals
     const RECORD_INTERVAL_SEC = 0.5;
@@ -5256,6 +5281,16 @@ html, body {
           return { ok: true, reply: { type: 'AIRCRAFT_SPAWNED', aircraftId: created.id } };
         }
 
+        case 'SET_TOWER_PERMISSIONS': {
+          if (typeof msg.allowPovHeight === 'boolean') {
+            towerPermissions.allowPovHeight = msg.allowPovHeight;
+          }
+          if (typeof msg.allowBirdsEye === 'boolean') {
+            towerPermissions.allowBirdsEye = msg.allowBirdsEye;
+          }
+          return { ok: true };
+        }
+
         case 'SIM_CONTROL': {
           if (typeof msg.simSpeed === 'number') {
             simSpeed = Math.max(0.5, Math.min(8, msg.simSpeed));
@@ -5575,6 +5610,7 @@ html, body {
         simSpeed,
         simPaused,
         autoTaxiYield,
+        towerPermissions: { ...towerPermissions },
         atis: { ...kfA.atis, liveWindDir: atis.liveWindDir, liveWindSpeed: atis.liveWindSpeed },
         weather: { ...kfA.weather },
         puddles: (kfA.puddles || []).slice(),
@@ -5609,6 +5645,7 @@ html, body {
         simSpeed,
         simPaused,
         autoTaxiYield,
+        towerPermissions: { ...towerPermissions },
         atis: { ...atis },
         weather: { ...weather },
         puddles: puddles.slice(),
@@ -6106,6 +6143,7 @@ html, body {
     weather: { precip: 'NONE' },
     puddles: [],
     aircraft: [],
+    towerPermissions: { allowPovHeight: false, allowBirdsEye: false },
     connectedClients: { total: 1, tower: 0, radar: 1 }
   };
 
@@ -6362,11 +6400,49 @@ html, body {
     }
 
     syncReplayUi(msg.replay);
+    syncTowerPermissionButtons(msg.towerPermissions);
 
     if (selectedAircraftId) {
       syncSelectedAircraftPanel(true);
     }
     renderStripBay();
+  }
+
+  const btnPermPovHeight = document.getElementById('btnPermPovHeight');
+  const btnPermBirdsEye = document.getElementById('btnPermBirdsEye');
+
+  function syncTowerPermissionButtons(perms) {
+    const p = perms || { allowPovHeight: false, allowBirdsEye: false };
+    if (btnPermPovHeight) {
+      btnPermPovHeight.classList.toggle('allowed', !!p.allowPovHeight);
+      btnPermPovHeight.textContent = p.allowPovHeight ? '🔓 POV Yük.' : '🔒 POV Yük.';
+    }
+    if (btnPermBirdsEye) {
+      btnPermBirdsEye.classList.toggle('allowed', !!p.allowBirdsEye);
+      btnPermBirdsEye.textContent = p.allowBirdsEye ? '🔓 Kuşbakışı' : '🔒 Kuşbakışı';
+    }
+  }
+
+  if (btnPermPovHeight) {
+    btnPermPovHeight.addEventListener('click', () => {
+      const cur = !!(serverState.towerPermissions && serverState.towerPermissions.allowPovHeight);
+      const next = !cur;
+      sendNet({ type: 'SET_TOWER_PERMISSIONS', allowPovHeight: next });
+      showToast(next
+        ? '🔓 Kule POV & Kuşbakışı yükseklik ayar çubuğu AKTİF edildi.'
+        : '🔒 Kule POV & Kuşbakışı yükseklik ayar çubuğu KİLİTLENDİ.');
+    });
+  }
+
+  if (btnPermBirdsEye) {
+    btnPermBirdsEye.addEventListener('click', () => {
+      const cur = !!(serverState.towerPermissions && serverState.towerPermissions.allowBirdsEye);
+      const next = !cur;
+      sendNet({ type: 'SET_TOWER_PERMISSIONS', allowBirdsEye: next });
+      showToast(next
+        ? '🔓 Kule ekranında Kuşbakışı görüşü AKTİF edildi.'
+        : '🔒 Kule ekranında Kuşbakışı görüşü KİLİTLENDİ.');
+    });
   }
 
   function formatMMSS(sec) {
