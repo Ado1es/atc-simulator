@@ -624,7 +624,7 @@ html, body {
       width: 24,
       points: [
         [-1800, 210], [-1490, 210], [-1180, 210], [-890, 210], [-460, 210],
-        [-80, 210], [190, 210], [490, 210], [880, 210], [1640, 210],
+        [-80, 210], [320, 210], [600, 210], [880, 210], [1640, 210],
         [1735, 196], [1785, 152], [1800, 85], [1800, 0]
       ],
       labelPositions: [
@@ -642,12 +642,12 @@ html, body {
     { id: 'D2', label: 'D2', width: 24, points: [[-890, 210], [-890, 330]], labelPositions: [[-890, 268]] },
     { id: 'V', label: 'V', width: 20, points: [[-460, 0], [-460, 210]], labelPositions: [[-460, 105]] },
     { id: 'C', label: 'C', width: 24, points: [[120, -210], [-30, -135], [-230, 0]], labelPositions: [[-65, -108]] },
-    { id: 'C1', label: 'C1', width: 24, points: [[-230, 0], [-80, 210], [195, 530]], labelPositions: [[-155, 105]] },
-    { id: 'AP1_2_LANE', label: '', width: 22, points: [[195, 530], [-215, 845]], labelPositions: [] },
-    { id: 'K2', label: 'K2', width: 22, points: [[190, 210], [190, 335]], labelPositions: [[190, 272]] },
-    { id: 'B2', label: 'B2', width: 20, points: [[190, 265], [55, 345]], labelPositions: [[125, 298]] },
-    { id: 'K1', label: 'K1', width: 22, points: [[490, 210], [490, 335]], labelPositions: [[490, 272]] },
-    { id: 'AP3_E', label: '', width: 22, points: [[880, 210], [670, 335]], labelPositions: [] },
+    { id: 'C1', label: 'C1', width: 24, points: [[-230, 0], [-80, 210], [225, 565]], labelPositions: [[-155, 105]] },
+    { id: 'AP1_2_LANE', label: '', width: 22, points: [[225, 565], [-330, 995]], labelPositions: [] },
+    { id: 'K2', label: 'K2', width: 22, points: [[320, 210], [320, 330]], labelPositions: [[320, 270]] },
+    { id: 'B2', label: 'B2', width: 20, points: [[320, 265], [65, 378]], labelPositions: [[195, 318]] },
+    { id: 'K1', label: 'K1', width: 22, points: [[600, 210], [600, 330]], labelPositions: [[600, 270]] },
+    { id: 'AP3_E', label: '', width: 22, points: [[880, 210], [810, 330]], labelPositions: [] },
     { id: 'B', label: 'B', width: 24, points: [[520, -210], [670, -140], [940, 0]], labelPositions: [[730, -105]] },
     { id: 'B1', label: 'B1', width: 24, points: [[940, 0], [1005, 65], [1012, 125], [965, 175], [880, 210]], labelPositions: [[1008, 105]] },
     { id: 'F', label: 'F', width: 24, points: [[980, -210], [1120, -145], [1360, 0]], labelPositions: [[1175, -105]] },
@@ -794,8 +794,8 @@ html, body {
   addJunctionFilletsAndArcs(-890, 210, -1, 12, 12, 24, false, true, true);
   addJunctionFilletsAndArcs(-890, 210, 1, 12, 12, 22, false, true, true);
   addJunctionFilletsAndArcs(-460, 210, -1, 12, 10, 20, false, true, true);
-  addJunctionFilletsAndArcs(190, 210, 1, 12, 11, 22, false, true, true);
-  addJunctionFilletsAndArcs(490, 210, 1, 12, 11, 22, false, true, true);
+  addJunctionFilletsAndArcs(320, 210, 1, 12, 11, 22, false, true, true);
+  addJunctionFilletsAndArcs(600, 210, 1, 12, 11, 22, false, true, true);
 
   // Diagonal C1 & B1 fillets on Taxiway A
   YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-155, 105, -80, 210, -150, 210, 7));
@@ -809,37 +809,40 @@ html, body {
     {
       id: 'APRON_4',
       name: 'APRON 4',
-      labelPos: [-1020, 465],
+      labelPos: [-1020, 475],
+      // Exact taxilane passing dead-center through PB101..PB120!
       taxilanePts: [
-        [-1820, 325], [-1676, 325], [-1532, 325], [-1388, 325], [-1244, 325],
-        [-1172, 325], [-1075, 336], [-960, 368], [-850, 422], [-745, 495], [-645, 580], [-565, 650]
+        [-1820, 325], [-1748, 325], [-1676, 325], [-1604, 325], [-1532, 325],
+        [-1460, 325], [-1388, 325], [-1316, 325], [-1244, 325], [-1172, 325],
+        [-1086, 338], [-1018, 362], [-952, 392], [-888, 426], [-828, 464],
+        [-772, 504], [-718, 544], [-668, 584], [-622, 624], [-578, 660]
       ],
       polygon: [
-        [-1870, 290], [-870, 290],
-        [-775, 250], [-415, 585],
-        [-645, 765], [-810, 625], [-990, 505], [-1165, 442], [-1870, 442]
+        [-1870, 285], [-870, 285],
+        [-760, 232], [-375, 578],
+        [-645, 785], [-815, 635], [-995, 510], [-1165, 444], [-1870, 444]
       ]
     },
     {
       id: 'APRON_1',
       name: 'APRON 1',
-      labelPos: [25, 360],
-      taxilanePts: [[-80, 210], [-25, 275], [35, 345], [95, 415], [155, 485], [195, 530]],
-      polygon: [[-138, 240], [-20, 240], [250, 525], [160, 595], [-155, 300]]
+      labelPos: [30, 385],
+      taxilanePts: [[-80, 210], [-46, 249], [-12, 289], [23, 330], [57, 370], [92, 410], [126, 450], [161, 490], [225, 565]],
+      polygon: [[-155, 245], [-25, 245], [272, 568], [168, 632], [-180, 318]]
     },
     {
       id: 'APRON_2',
       name: 'APRON 2',
-      labelPos: [-25, 690],
-      taxilanePts: [[195, 530], [115, 592], [35, 654], [-45, 716], [-125, 778], [-205, 840]],
-      polygon: [[160, 490], [250, 525], [-185, 890], [-285, 795]]
+      labelPos: [-75, 765],
+      taxilanePts: [[225, 565], [125, 642], [71, 684], [17, 726], [-37, 768], [-91, 810], [-146, 852], [-200, 894], [-254, 936], [-308, 978], [-330, 995]],
+      polygon: [[180, 520], [272, 568], [-318, 1045], [-430, 930]]
     },
     {
       id: 'APRON_3',
       name: 'APRON 3',
-      labelPos: [435, 362],
-      taxilanePts: [[190, 330], [260, 330], [330, 330], [400, 330], [470, 330], [540, 330], [610, 330], [680, 330]],
-      polygon: [[140, 298], [725, 298], [725, 430], [140, 430]]
+      labelPos: [565, 362],
+      taxilanePts: [[320, 330], [390, 330], [460, 330], [530, 330], [600, 330], [670, 330], [740, 330], [810, 330]],
+      polygon: [[280, 298], [852, 298], [852, 432], [280, 432]]
     },
     {
       id: 'APRON_5',
@@ -850,36 +853,48 @@ html, body {
     }
   ];
 
-  // Passenger Boarding Jetbridges (Apron 4: 103..120, Apron 1 & 2)
+  // Passenger Boarding Jetbridges (Apron 4: 103..120, Apron 1 & Apron 2 cleanly aligned!)
   const JETBRIDGES = [
-    { x1: -1676, y1: 444, x2: -1676, y2: 412 },
-    { x1: -1604, y1: 444, x2: -1604, y2: 412 },
-    { x1: -1532, y1: 444, x2: -1532, y2: 412 },
-    { x1: -1460, y1: 444, x2: -1460, y2: 412 },
-    { x1: -1388, y1: 444, x2: -1388, y2: 412 },
-    { x1: -1316, y1: 444, x2: -1316, y2: 412 },
-    { x1: -1244, y1: 444, x2: -1244, y2: 412 },
-    { x1: -1172, y1: 444, x2: -1172, y2: 412 },
-    { x1: -1095, y1: 458, x2: -1105, y2: 428 },
-    { x1: -1005, y1: 492, x2: -1018, y2: 462 },
-    { x1: -912, y1: 542, x2: -928, y2: 512 },
-    { x1: -822, y1: 602, x2: -840, y2: 572 },
-    { x1: -735, y1: 668, x2: -755, y2: 638 },
-    { x1: -655, y1: 735, x2: -675, y2: 705 },
-    { x1: -88, y1: 342, x2: -62, y2: 320 },
-    { x1: -24, y1: 418, x2: 2, y2: 396 },
-    { x1: 40, y1: 492, x2: 68, y2: 470 },
-    { x1: 35, y1: 568, x2: 58, y2: 546 },
-    { x1: -50, y1: 632, x2: -28, y2: 612 },
-    { x1: -135, y1: 696, x2: -112, y2: 676 }
+    { x1: -1676, y1: 444, x2: -1676, y2: 414 },
+    { x1: -1604, y1: 444, x2: -1604, y2: 414 },
+    { x1: -1532, y1: 444, x2: -1532, y2: 414 },
+    { x1: -1460, y1: 444, x2: -1460, y2: 414 },
+    { x1: -1388, y1: 444, x2: -1388, y2: 414 },
+    { x1: -1316, y1: 444, x2: -1316, y2: 414 },
+    { x1: -1244, y1: 444, x2: -1244, y2: 414 },
+    { x1: -1172, y1: 444, x2: -1172, y2: 414 },
+    { x1: -1115, y1: 452, x2: -1106, y2: 425 },
+    { x1: -1056, y1: 472, x2: -1045, y2: 446 },
+    { x1: -998,  y1: 498, x2: -986,  y2: 474 },
+    { x1: -942,  y1: 528, x2: -928,  y2: 506 },
+    { x1: -886,  y1: 564, x2: -872,  y2: 542 },
+    { x1: -834,  y1: 602, x2: -818,  y2: 580 },
+    { x1: -784,  y1: 642, x2: -768,  y2: 620 },
+    { x1: -738,  y1: 682, x2: -722,  y2: 660 },
+    { x1: -694,  y1: 720, x2: -678,  y2: 698 },
+    { x1: -654,  y1: 754, x2: -638,  y2: 734 },
+    // Apron 1 Jetbridges
+    { x1: -128, y1: 318, x2: -102, y2: 298 },
+    { x1: -94,  y1: 358, x2: -68,  y2: 338 },
+    { x1: -59,  y1: 398, x2: -33,  y2: 378 },
+    { x1: -24,  y1: 438, x2: 2,    y2: 418 },
+    { x1: 10,   y1: 478, x2: 36,   y2: 458 },
+    { x1: 45,   y1: 518, x2: 71,   y2: 498 },
+    // Apron 2 Jetbridges
+    { x1: 12,   y1: 604, x2: 28,   y2: 626 },
+    { x1: -42,  y1: 646, x2: -26,  y2: 668 },
+    { x1: -96,  y1: 688, x2: -80,  y2: 710 },
+    { x1: -150, y1: 730, x2: -134, y2: 752 },
+    { x1: -204, y1: 772, x2: -188, y2: 794 },
+    { x1: -258, y1: 814, x2: -242, y2: 836 }
   ];
 
   // Tall Apron Floodlight Masts (24m poles illuminating all 5 Aprons)
   const FLOODLIGHTS = [
     [-1820, 435], [-1600, 435], [-1380, 435], [-1150, 440], [-950, 505], [-765, 625],
-    [-750, 272], [-565, 425], [-435, 575],
-    [-95, 335], [35, 475], [-60, 665], [-190, 785],
-    [160, 426], [350, 426], [540, 426], [705, 426],
+    [-750, 260], [-565, 415], [-405, 575],
+    [-115, 345], [25, 495], [-95, 715], [-265, 865],
+    [300, 428], [480, 428], [660, 428], [835, 428],
     [940, -562], [1120, -562], [1280, -562]
   ];
 
@@ -900,8 +915,8 @@ html, body {
       height: 11,
       color: '#15293b',
       polygon: [
-        [-470, 385], [-240, 385], [-75, 500], [-240, 635], [-330, 560],
-        [-220, 475], [-330, 435], [-470, 435]
+        [-470, 385], [-240, 385], [-130, 505], [-330, 685], [-410, 610],
+        [-275, 495], [-345, 435], [-470, 435]
       ]
     },
     {
@@ -909,7 +924,7 @@ html, body {
       name: 'TEKNIK / KARGO',
       height: 14,
       color: '#15293b',
-      polygon: [[150, 435], [710, 435], [710, 478], [150, 478]]
+      polygon: [[290, 436], [842, 436], [842, 480], [290, 480]]
     },
     {
       id: 'BLDG_AP5_A',
@@ -1021,9 +1036,9 @@ html, body {
   addGround('A_W2', 'A-W2', -675, 210, 'taxi');
   addGround('A_V', 'A-V', -460, 210, 'taxi');
   addGround('A_C1', 'A-C1', -80, 210, 'taxi');
-  addGround('A_K2', 'A-K2', 190, 210, 'taxi');
-  addGround('A_MID', 'A-MID', 340, 210, 'taxi');
-  addGround('A_K1', 'A-K1', 490, 210, 'taxi');
+  addGround('A_K2', 'A-K2', 320, 210, 'taxi');
+  addGround('A_MID', 'A-MID', 460, 210, 'taxi');
+  addGround('A_K1', 'A-K1', 600, 210, 'taxi');
   addGround('A_B1', 'A-B1', 880, 210, 'taxi');
   addGround('A_E_1', 'A-E1', 1260, 210, 'taxi');
   addGround('A_E_2', 'A-E2', 1640, 210, 'taxi');
@@ -1074,67 +1089,70 @@ html, body {
   ];
   ap4CurveStands.forEach(([num, sx, sy, pbx, pby]) => addStandAndPushback(num, sx, sy, pbx, pby, 'APRON_4'));
 
-  // --- APRON 4 NE WING: STANDS 201–207 + PUSHBACK POINTS PB201–PB207 ---
-  // Diagonal NW -> SE along NE wing facing SW toward Apron 4 taxilane!
+  // --- APRON 4 NE WING: STANDS 201–207 + SECOND PARALLEL TAXILANE FROM D2-2 -> D2-3 (matching image_d283d2.png!) ---
+  const ap4NeTaxilanePts = [[-890, 330], [-890, 355], [-855, 376]];
   for (let i = 0; i < 7; i++) {
     const num = 201 + i;
     const t = i / 6;
-    const sx = -760 + t * 295;  // -760 to -465
-    const sy = 305 + t * 270;   //  305 to  575
-    // Pushback point offset 66m SW perpendicular to wing axis (dx=295, dy=270 -> SW normal = (-0.675, +0.738))
-    const pbx = sx - 66 * 0.675;
-    const pby = sy + 66 * 0.738;
+    // Stands 201..207 spaced ~70m apart along NE edge
+    const sx = -755 + t * 310;
+    const sy = 295 + t * 280;
+    // Pushback points sit directly on the new 2nd parallel taxilane (84m SW perpendicular)
+    const pbx = Math.round(sx - 84 * 0.670);
+    const pby = Math.round(sy + 84 * 0.742);
+    ap4NeTaxilanePts.push([pbx, pby]);
     addStandAndPushback(num, sx, sy, pbx, pby, 'APRON_4');
   }
-  // Apron 4 D2/E2 intermediate connector nodes (matching red dots in image_d135de.png)
+  // Draw the yellow 2nd parallel taxilane for 201–207 AND the D2-2 -> PB113 branch!
+  YELLOW_TAXI_ARCS.push(ap4NeTaxilanePts);
+  YELLOW_TAXI_ARCS.push([[-890, 355], [-922, 376], [-952, 392]]);
+
+  // Apron 4 D2/E2 intermediate connector nodes
   addGround('AP4_D2_1', 'D2-1', -890, 270, 'apron');
   addGround('AP4_D2_2', 'D2-2', -890, 355, 'apron');
-  addGround('AP4_D2_3', 'D2-3', -855, 385, 'apron');
+  addGround('AP4_D2_3', 'D2-3', -855, 376, 'apron');
   addGround('AP4_E2_1', 'E2-1', -1180, 270, 'apron');
 
-  // --- APRON 1: STANDS 1A, 1, 2, 3, 4, 5, 6 + PUSHBACK POINTS (matching image_d1a293.jpg!) ---
-  // Taxilane runs from (-80, 210) SE to (195, 530); Stands sit ~58m SW perpendicular!
+  // --- APRON 1: STANDS 1A, 1, 2, 3, 4, 5, 6 + PUSHBACK POINTS (Expanded, Zero Overlap!) ---
   const ap1Labels = ['1A', '1', '2', '3', '4', '5', '6'];
-  const ap1Dx = 195 - (-80);
-  const ap1Dy = 530 - 210;
+  const ap1Dx = 225 - (-80);
+  const ap1Dy = 565 - 210;
   const ap1Len = Math.hypot(ap1Dx, ap1Dy);
-  const ap1SwX = -ap1Dy / ap1Len; // SW perpendicular X (negative)
-  const ap1SwY = ap1Dx / ap1Len;  // SW perpendicular Y (positive)
+  const ap1SwX = -ap1Dy / ap1Len;
+  const ap1SwY = ap1Dx / ap1Len;
   ap1Labels.forEach((lbl, idx) => {
-    const t = 0.14 + (idx / (ap1Labels.length - 1)) * 0.80;
+    const t = 0.11 + (idx / (ap1Labels.length - 1)) * 0.68;
     const pbx = -80 + ap1Dx * t;
     const pby = 210 + ap1Dy * t;
-    const sx = pbx + ap1SwX * 56;
-    const sy = pby + ap1SwY * 56;
+    const sx = pbx + ap1SwX * 60;
+    const sy = pby + ap1SwY * 60;
     addStandAndPushback(lbl, sx, sy, pbx, pby, 'APRON_1');
   });
-  addGround('AP1_CRN', 'AP1/2', 195, 530, 'apron');
+  addGround('AP1_CRN', 'AP1/2', 225, 565, 'apron');
 
-  // --- APRON 2: STANDS 7..14 & 345 + PUSHBACK POINTS (matching image_d1a293.jpg!) ---
-  // Taxilane runs from (195, 530) SW to (-215, 845); Stands sit ~56m NW perpendicular!
+  // --- APRON 2: STANDS 7..14 & 345 + PUSHBACK POINTS (Expanded, >70m clearance from STAND 6!) ---
   const ap2Labels = ['7', '8', '9', '10', '11', '12', '13', '14', '345'];
-  const ap2Dx = -215 - 195;
-  const ap2Dy = 845 - 530;
+  const ap2Dx = -330 - 225;
+  const ap2Dy = 995 - 565;
   const ap2Len = Math.hypot(ap2Dx, ap2Dy);
-  // NW perpendicular to SW vector (ap2Dx < 0, ap2Dy > 0) is (-ap2Dy/L, +ap2Dx/L) -> (-0.61, -0.79)
   const ap2NwX = -ap2Dy / ap2Len;
   const ap2NwY = ap2Dx / ap2Len;
   ap2Labels.forEach((lbl, idx) => {
-    const t = 0.10 + (idx / (ap2Labels.length - 1)) * 0.86;
-    const pbx = 195 + ap2Dx * t;
-    const pby = 530 + ap2Dy * t;
-    const sx = pbx + ap2NwX * 56;
-    const sy = pby + ap2NwY * 56;
+    const t = 0.18 + (idx / (ap2Labels.length - 1)) * 0.78;
+    const pbx = 225 + ap2Dx * t;
+    const pby = 565 + ap2Dy * t;
+    const sx = pbx + ap2NwX * 60;
+    const sy = pby + ap2NwY * 60;
     addStandAndPushback(lbl, sx, sy, pbx, pby, 'APRON_2');
   });
 
-  // --- APRON 3: STANDS 22, 21, 20, 19, 18, 17, 16, 15 + PUSHBACK POINTS (matching image_d1a293.jpg!) ---
-  addGround('K2_MID', 'K2', 190, 270, 'apron');
-  addGround('B2_MID', 'B2', 125, 300, 'apron');
-  addGround('K1_MID', 'K1', 490, 270, 'apron');
+  // --- APRON 3: STANDS 22..15 + PUSHBACK POINTS (Shifted East x=320..810, Zero Overlap with Apron 1/2!) ---
+  addGround('K2_MID', 'K2', 320, 270, 'apron');
+  addGround('B2_MID', 'B2', 195, 318, 'apron');
+  addGround('K1_MID', 'K1', 600, 270, 'apron');
   const ap3Labels = ['22', '21', '20', '19', '18', '17', '16', '15'];
   ap3Labels.forEach((lbl, idx) => {
-    const x = 190 + idx * 70;
+    const x = 320 + idx * 70;
     addStandAndPushback(lbl, x, 398, x, 330, 'APRON_3');
   });
 
@@ -1146,12 +1164,11 @@ html, body {
   addGround('N5_3B', 'N3B', 1310, -415, 'taxi');
   addGround('N5_4', 'N4', 1242, -444, 'apron');
   [
-    ['S501', 'STAND 501', 1220, -520],
-    ['S502', 'STAND 502', 1100, -520],
-    ['S503', 'STAND 503', 980, -520]
-  ].forEach(([id, lbl, x, y]) => {
-    addGround(id, lbl, x, y, 'stand', { leadX: x, leadY: -490 });
-    YELLOW_TAXI_ARCS.push([[x, -490], [x, y]]);
+    ['501', 1220, -520],
+    ['502', 1100, -520],
+    ['503', 980, -520]
+  ].forEach(([num, x, y]) => {
+    addStandAndPushback(num, x, y, x, -490, 'APRON_5');
   });
 
   // --- AIR WAYPOINTS (3.0° Glideslope Calibrated so ANY ground landing succeeds physically & smoothly!) ---
@@ -2590,10 +2607,13 @@ html, body {
       }
 
       if (wp.category === 'stand') {
+        if (wp.apronId === 'APRON_3') return Math.PI / 2;
+        if (wp.apronId === 'APRON_5') return -Math.PI / 2;
         if (typeof wp.leadX === 'number' && typeof wp.leadY === 'number') {
-          return Math.atan2(wp.leadY - wp.y, wp.leadX - wp.x);
+          // Face NOSE-IN toward the gate / terminal (ready for pushback!)
+          return Math.atan2(wp.y - wp.leadY, wp.x - wp.leadX);
         }
-        return wp.y > 0 ? -Math.PI / 2 : Math.PI / 2;
+        return wp.y > 0 ? Math.PI / 2 : -Math.PI / 2;
       }
       if (wp.category === 'runway') {
         if (wp.id.startsWith('R03') && wp.id.includes('THR')) return 0;
@@ -5722,7 +5742,7 @@ html, body {
   const AIRPORT = window.AIRPORT_DATA;
   const SIM = window.SIM_ENGINE;
   const canvas = document.getElementById('tower3dCanvas');
-  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false, stencil: true });
   const wxCanvas = document.getElementById('weatherFxCanvas');
   const wxCtx = wxCanvas.getContext('2d');
   const labelsLayer = document.getElementById('acLabelsLayer');
@@ -6452,6 +6472,18 @@ html, body {
     ]);
   }
 
+  // Exact planar shadow projection matrix onto horizontal plane y = yPlane from overhead sun direction (lx, ly, lz)
+  function mat4PlanarShadow(yPlane, lx, ly, lz) {
+    const kx = lx / ly;
+    const kz = lz / ly;
+    return new Float32Array([
+      1, 0, 0, 0,
+      -kx, 0, -kz, 0,
+      0, 0, 1, 0,
+      kx * yPlane, yPlane, kz * yPlane, 1
+    ]);
+  }
+
   const VS_SRC = `
     attribute vec3 aPos;
     attribute vec3 aNorm;
@@ -6489,9 +6521,21 @@ html, body {
     uniform float uUseTex;
     uniform float uUnlit;
     uniform float uOvercast;
+    uniform float uShadowAlpha;
     uniform sampler2D uTex;
 
     void main() {
+      float dist = length(vWorldPos - uCamPos);
+      float effVis = uVisMeters >= 9500.0 ? 28500.0 : max(180.0, uVisMeters * 1.45);
+      float fogFactor = clamp(1.0 - exp(-pow(dist / effVis, 1.55)), 0.0, 1.0);
+
+      // Exact projected ground silhouette shadow pass (overhead sun)
+      if (uShadowAlpha > 0.001) {
+        float sAlpha = uShadowAlpha * (1.0 - 0.55 * uOvercast) * (1.0 - fogFactor);
+        gl_FragColor = vec4(0.04, 0.06, 0.09, sAlpha);
+        return;
+      }
+
       vec4 base = vColor;
       if (uUseTex > 0.5) {
         base *= texture2D(uTex, vUV);
@@ -6502,18 +6546,36 @@ html, body {
         litColor = base.rgb;
       } else {
         vec3 N = normalize(vNorm);
-        vec3 sunDir = normalize(vec3(0.42, 0.78, 0.46));
-        float ndl = max(dot(N, sunDir), 0.0) * (1.0 - 0.42 * uOvercast);
-        float hemi = 0.54 + 0.26 * N.y;
-        litColor = base.rgb * (hemi * vec3(0.86, 0.93, 1.0) + ndl * 0.62 * vec3(1.0, 0.97, 0.90));
+        vec3 V = normalize(uCamPos - vWorldPos);
+        // High overhead sun matching planar ground shadows
+        vec3 sunDir = normalize(vec3(0.22, 0.94, 0.24));
+        vec3 H = normalize(sunDir + V);
+
+        // Subtle procedural surface grain on ground/apron/taxiway
+        vec3 surfColor = base.rgb;
+        if (uUseTex < 0.5 && N.y > 0.92 && dist < 4200.0) {
+          float g1 = sin(vWorldPos.x * 0.17 + cos(vWorldPos.z * 0.19) * 2.1);
+          float g2 = sin(vWorldPos.x * 0.63 - vWorldPos.z * 0.57);
+          float fade = clamp(1.0 - dist / 4200.0, 0.0, 1.0);
+          surfColor *= (1.0 + (g1 * 0.018 + g2 * 0.010) * fade);
+        }
+
+        // Bright, balanced daylight hemisphere lighting (warm tarmac bounce from below -> ZERO black undersides!)
+        float sunVis = 1.0 - 0.40 * uOvercast;
+        float ndl = max(dot(N, sunDir), 0.0) * sunVis;
+        vec3 hemiBounce = mix(vec3(0.62, 0.65, 0.68), vec3(0.86, 0.92, 0.99), N.y * 0.5 + 0.5);
+        vec3 sunLight = vec3(1.02, 0.99, 0.93) * (ndl * 0.42);
+
+        // Clean subtle specular highlight on aircraft paint & glass
+        float specPow = N.y > 0.92 ? 26.0 : 48.0;
+        float specStrength = N.y > 0.92 ? (0.04 + 0.08 * uOvercast) : 0.15;
+        float spec = pow(max(dot(N, H), 0.0), specPow) * specStrength * sunVis;
+
+        litColor = surfColor * (hemiBounce * 0.78 + sunLight) + vec3(1.0, 0.99, 0.95) * spec;
       }
 
-      float dist = length(vWorldPos - uCamPos);
-      float effVis = uVisMeters >= 9500.0 ? 28000.0 : max(180.0, uVisMeters * 1.45);
-      float fogFactor = clamp(1.0 - exp(-pow(dist / effVis, 1.6)), 0.0, 1.0);
-
-      vec3 clearFog = vec3(0.66, 0.78, 0.89);
-      vec3 wxFog = vec3(0.62, 0.68, 0.74);
+      vec3 clearFog = vec3(0.68, 0.80, 0.91);
+      vec3 wxFog = vec3(0.60, 0.66, 0.72);
       vec3 fogColor = mix(clearFog, wxFog, max(uOvercast, clamp(1.0 - uVisMeters / 6000.0, 0.0, 1.0)));
       gl_FragColor = vec4(mix(litColor, fogColor, fogFactor), base.a);
     }
@@ -6544,6 +6606,7 @@ html, body {
     uUseTex: gl.getUniformLocation(prog, 'uUseTex'),
     uUnlit: gl.getUniformLocation(prog, 'uUnlit'),
     uOvercast: gl.getUniformLocation(prog, 'uOvercast'),
+    uShadowAlpha: gl.getUniformLocation(prog, 'uShadowAlpha'),
     uTex: gl.getUniformLocation(prog, 'uTex')
   };
 
@@ -6770,6 +6833,7 @@ html, body {
     gl.uniformMatrix4fv(loc.uModel, false, modelMat);
     gl.uniform1f(loc.uUseTex, opts.tex ? 1.0 : 0.0);
     gl.uniform1f(loc.uUnlit, opts.unlit ? 1.0 : 0.0);
+    gl.uniform1f(loc.uShadowAlpha, opts.shadowAlpha || 0.0);
     if (opts.tex) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, opts.tex);
@@ -6781,48 +6845,85 @@ html, body {
   function createRunwayTexture(leftName, rightName) {
     const tc = document.createElement('canvas');
     tc.width = 2048;
-    tc.height = 256;
+    tc.height = 512;
     const g = tc.getContext('2d');
 
-    g.fillStyle = '#262d35';
+    // Rich asphalt base with subtle longitudinal tone variation
+    const baseGrad = g.createLinearGradient(0, 0, 0, tc.height);
+    baseGrad.addColorStop(0, '#222830');
+    baseGrad.addColorStop(0.5, '#2b323b');
+    baseGrad.addColorStop(1, '#222830');
+    g.fillStyle = baseGrad;
     g.fillRect(0, 0, tc.width, tc.height);
 
-    const gradL = g.createLinearGradient(120, 0, 560, 0);
-    gradL.addColorStop(0, 'rgba(12,14,18,0)');
-    gradL.addColorStop(0.4, 'rgba(12,14,18,0.45)');
-    gradL.addColorStop(1, 'rgba(12,14,18,0)');
+    // Subtle procedural asphalt aggregate grain & transverse pavement seams
+    for (let i = 0; i < 4200; i++) {
+      const gx = (i * 499) % tc.width;
+      const gy = (i * 197 + Math.floor(i / 4) * 13) % tc.height;
+      const bright = (i % 2 === 0);
+      g.fillStyle = bright ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.055)';
+      g.fillRect(gx, gy, 3 + (i % 5), 2);
+    }
+    g.strokeStyle = 'rgba(15, 18, 22, 0.22)';
+    g.lineWidth = 1.5;
+    for (let sx = 64; sx < tc.width; sx += 64) {
+      g.beginPath();
+      g.moveTo(sx, 16);
+      g.lineTo(sx, tc.height - 16);
+      g.stroke();
+    }
+
+    // Realistic dual-track rubber tire skid marks in both touchdown zones
+    const gradL = g.createLinearGradient(135, 0, 620, 0);
+    gradL.addColorStop(0, 'rgba(8,10,13,0)');
+    gradL.addColorStop(0.32, 'rgba(8,10,13,0.58)');
+    gradL.addColorStop(0.68, 'rgba(10,12,15,0.42)');
+    gradL.addColorStop(1, 'rgba(8,10,13,0)');
     g.fillStyle = gradL;
-    g.fillRect(120, 55, 440, 146);
+    g.fillRect(135, 128, 485, 256);
 
-    const gradR = g.createLinearGradient(tc.width - 560, 0, tc.width - 120, 0);
-    gradR.addColorStop(0, 'rgba(12,14,18,0)');
-    gradR.addColorStop(0.6, 'rgba(12,14,18,0.45)');
-    gradR.addColorStop(1, 'rgba(12,14,18,0)');
+    const gradR = g.createLinearGradient(tc.width - 620, 0, tc.width - 135, 0);
+    gradR.addColorStop(0, 'rgba(8,10,13,0)');
+    gradR.addColorStop(0.32, 'rgba(10,12,15,0.42)');
+    gradR.addColorStop(0.68, 'rgba(8,10,13,0.58)');
+    gradR.addColorStop(1, 'rgba(8,10,13,0)');
     g.fillStyle = gradR;
-    g.fillRect(tc.width - 560, 55, 440, 146);
+    g.fillRect(tc.width - 620, 128, 485, 256);
 
-    g.fillStyle = '#e2e8f0';
-    g.fillRect(10, 10, tc.width - 20, 6);
-    g.fillRect(10, tc.height - 16, tc.width - 20, 6);
+    // Crisp ICAO Runway Edge Lines
+    g.fillStyle = '#e5ebf2';
+    g.fillRect(10, 18, tc.width - 20, 10);
+    g.fillRect(10, tc.height - 28, tc.width - 20, 10);
 
+    // Threshold Piano Keys
     for (let i = 0; i < 10; i++) {
-      const y = 26 + i * 21;
+      const y = 48 + i * 42;
       if (i === 4 || i === 5) continue;
-      g.fillRect(24, y, 52, 12);
-      g.fillRect(tc.width - 76, y, 52, 12);
+      g.fillRect(24, y, 56, 22);
+      g.fillRect(tc.width - 80, y, 56, 22);
     }
 
-    g.fillRect(260, 48, 72, 34);
-    g.fillRect(260, tc.height - 82, 72, 34);
-    g.fillRect(tc.width - 332, 48, 72, 34);
-    g.fillRect(tc.width - 332, tc.height - 82, 72, 34);
+    // Aiming Point Blocks & Touchdown Zone Bars
+    g.fillRect(260, 92, 76, 66);
+    g.fillRect(260, tc.height - 158, 76, 66);
+    g.fillRect(tc.width - 336, 92, 76, 66);
+    g.fillRect(tc.width - 336, tc.height - 158, 76, 66);
 
+    [190, 365, 445].forEach((tx) => {
+      g.fillRect(tx, 104, 34, 16);
+      g.fillRect(tx, tc.height - 120, 34, 16);
+      g.fillRect(tc.width - tx - 34, 104, 34, 16);
+      g.fillRect(tc.width - tx - 34, tc.height - 120, 34, 16);
+    });
+
+    // Centerline Dashes
     for (let x = 195; x < tc.width - 215; x += 56) {
-      g.fillRect(x, tc.height / 2 - 4, 32, 8);
+      g.fillRect(x, tc.height / 2 - 7, 34, 14);
     }
 
+    // Runway Designators
     g.fillStyle = '#f8fafc';
-    g.font = 'bold 44px Consolas, Arial, sans-serif';
+    g.font = 'bold 84px Consolas, Arial, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
 
@@ -6844,6 +6945,15 @@ html, body {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    // Enable Anisotropic Filtering if supported for razor-sharp grazing angles!
+    const aniso = gl.getExtension('EXT_texture_filter_anisotropic')
+      || gl.getExtension('MOZ_EXT_texture_filter_anisotropic')
+      || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+    if (aniso) {
+      const maxAniso = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 4;
+      gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, maxAniso));
+    }
     return tex;
   }
 
@@ -7955,11 +8065,30 @@ html, body {
     return mb.upload();
   })();
 
-  const shadowQuadMesh = (function () {
-    const mb = new MeshBuilder();
-    mb.addQuad([-14, 0.16, -12], [-14, 0.16, 12], [14, 0.16, 12], [14, 0.16, -12], [0, 1, 0], [0.04, 0.06, 0.08, 1]);
-    return mb.upload();
-  })();
+  // Overhead sun planar shadow projection matrix onto y = 0.165m (cleanly above runway 0.12, arcs 0.138, puddles 0.145)
+  const PLANAR_SHADOW_MAT = mat4PlanarShadow(0.165, 0.22, 0.94, 0.24);
+
+  function drawExactPlanarShadow(mesh, modelMat, alpha, extraMesh, extraMat) {
+    if (!mesh || alpha <= 0.01) return;
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilMask(0xFF);
+    gl.stencilFunc(gl.EQUAL, 0, 0xFF);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+
+    const shMat = mat4Multiply(PLANAR_SHADOW_MAT, modelMat);
+    bindAndDrawMesh(mesh, shMat, { shadowAlpha: alpha });
+    if (extraMesh && extraMat) {
+      const exShMat = mat4Multiply(PLANAR_SHADOW_MAT, extraMat);
+      bindAndDrawMesh(extraMesh, exShMat, { shadowAlpha: alpha });
+    }
+
+    gl.disable(gl.STENCIL_TEST);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
 
   // ============================================================================
   // 3D CRASH SMOKE & FIRE PARTICLE SYSTEM
@@ -8122,7 +8251,7 @@ html, body {
     const isOvercast = weather && weather.precip !== 'NONE' ? 1.0 : 0.0;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(isOvercast ? 0.52 : 0.58, isOvercast ? 0.60 : 0.72, isOvercast ? 0.68 : 0.86, 1.0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
 
     const aspect = canvas.width / Math.max(1, canvas.height);
@@ -8198,33 +8327,33 @@ html, body {
       const modelMat = mat4AircraftTransform(ac.rx, ac.rz, ac.ry, ac.rHeading, ac.rPitch, ac.rBank, visualScale);
 
       if (ac.unitType === 'FOLLOW_ME') {
+        drawExactPlanarShadow(meshFollowMe, modelMat, 0.36);
         bindAndDrawMesh(meshFollowMe, modelMat);
         if (emgFlash) bindAndDrawMesh(meshBeaconAmber, modelMat, { unlit: true });
       } else if (ac.unitType === 'FIRE_TRUCK') {
+        drawExactPlanarShadow(meshFireTruck, modelMat, 0.38);
         bindAndDrawMesh(meshFireTruck, modelMat);
         if (emgFlash) bindAndDrawMesh(meshBeaconRedBlue, modelMat, { unlit: true });
       } else if (ac.unitType === 'AMBULANCE') {
+        drawExactPlanarShadow(meshAmbulance, modelMat, 0.36);
         bindAndDrawMesh(meshAmbulance, modelMat);
         if (emgFlash) bindAndDrawMesh(meshBeaconRedBlue, modelMat, { unlit: true });
       } else if (ac.unitType === 'PUSHBACK') {
+        drawExactPlanarShadow(meshPushback, modelMat, 0.36);
         bindAndDrawMesh(meshPushback, modelMat);
         if (emgFlash) bindAndDrawMesh(meshBeaconAmber, modelMat, { unlit: true });
       } else if (ac.unitType === 'PERSON') {
+        drawExactPlanarShadow(meshPerson, modelMat, 0.34);
         bindAndDrawMesh(meshPerson, modelMat);
       } else if (ac.unitType === 'TRUCK') {
+        drawExactPlanarShadow(meshTruck, modelMat, 0.38);
         bindAndDrawMesh(meshTruck, modelMat);
       } else {
         const entry = selectAircraftModelEntry(ac);
-        bindAndDrawMesh(entry.mesh, modelMat);
-        // Retractable landing gear: down on ground/takeoff/approach (<32m AGL or descending below 130m AGL), retracted in cruise!
-        const gearDown = entry.fixedGear || ac.rz < 32 || (ac.rz < 130 && (ac.verticalRateFpm || 0) < -80);
-        if (gearDown && entry.gear) {
-          bindAndDrawMesh(entry.gear, modelMat);
-        }
+        let rotMat = null;
         if (entry.isHeli && entry.rotor) {
-          // Spin 3D Helicopter Main Rotor rapidly in flight or idle!
           const rotorSpin = (now * (ac.rz > 0.5 ? 0.022 : 0.008)) % (Math.PI * 2);
-          const rotMat = mat4AircraftTransform(
+          rotMat = mat4AircraftTransform(
             ac.rx,
             ac.rz + entry.rotorY * visualScale,
             ac.ry,
@@ -8233,6 +8362,22 @@ html, body {
             ac.rBank,
             visualScale
           );
+        }
+
+        // Exact 3D silhouette shadow projected onto ground by overhead sun (wings, fuselage, engines, tail & rotor!)
+        if (ac.rz < 180) {
+          const altFade = Math.max(0, 1 - ac.rz / 180);
+          const shAlpha = 0.42 * altFade * altFade + 0.06 * altFade;
+          drawExactPlanarShadow(entry.mesh, modelMat, shAlpha, entry.isHeli ? entry.rotor : null, rotMat);
+        }
+
+        bindAndDrawMesh(entry.mesh, modelMat);
+        // Retractable landing gear: down on ground/takeoff/approach (<32m AGL or descending below 130m AGL), retracted in cruise!
+        const gearDown = entry.fixedGear || ac.rz < 32 || (ac.rz < 130 && (ac.verticalRateFpm || 0) < -80);
+        if (gearDown && entry.gear) {
+          bindAndDrawMesh(entry.gear, modelMat);
+        }
+        if (entry.isHeli && entry.rotor && rotMat) {
           bindAndDrawMesh(entry.rotor, rotMat);
         }
         if (strobeOn || ac.rz > 1 || ac.speedKt > 5) {
@@ -8241,16 +8386,10 @@ html, body {
         // Render attached 3D Pushback Tug directly in front of aircraft nose during PUSHBACK!
         if (ac.pushbackActive && ac.tugPos) {
           const tugMat = mat4AircraftTransform(ac.tugPos.x, 0, ac.tugPos.y, ac.tugPos.headingRad, 0, 0, 1.12);
+          drawExactPlanarShadow(meshPushback, tugMat, 0.36);
           bindAndDrawMesh(meshPushback, tugMat);
           if (emgFlash) bindAndDrawMesh(meshBeaconAmber, tugMat, { unlit: true });
         }
-      }
-
-      if (!isVeh && ac.rz < 90) {
-        const typeLen = (AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType] || { lengthM: 35 }).lengthM;
-        const shScale = (typeLen / 38) * Math.max(0.4, 1 - ac.rz / 110);
-        const shMat = mat4AircraftTransform(ac.rx, 0.02, ac.ry, ac.rHeading, 0, 0, shScale);
-        bindAndDrawMesh(shadowQuadMesh, shMat);
       }
 
       if (showCallsignTags) {
