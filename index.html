@@ -130,8 +130,8 @@
     }
     .room-btn-group {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
     }
     .act-btn {
       padding: 10px 8px;
@@ -153,6 +153,11 @@
       background: #0369a1;
       border-color: #38bdf8;
       color: #f0f9ff;
+    }
+    .act-strips {
+      background: #7c2d12;
+      border-color: #fb923c;
+      color: #fff7ed;
     }
     .share-link-btn {
       background: rgba(250, 204, 21, 0.12);
@@ -246,8 +251,9 @@
             <button type="button" class="mini-gen-btn" id="btnNewCode" title="Rastgele Kod Üret">🎲 Kod</button>
           </div>
           <div class="room-btn-group">
-            <button type="button" class="act-btn act-radar" id="btnHostRadar">📡 Radar Olarak Kur</button>
-            <button type="button" class="act-btn act-tower" id="btnHostTower">🗼 Kule Olarak Kur</button>
+            <button type="button" class="act-btn act-radar" id="btnHostRadar">📡 Radar Kur</button>
+            <button type="button" class="act-btn act-tower" id="btnHostTower">🗼 Kule Kur</button>
+            <button type="button" class="act-btn act-strips" id="btnHostStrips">📋 Strip Kur</button>
           </div>
           <button type="button" class="share-link-btn" id="btnCopyInvite">🔗 Arkadaşına Göndermek İçin Davet Linkini Kopyala</button>
         </div>
@@ -261,6 +267,7 @@
           <div class="room-btn-group">
             <button type="button" class="act-btn act-tower" id="btnJoinTower">🗼 Kule POV Katıl</button>
             <button type="button" class="act-btn act-radar" id="btnJoinRadar">📡 Radar Katıl</button>
+            <button type="button" class="act-btn act-strips" id="btnJoinStrips">📋 Strip Olarak Katıl</button>
           </div>
           <small style="color:#88a8c4; font-size:11px; line-height:1.35;">Not: Önce kurucu odayı açmalı, ardından katılımcı aynı oda koduyla giriş yapmalıdır.</small>
         </div>
@@ -286,6 +293,15 @@
           <p>Uçaklara rota çizin; TAXI, FLY, IŞINLA, ORBIT, HOLD, KILL komutları verin ve ATIS değerlerini yönetin.</p>
         </div>
         <span class="enter-btn">Radar Panelini Aç →</span>
+      </a>
+
+      <a href="./strips.html" class="role-card">
+        <div>
+          <span class="badge b-amber">STRIP HOLDER</span>
+          <h3>📋 Dijital Strip Holder</h3>
+          <p>3 sütunlu siyah-kırmızı strip tutacağı; IFR/VFR Kalkış & İniş stripleri oluşturun, kalem/fare ile yazın, silin ve sürükleyin.</p>
+        </div>
+        <span class="enter-btn">Strip Holder Aç →</span>
       </a>
 
       <a href="./dual.html" class="role-card">
@@ -334,6 +350,11 @@
       location.href = `./tower.html?room=${encodeURIComponent(code)}&host=1`;
     });
 
+    document.getElementById('btnHostStrips').addEventListener('click', () => {
+      const code = cleanCode(inpHost.value) || randomRoomCode();
+      location.href = `./strips.html?room=${encodeURIComponent(code)}&host=1`;
+    });
+
     document.getElementById('btnCopyInvite').addEventListener('click', function () {
       const code = cleanCode(inpHost.value) || randomRoomCode();
       inpHost.value = code;
@@ -356,6 +377,12 @@
       const code = cleanCode(inpJoin.value);
       if (!code) { alert('Lütfen arkadaşının paylaştığı Oda Kodunu gir!'); inpJoin.focus(); return; }
       location.href = `./radar.html?room=${encodeURIComponent(code)}`;
+    });
+
+    document.getElementById('btnJoinStrips').addEventListener('click', () => {
+      const code = cleanCode(inpJoin.value);
+      if (!code) { alert('Lütfen arkadaşının paylaştığı Oda Kodunu gir!'); inpJoin.focus(); return; }
+      location.href = `./strips.html?room=${encodeURIComponent(code)}`;
     });
 
     function tickZulu() {

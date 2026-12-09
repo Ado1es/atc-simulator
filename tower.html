@@ -398,6 +398,7 @@ html, body {
 
   <div class="tower-corner-controls">
     <a href="./index.html" class="twr-mini-btn" title="Ana Başlatıcıya Dön">⌂ Menü</a>
+    <a href="./strips.html" id="linkTowerStrips" target="_blank" class="twr-mini-btn" title="Dijital Strip Holder Aç">📋 Strip</a>
     <span class="twr-room-pill hidden" id="twrRoomPill">ODA: ---</span>
     <button type="button" class="twr-mini-btn hidden" id="btnBirdsEye" title="Havadan Kuşbakışı / Kule POV Geçişi (B)">🦅 Kuşbakışı</button>
     <button type="button" class="twr-mini-btn" id="btnResetPov" title="Bakışı Pist Merkezine Sıfırla (R)">🎯 Merkez</button>
@@ -2337,6 +2338,12 @@ html, body {
       allowPovHeight: false,
       allowBirdsEye: false
     };
+
+    // Shared Digital Strip Holder Board (3 Columns: 0=Left, 1=Middle, 2=Right)
+    const VALID_DIGITAL_STRIP_TYPES = ['IFR_DEP', 'IFR_ARR', 'VFR_DEP', 'VFR_ARR'];
+    let digitalStrips = [];
+    let digitalStripsVersion = 1;
+    let nextDigitalStripSeq = 1;
 
     // Rewind & Full Scenario Replay Engine
     const MAX_HISTORY_FRAMES = 4500; // ~37.5 minutes at 0.5s intervals
@@ -4308,6 +4315,76 @@ html, body {
           return { ok: true, reply: { type: 'AIRCRAFT_SPAWNED', aircraftId: created.id } };
         }
 
+        case 'DIGITAL_STRIP_ADD': {
+          const stType = String(msg.stripType || '').toUpperCase();
+          if (!VALID_DIGITAL_STRIP_TYPES.includes(stType)) {
+            return { ok: false, reply: { type: 'COMMAND_ERROR', message: 'Geçersiz strip tipi!' } };
+          }
+          const col = [0, 1, 2].includes(Number(msg.col)) ? Number(msg.col) : 0;
+          const id = `DSTR_${++nextDigitalStripSeq}_${Date.now() % 10000}`;
+          const stripObj = {
+            id,
+            stripType: stType,
+            col,
+            strokes: [],
+            createdAt: Date.now()
+          };
+          digitalStrips.push(stripObj);
+          digitalStripsVersion++;
+          return { ok: true, reply: { type: 'DIGITAL_STRIP_ADDED', stripId: id, stripType: stType } };
+        }
+
+        case 'DIGITAL_STRIP_MOVE': {
+          const target = digitalStrips.find((s) => s.id === msg.id);
+          if (!target) return { ok: false };
+          const newCol = Math.max(0, Math.min(2, Number(msg.col) || 0));
+          target.col = newCol;
+          // Reorder within target column if targetIndex is given
+          if (typeof msg.targetIndex === 'number' && !Number.isNaN(msg.targetIndex)) {
+            digitalStrips = digitalStrips.filter((s) => s.id !== target.id);
+            const colItems = digitalStrips.filter((s) => s.col === newCol);
+            const clampedIdx = Math.max(0, Math.min(colItems.length, Math.round(msg.targetIndex)));
+            if (clampedIdx >= colItems.length) {
+              digitalStrips.push(target);
+            } else {
+              const refItem = colItems[clampedIdx];
+              const insertPos = digitalStrips.indexOf(refItem);
+              digitalStrips.splice(insertPos, 0, target);
+            }
+          } else {
+            // Move to end of destination column
+            digitalStrips = digitalStrips.filter((s) => s.id !== target.id);
+            digitalStrips.push(target);
+          }
+          digitalStripsVersion++;
+          return { ok: true };
+        }
+
+        case 'DIGITAL_STRIP_UPDATE_STROKES': {
+          const target = digitalStrips.find((s) => s.id === msg.id);
+          if (!target) return { ok: false };
+          if (Array.isArray(msg.strokes)) {
+            target.strokes = msg.strokes.slice(0, 600);
+            digitalStripsVersion++;
+          }
+          return { ok: true };
+        }
+
+        case 'DIGITAL_STRIP_DELETE': {
+          const prevLen = digitalStrips.length;
+          digitalStrips = digitalStrips.filter((s) => s.id !== msg.id);
+          if (digitalStrips.length !== prevLen) {
+            digitalStripsVersion++;
+          }
+          return { ok: true };
+        }
+
+        case 'DIGITAL_STRIP_CLEAR_ALL': {
+          digitalStrips = [];
+          digitalStripsVersion++;
+          return { ok: true };
+        }
+
         case 'SET_TOWER_PERMISSIONS': {
           if (typeof msg.allowPovHeight === 'boolean') {
             towerPermissions.allowPovHeight = msg.allowPovHeight;
@@ -4638,6 +4715,8 @@ html, body {
         simPaused,
         autoTaxiYield,
         towerPermissions: { ...towerPermissions },
+        digitalStripsVersion,
+        digitalStrips,
         atis: { ...kfA.atis, liveWindDir: atis.liveWindDir, liveWindSpeed: atis.liveWindSpeed },
         weather: { ...kfA.weather },
         puddles: (kfA.puddles || []).slice(),
@@ -4673,6 +4752,8 @@ html, body {
         simPaused,
         autoTaxiYield,
         towerPermissions: { ...towerPermissions },
+        digitalStripsVersion,
+        digitalStrips,
         atis: { ...atis },
         weather: { ...weather },
         puddles: puddles.slice(),
@@ -4839,11 +4920,13 @@ html, body {
         function getCounts() {
           let tower = role === 'tower' ? 1 : 0;
           let radar = role === 'radar' ? 1 : 0;
+          let strips = role === 'strips' ? 1 : 0;
           for (const info of remoteConns.values()) {
             if (info.role === 'tower') tower++;
             else if (info.role === 'radar') radar++;
+            else if (info.role === 'strips') strips++;
           }
-          return { total: 1 + remoteConns.size, tower, radar };
+          return { total: 1 + remoteConns.size, tower, radar, strips };
         }
 
         function broadcastSnapshot() {
@@ -5101,7 +5184,7 @@ html, body {
             const dt = Math.min(0.1, (now - lastTick) / 1000);
             lastTick = now;
             world.tick(dt);
-            const snap = world.serializeSnapshot({ total: 1, tower: role === 'tower' ? 1 : 0, radar: role === 'radar' ? 1 : 0 });
+            const snap = world.serializeSnapshot({ total: 1, tower: role === 'tower' ? 1 : 0, radar: role === 'radar' ? 1 : 0, strips: role === 'strips' ? 1 : 0 });
             snap._leaderId = myId;
             onMessage(snap);
             if (chan) chan.postMessage(snap);
@@ -5216,6 +5299,8 @@ html, body {
     const pill = document.getElementById('twrRoomPill');
     pill.textContent = `ODA: ${urlRoom.toUpperCase()}`;
     pill.classList.remove('hidden');
+    const stLnk = document.getElementById('linkTowerStrips');
+    if (stLnk) stLnk.href = `./strips.html?room=${encodeURIComponent(urlRoom)}`;
   }
 
   // ============================================================================
