@@ -496,7 +496,10 @@ html, body {
     { code: 'DH8D', name: 'Bombardier Dash 8 Q400', category: 'REGIONAL_TP', defaultRules: 'VFR', lengthM: 32.8, spanM: 28.4, rolloutM: 430 },
     { code: 'B738', name: 'Boeing 737-800', category: 'JET', defaultRules: 'IFR', lengthM: 39.5, spanM: 35.8, rolloutM: 710 },
     { code: 'A320', name: 'Airbus A320-200', category: 'JET', defaultRules: 'IFR', lengthM: 37.6, spanM: 35.8, rolloutM: 670 },
-    { code: 'A333', name: 'Airbus A330-300', category: 'HEAVY_JET', defaultRules: 'IFR', lengthM: 63.6, spanM: 60.3, rolloutM: 880 }
+    { code: 'A333', name: 'Airbus A330-300', category: 'HEAVY_JET', defaultRules: 'IFR', lengthM: 63.6, spanM: 60.3, rolloutM: 880 },
+    { code: 'EC35', name: 'Eurocopter EC135', category: 'HELI', isHeli: true, defaultRules: 'VFR', lengthM: 12.2, spanM: 10.2, rolloutM: 0 },
+    { code: 'A109', name: 'Leonardo AW109', category: 'HELI', isHeli: true, defaultRules: 'VFR', lengthM: 13.0, spanM: 10.8, rolloutM: 0 },
+    { code: 'B412', name: 'Bell 412EP', category: 'HELI', isHeli: true, defaultRules: 'VFR', lengthM: 17.1, spanM: 14.0, rolloutM: 0 }
   ];
 
   const AIRCRAFT_TYPE_MAP = {};
@@ -567,7 +570,7 @@ html, body {
     } else {
       pool = wp.x < 0 ? ICAO_SECTORS.LEFT_SW : ICAO_SECTORS.RIGHT_NORTH;
     }
-    const arrivalGates = ['401', '403', '405', '408', '412', '414', '101', '103', '202', '301', '304', '501'];
+    const arrivalGates = ['103', '106', '110', '114', '118', '201', '204', '1A', '2', '5', '9', '12', '18', '21'];
     return { origin: pick(pool), dest: 'LTAC', gate: pick(arrivalGates), depLevel: `${wp.altFt || 1350} FT`, isEastDest: false };
   }
 
@@ -639,8 +642,8 @@ html, body {
     { id: 'D2', label: 'D2', width: 24, points: [[-890, 210], [-890, 330]], labelPositions: [[-890, 268]] },
     { id: 'V', label: 'V', width: 20, points: [[-460, 0], [-460, 210]], labelPositions: [[-460, 105]] },
     { id: 'C', label: 'C', width: 24, points: [[120, -210], [-30, -135], [-230, 0]], labelPositions: [[-65, -108]] },
-    { id: 'C1', label: 'C1', width: 24, points: [[-230, 0], [-80, 210], [185, 515]], labelPositions: [[-155, 105]] },
-    { id: 'AP1_2_LANE', label: '', width: 22, points: [[185, 515], [-145, 765]], labelPositions: [] },
+    { id: 'C1', label: 'C1', width: 24, points: [[-230, 0], [-80, 210], [195, 530]], labelPositions: [[-155, 105]] },
+    { id: 'AP1_2_LANE', label: '', width: 22, points: [[195, 530], [-215, 845]], labelPositions: [] },
     { id: 'K2', label: 'K2', width: 22, points: [[190, 210], [190, 335]], labelPositions: [[190, 272]] },
     { id: 'B2', label: 'B2', width: 20, points: [[190, 265], [55, 345]], labelPositions: [[125, 298]] },
     { id: 'K1', label: 'K1', width: 22, points: [[490, 210], [490, 335]], labelPositions: [[490, 272]] },
@@ -806,37 +809,37 @@ html, body {
     {
       id: 'APRON_4',
       name: 'APRON 4',
-      labelPos: [-1020, 415],
+      labelPos: [-1020, 465],
       taxilanePts: [
-        [-1800, 325], [-1680, 325], [-1540, 325], [-1400, 325], [-1280, 325],
-        [-1140, 325], [-1040, 328], [-910, 348], [-800, 378], [-705, 445], [-610, 535], [-575, 575]
+        [-1820, 325], [-1676, 325], [-1532, 325], [-1388, 325], [-1244, 325],
+        [-1172, 325], [-1075, 336], [-960, 368], [-850, 422], [-745, 495], [-645, 580], [-565, 650]
       ],
       polygon: [
-        [-1860, 295], [-1140, 295], [-865, 295],
-        [-795, 272], [-645, 338], [-535, 418], [-455, 548],
-        [-515, 608], [-645, 695], [-810, 535], [-965, 445], [-1155, 415], [-1860, 415]
+        [-1870, 290], [-870, 290],
+        [-775, 250], [-415, 585],
+        [-645, 765], [-810, 625], [-990, 505], [-1165, 442], [-1870, 442]
       ]
     },
     {
       id: 'APRON_1',
       name: 'APRON 1',
-      labelPos: [-5, 395],
-      taxilanePts: [[-80, 210], [-15, 285], [55, 365], [120, 440], [185, 515]],
-      polygon: [[-130, 245], [-25, 245], [245, 520], [155, 585], [-145, 295]]
+      labelPos: [25, 360],
+      taxilanePts: [[-80, 210], [-25, 275], [35, 345], [95, 415], [155, 485], [195, 530]],
+      polygon: [[-138, 240], [-20, 240], [250, 525], [160, 595], [-155, 300]]
     },
     {
       id: 'APRON_2',
       name: 'APRON 2',
-      labelPos: [25, 665],
-      taxilanePts: [[185, 515], [105, 575], [20, 640], [-65, 705], [-130, 755]],
-      polygon: [[155, 485], [245, 520], [-115, 815], [-210, 735]]
+      labelPos: [-25, 690],
+      taxilanePts: [[195, 530], [115, 592], [35, 654], [-45, 716], [-125, 778], [-205, 840]],
+      polygon: [[160, 490], [250, 525], [-185, 890], [-285, 795]]
     },
     {
       id: 'APRON_3',
       name: 'APRON 3',
-      labelPos: [425, 365],
-      taxilanePts: [[190, 335], [340, 335], [490, 335], [640, 335], [670, 335]],
-      polygon: [[135, 305], [710, 305], [710, 425], [135, 425]]
+      labelPos: [435, 362],
+      taxilanePts: [[190, 330], [260, 330], [330, 330], [400, 330], [470, 330], [540, 330], [610, 330], [680, 330]],
+      polygon: [[140, 298], [725, 298], [725, 430], [140, 430]]
     },
     {
       id: 'APRON_5',
@@ -847,17 +850,22 @@ html, body {
     }
   ];
 
-  // Passenger Boarding Jetbridges (extending from Terminal to Apron 4, Apron 1 & Apron 2 stands!)
+  // Passenger Boarding Jetbridges (Apron 4: 103..120, Apron 1 & 2)
   const JETBRIDGES = [
-    { x1: -1600, y1: 425, x2: -1625, y2: 396 },
-    { x1: -1495, y1: 425, x2: -1510, y2: 396 },
-    { x1: -1380, y1: 425, x2: -1392, y2: 396 },
-    { x1: -1265, y1: 425, x2: -1274, y2: 396 },
-    { x1: -1150, y1: 425, x2: -1156, y2: 398 },
-    { x1: -1020, y1: 446, x2: -1030, y2: 416 },
-    { x1: -905, y1: 488, x2: -912, y2: 456 },
-    { x1: -805, y1: 550, x2: -812, y2: 520 },
-    { x1: -720, y1: 635, x2: -724, y2: 600 },
+    { x1: -1676, y1: 444, x2: -1676, y2: 412 },
+    { x1: -1604, y1: 444, x2: -1604, y2: 412 },
+    { x1: -1532, y1: 444, x2: -1532, y2: 412 },
+    { x1: -1460, y1: 444, x2: -1460, y2: 412 },
+    { x1: -1388, y1: 444, x2: -1388, y2: 412 },
+    { x1: -1316, y1: 444, x2: -1316, y2: 412 },
+    { x1: -1244, y1: 444, x2: -1244, y2: 412 },
+    { x1: -1172, y1: 444, x2: -1172, y2: 412 },
+    { x1: -1095, y1: 458, x2: -1105, y2: 428 },
+    { x1: -1005, y1: 492, x2: -1018, y2: 462 },
+    { x1: -912, y1: 542, x2: -928, y2: 512 },
+    { x1: -822, y1: 602, x2: -840, y2: 572 },
+    { x1: -735, y1: 668, x2: -755, y2: 638 },
+    { x1: -655, y1: 735, x2: -675, y2: 705 },
     { x1: -88, y1: 342, x2: -62, y2: 320 },
     { x1: -24, y1: 418, x2: 2, y2: 396 },
     { x1: 40, y1: 492, x2: 68, y2: 470 },
@@ -866,12 +874,12 @@ html, body {
     { x1: -135, y1: 696, x2: -112, y2: 676 }
   ];
 
-  // Tall Apron Floodlight Masts (24m poles illuminating all 5 Aprons + Apron 4 NE Wing)
+  // Tall Apron Floodlight Masts (24m poles illuminating all 5 Aprons)
   const FLOODLIGHTS = [
-    [-1780, 412], [-1560, 412], [-1340, 412], [-1120, 415], [-935, 462], [-765, 582],
-    [-750, 286], [-565, 405], [-472, 545],
-    [-95, 335], [35, 475], [-60, 665],
-    [160, 422], [350, 422], [540, 422], [695, 422],
+    [-1820, 435], [-1600, 435], [-1380, 435], [-1150, 440], [-950, 505], [-765, 625],
+    [-750, 272], [-565, 425], [-435, 575],
+    [-95, 335], [35, 475], [-60, 665], [-190, 785],
+    [160, 426], [350, 426], [540, 426], [705, 426],
     [940, -562], [1120, -562], [1280, -562]
   ];
 
@@ -882,8 +890,8 @@ html, body {
       height: 15,
       color: '#162c3f',
       polygon: [
-        [-1620, 425], [-1150, 425], [-960, 458], [-805, 550], [-660, 705],
-        [-735, 765], [-880, 615], [-1020, 530], [-1180, 495], [-1620, 495]
+        [-1700, 444], [-1160, 444], [-975, 495], [-810, 595], [-645, 745],
+        [-725, 815], [-895, 665], [-1045, 565], [-1195, 515], [-1700, 515]
       ]
     },
     {
@@ -901,7 +909,7 @@ html, body {
       name: 'TEKNIK / KARGO',
       height: 14,
       color: '#15293b',
-      polygon: [[150, 432], [690, 432], [690, 472], [150, 472]]
+      polygon: [[150, 435], [710, 435], [710, 478], [150, 478]]
     },
     {
       id: 'BLDG_AP5_A',
@@ -1026,79 +1034,108 @@ html, body {
   addGround('E2_ENT', 'E2', -1180, 325, 'apron');
   addGround('D2_ENT', 'D2', -890, 330, 'apron');
 
-  [
-    ['AP4_L1', 'AP4-1', -1680, 325],
-    ['AP4_L2', 'AP4-2', -1540, 325],
-    ['AP4_L3', 'AP4-3', -1400, 325],
-    ['AP4_L4', 'AP4-4', -1280, 325],
-    ['AP4_L5', 'AP4-5', -1040, 328],
-    ['AP4_L6', 'AP4-6', -800, 378],
-    ['AP4_L7', 'AP4-7', -705, 445],
-    ['AP4_L8', 'AP4-8', -610, 535],
-    ['AP4_L9', 'AP4-9', -575, 575]
-  ].forEach(([id, lbl, x, y]) => addGround(id, lbl, x, y, 'apron'));
+  // Helper to register an accurate Park Stand + its matching Pushback point on the taxilane!
+  function addStandAndPushback(numLabel, sx, sy, pbx, pby, apronId) {
+    const cleanKey = String(numLabel).toUpperCase();
+    addGround(`S${cleanKey}`, `STAND ${cleanKey}`, Math.round(sx), Math.round(sy), 'stand', {
+      standNum: cleanKey,
+      apronId,
+      leadX: Math.round(pbx),
+      leadY: Math.round(pby),
+      pbId: `PB${cleanKey}`
+    });
+    addGround(`PB${cleanKey}`, `PB ${cleanKey}`, Math.round(pbx), Math.round(pby), 'pushback', {
+      standId: `S${cleanKey}`,
+      standNum: cleanKey,
+      apronId
+    });
+    YELLOW_TAXI_ARCS.push([[Math.round(pbx), Math.round(pby)], [Math.round(sx), Math.round(sy)]]);
+  }
 
-  [
-    ['S401', '401', -1760, 385, -1760, 325],
-    ['S402', '402', -1640, 385, -1640, 325],
-    ['S403', '403', -1520, 385, -1520, 325],
-    ['S404', '404', -1400, 385, -1400, 325],
-    ['S405', '405', -1280, 385, -1280, 325],
-    ['S406', '406', -1160, 388, -1160, 326],
-    ['S407', '407', -1035, 405, -1025, 332],
-    ['S408', '408', -915, 445, -895, 355],
-    ['S409', '409', -815, 510, -785, 392],
-    ['S410', '410', -725, 590, -695, 455],
-    ['S411', '411', -645, 660, -612, 535],
-    // New North-East Apron 4 Wing Parking Stands (Orange Markers!)
-    ['S412', '412', -762, 330, -800, 378],
-    ['S413', '413', -668, 386, -732, 425],
-    ['S414', '414', -580, 455, -655, 492],
-    ['S415', '415', -512, 562, -578, 572]
-  ].forEach(([id, lbl, x, y, lx, ly]) => {
-    addGround(id, `STAND ${lbl}`, x, y, 'stand', { leadX: lx, leadY: ly });
-    YELLOW_TAXI_ARCS.push([[lx, ly], [x, y]]);
+  // --- APRON 4: STANDS 101–120 (South/West Terminal Curve) + PUSHBACK POINTS PB101–PB120 ---
+  // Straight section: 101..110
+  for (let i = 0; i < 10; i++) {
+    const num = 101 + i;
+    const x = -1820 + i * 72;
+    addStandAndPushback(num, x, 400, x, 325, 'APRON_4');
+  }
+  // Curved SE section: 111..120 (follows terminal arc smoothly toward SE corner)
+  const ap4CurveStands = [
+    [111, -1104, 412, -1086, 338],
+    [112, -1042, 434, -1018, 362],
+    [113, -982,  462, -952,  392],
+    [114, -924,  495, -888,  426],
+    [115, -868,  532, -828,  464],
+    [116, -814,  570, -772,  504],
+    [117, -764,  610, -718,  544],
+    [118, -718,  650, -668,  584],
+    [119, -674,  688, -622,  624],
+    [120, -634,  724, -578,  660]
+  ];
+  ap4CurveStands.forEach(([num, sx, sy, pbx, pby]) => addStandAndPushback(num, sx, sy, pbx, pby, 'APRON_4'));
+
+  // --- APRON 4 NE WING: STANDS 201–207 + PUSHBACK POINTS PB201–PB207 ---
+  // Diagonal NW -> SE along NE wing facing SW toward Apron 4 taxilane!
+  for (let i = 0; i < 7; i++) {
+    const num = 201 + i;
+    const t = i / 6;
+    const sx = -760 + t * 295;  // -760 to -465
+    const sy = 305 + t * 270;   //  305 to  575
+    // Pushback point offset 66m SW perpendicular to wing axis (dx=295, dy=270 -> SW normal = (-0.675, +0.738))
+    const pbx = sx - 66 * 0.675;
+    const pby = sy + 66 * 0.738;
+    addStandAndPushback(num, sx, sy, pbx, pby, 'APRON_4');
+  }
+  // Apron 4 D2/E2 intermediate connector nodes (matching red dots in image_d135de.png)
+  addGround('AP4_D2_1', 'D2-1', -890, 270, 'apron');
+  addGround('AP4_D2_2', 'D2-2', -890, 355, 'apron');
+  addGround('AP4_D2_3', 'D2-3', -855, 385, 'apron');
+  addGround('AP4_E2_1', 'E2-1', -1180, 270, 'apron');
+
+  // --- APRON 1: STANDS 1A, 1, 2, 3, 4, 5, 6 + PUSHBACK POINTS (matching image_d1a293.jpg!) ---
+  // Taxilane runs from (-80, 210) SE to (195, 530); Stands sit ~58m SW perpendicular!
+  const ap1Labels = ['1A', '1', '2', '3', '4', '5', '6'];
+  const ap1Dx = 195 - (-80);
+  const ap1Dy = 530 - 210;
+  const ap1Len = Math.hypot(ap1Dx, ap1Dy);
+  const ap1SwX = -ap1Dy / ap1Len; // SW perpendicular X (negative)
+  const ap1SwY = ap1Dx / ap1Len;  // SW perpendicular Y (positive)
+  ap1Labels.forEach((lbl, idx) => {
+    const t = 0.14 + (idx / (ap1Labels.length - 1)) * 0.80;
+    const pbx = -80 + ap1Dx * t;
+    const pby = 210 + ap1Dy * t;
+    const sx = pbx + ap1SwX * 56;
+    const sy = pby + ap1SwY * 56;
+    addStandAndPushback(lbl, sx, sy, pbx, pby, 'APRON_1');
+  });
+  addGround('AP1_CRN', 'AP1/2', 195, 530, 'apron');
+
+  // --- APRON 2: STANDS 7..14 & 345 + PUSHBACK POINTS (matching image_d1a293.jpg!) ---
+  // Taxilane runs from (195, 530) SW to (-215, 845); Stands sit ~56m NW perpendicular!
+  const ap2Labels = ['7', '8', '9', '10', '11', '12', '13', '14', '345'];
+  const ap2Dx = -215 - 195;
+  const ap2Dy = 845 - 530;
+  const ap2Len = Math.hypot(ap2Dx, ap2Dy);
+  // NW perpendicular to SW vector (ap2Dx < 0, ap2Dy > 0) is (-ap2Dy/L, +ap2Dx/L) -> (-0.61, -0.79)
+  const ap2NwX = -ap2Dy / ap2Len;
+  const ap2NwY = ap2Dx / ap2Len;
+  ap2Labels.forEach((lbl, idx) => {
+    const t = 0.10 + (idx / (ap2Labels.length - 1)) * 0.86;
+    const pbx = 195 + ap2Dx * t;
+    const pby = 530 + ap2Dy * t;
+    const sx = pbx + ap2NwX * 56;
+    const sy = pby + ap2NwY * 56;
+    addStandAndPushback(lbl, sx, sy, pbx, pby, 'APRON_2');
   });
 
-  addGround('AP1_L1', 'AP1-N', -15, 285, 'apron');
-  addGround('AP1_L2', 'AP1-M', 55, 365, 'apron');
-  addGround('AP1_L3', 'AP1-S', 120, 440, 'apron');
-  addGround('AP1_CRN', 'AP1/2', 185, 515, 'apron');
-  addGround('AP2_L1', 'AP2-1', 105, 575, 'apron');
-  addGround('AP2_L2', 'AP2-2', 20, 640, 'apron');
-  addGround('AP2_L3', 'AP2-3', -65, 705, 'apron');
-
-  [
-    ['S101', '101', -55, 315, -15, 285],
-    ['S102', '102', 10, 390, 55, 365],
-    ['S103', '103', 75, 465, 120, 440],
-    ['S201', '201', 65, 540, 105, 575],
-    ['S202', '202', -20, 605, 20, 640],
-    ['S203', '203', -105, 670, -65, 705],
-    ['S204', '204', -155, 735, -115, 745]
-  ].forEach(([id, lbl, x, y, lx, ly]) => {
-    addGround(id, `STAND ${lbl}`, x, y, 'stand', { leadX: lx, leadY: ly });
-    YELLOW_TAXI_ARCS.push([[lx, ly], [x, y]]);
-  });
-
-  addGround('K2_MID', 'K2', 190, 275, 'apron');
-  addGround('B2_MID', 'B2', 125, 305, 'apron');
-  addGround('K1_MID', 'K1', 490, 275, 'apron');
-  addGround('AP3_L1', 'AP3-1', 190, 335, 'apron');
-  addGround('AP3_L2', 'AP3-2', 340, 335, 'apron');
-  addGround('AP3_L3', 'AP3-3', 490, 335, 'apron');
-  addGround('AP3_L4', 'AP3-4', 640, 335, 'apron');
-
-  [
-    ['S301', '301', 190, 395],
-    ['S302', '302', 290, 395],
-    ['S303', '303', 390, 395],
-    ['S304', '304', 490, 395],
-    ['S305', '305', 590, 395],
-    ['S306', '306', 670, 395]
-  ].forEach(([id, lbl, x, y]) => {
-    addGround(id, `STAND ${lbl}`, x, y, 'stand', { leadX: x, leadY: 335 });
-    YELLOW_TAXI_ARCS.push([[x, 335], [x, y]]);
+  // --- APRON 3: STANDS 22, 21, 20, 19, 18, 17, 16, 15 + PUSHBACK POINTS (matching image_d1a293.jpg!) ---
+  addGround('K2_MID', 'K2', 190, 270, 'apron');
+  addGround('B2_MID', 'B2', 125, 300, 'apron');
+  addGround('K1_MID', 'K1', 490, 270, 'apron');
+  const ap3Labels = ['22', '21', '20', '19', '18', '17', '16', '15'];
+  ap3Labels.forEach((lbl, idx) => {
+    const x = 190 + idx * 70;
+    addStandAndPushback(lbl, x, 398, x, 330, 'APRON_3');
   });
 
   addGround('N5_1', 'N1', 1800, -320, 'taxi');
@@ -1311,13 +1348,10 @@ html, body {
   addSubNodesAlongChain(['N5_4', 'N5_3B', 'N5_3', 'N5_2B', 'N5_2', 'N5_1B', 'N5_1'], 'taxi', false);
   addSubNodesAlongChain(['N5_1', 'R21R_THR'], 'taxi', true, '21R');
 
-  // 4. Apron Connector & Taxilanes
-  addSubNodesAlongChain(['A_K2', 'K2_MID', 'AP3_L1'], 'apron', false);
-  addSubNodesAlongChain(['K2_MID', 'B2_MID', 'AP1_L2'], 'apron', false);
-  addSubNodesAlongChain(['A_K1', 'K1_MID', 'AP3_L3'], 'apron', false);
-  addSubNodesAlongChain(['A_C1', 'AP1_L1', 'AP1_L2', 'AP1_L3', 'AP1_CRN', 'AP2_L1', 'AP2_L2', 'AP2_L3'], 'apron', false);
-  addSubNodesAlongChain(['A3_ENT', 'AP4_L1', 'AP4_L2', 'AP4_L3', 'AP4_L4', 'E2_ENT', 'AP4_L5', 'D2_ENT', 'AP4_L6', 'AP4_L7', 'AP4_L8', 'AP4_L9'], 'apron', false);
-  addSubNodesAlongChain(['AP3_L1', 'AP3_L2', 'AP3_L3', 'AP3_L4'], 'apron', false);
+  // 4. Apron Connector Sub-Nodes (Stands already have exact 1-to-1 Pushback points!)
+  addSubNodesAlongChain(['A_K2', 'K2_MID', 'PB22'], 'apron', false);
+  addSubNodesAlongChain(['K2_MID', 'B2_MID', 'PB2'], 'apron', false);
+  addSubNodesAlongChain(['A_K1', 'K1_MID', 'PB18'], 'apron', false);
 
   // 5. Air Final / Approach & Downwind Separation Points (2 equal-interval points per leg!)
   addSubNodesAlongChain(['W_03R_10NM', 'W_03R_5NM', 'IFR_03R_3NM', 'F03R_OUTER', 'F03R_SHORT'], 'ifr', false);
@@ -1425,13 +1459,23 @@ html, body {
     return GROUND_UNIT_TYPES.includes(unitType);
   }
 
+  function isHelicopterType(aircraftType) {
+    const meta = AIRPORT.AIRCRAFT_TYPE_MAP[aircraftType];
+    return !!(meta && meta.isHeli);
+  }
+
+  function isHelicopterUnit(ac) {
+    return !!(ac && !isGroundVehicleUnit(ac.unitType) && isHelicopterType(ac.aircraftType));
+  }
+
   function getUnitRadiusM(ac) {
     const ut = ac.unitType || 'AIRCRAFT';
     if (ut === 'PERSON') return 3.0;
     if (ut === 'FOLLOW_ME' || ut === 'AMBULANCE' || ut === 'PUSHBACK') return 6.0;
     if (ut === 'FIRE_TRUCK' || ut === 'TRUCK') return 8.0;
     const t = ac.aircraftType || (ac.rules === 'VFR' ? 'C172' : 'B738');
-    if (t === 'C172') return 9.0;
+    if (t === 'C172' || t === 'EC35' || t === 'A109') return 9.0;
+    if (t === 'B412') return 11.0;
     if (t === 'BE20' || t === 'BE40') return 12.0;
     if (t === 'GLF4' || t === 'GLF5' || t === 'DH8D') return 17.0;
     if (t === 'A333') return 33.0;
@@ -1444,7 +1488,8 @@ html, body {
     if (ut === 'FOLLOW_ME' || ut === 'AMBULANCE' || ut === 'PUSHBACK') return 5.5;
     if (ut === 'FIRE_TRUCK' || ut === 'TRUCK') return 7.0;
     const t = ac.aircraftType || (ac.rules === 'VFR' ? 'C172' : 'B738');
-    if (t === 'C172') return 7.5;
+    if (t === 'C172' || t === 'EC35' || t === 'A109') return 7.5;
+    if (t === 'B412') return 9.5;
     if (t === 'BE20' || t === 'BE40') return 10.5;
     if (t === 'GLF4' || t === 'GLF5' || t === 'DH8D') return 15.0;
     if (t === 'A333') return 28.0;
@@ -1558,6 +1603,39 @@ html, body {
     }
 
     const type = ac.aircraftType || (ac.rules === 'VFR' ? 'C172' : 'B738');
+
+    if (isHelicopterType(type)) {
+      const isMedium = type === 'B412';
+      return {
+        isVehicle: false,
+        isHeli: true,
+        taxiKt: 26,
+        hoverTaxiKt: isMedium ? 24 : 28,
+        turnTaxiKt: 16,
+        backtrackKt: 8,
+        rotateKt: 0,
+        liftoffKt: 0,
+        climbKt: isMedium ? 75 : 85,
+        cruiseKt: isMedium ? 115 : 128,
+        patternTurnKt: 75,
+        approachKt: 55,
+        touchdownKt: 0,
+        minAirKt: 0,
+        minManeuverKt: 12,
+        maxClimbMps: isMedium ? 4.8 : 5.5,
+        maxDescentMps: 3.8,
+        sliderMinKt: 0,
+        sliderMaxKt: 165,
+        idealTurnRadiusM: 88,
+        taxiFilletRadiusM: 14,
+        orbitRadiusM: 280,
+        maxBankDeg: 20,
+        maxManeuverBankDeg: 24,
+        turnRateRadSec: 0.35,
+        groundTurnRateRadSec: 0.70,
+        takeoffRollMaxM: 0
+      };
+    }
 
     if (type === 'C172') {
       return {
@@ -2340,7 +2418,7 @@ html, body {
     };
 
     // Shared Digital Strip Holder Board (3 Columns: 0=Left, 1=Middle, 2=Right)
-    const VALID_DIGITAL_STRIP_TYPES = ['IFR_DEP', 'IFR_ARR', 'VFR_DEP', 'VFR_ARR'];
+    const VALID_DIGITAL_STRIP_TYPES = ['IFR_DEP', 'IFR_ARR', 'VFR_DEP', 'VFR_ARR', 'RWY_VEH', 'IND_21L', 'IND_03R'];
     let digitalStrips = [];
     let digitalStripsVersion = 1;
     let nextDigitalStripSeq = 1;
@@ -2625,6 +2703,9 @@ html, body {
         taxiYielding: false,
         yieldToCallsign: '',
         isLandingPhase: false,
+        pushbackActive: false,
+        tugPos: null,
+        heliHoverTaxiMode: false,
 
         activeCommand: cfg.activeCommand || (isAirSpawn ? 'FLY' : 'IDLE'),
         activeRoute: [],
@@ -2717,6 +2798,8 @@ html, body {
       ac.lineupFinalHeading = null;
       ac.taxiYielding = false;
       ac.yieldToCallsign = '';
+      ac.pushbackActive = false;
+      ac.tugPos = null;
       if (ac.crashed) {
         ac.crashed = false;
         ac.fireOn = false;
@@ -2842,11 +2925,132 @@ html, body {
       const isOrbitCmd = cmd === 'ORBIT' || cmd === 'ORBIT_R' || cmd === 'ORBIT_L';
       const orbitDir = cmd === 'ORBIT_L' ? -1 : 1;
 
-      if (env.isVehicle && (cmd === 'FLY' || isOrbitCmd || cmd === 'LINEUP')) {
+      if (env.isVehicle && (cmd === 'FLY' || isOrbitCmd || cmd === 'LINEUP' || cmd === 'PUSHBACK' || cmd === 'VTO_LOW' || cmd === 'VTO' || cmd === 'VLAND')) {
         return {
           ok: false,
           error: 'Yer aracı / personel yalnızca yerde TAXI, HOLD veya IŞINLA komutları ile yönlendirilebilir.'
         };
+      }
+
+      // Any non-pushback command detaches pushback tug cleanly
+      if (cmd !== 'PUSHBACK') {
+        ac.pushbackActive = false;
+        ac.tugPos = null;
+      }
+
+      // --- HELICOPTER VERTICAL TAKEOFF (LOW 30m HOVER-TAXI & NORMAL 120m) & VERTICAL LANDING ---
+      if (cmd === 'VTO_LOW' || cmd === 'VTO') {
+        if (!env.isHeli) {
+          return { ok: false, error: 'Dikey kalkış (V-TO) yalnızca helikopter modelleri içindir!' };
+        }
+        const targetM = cmd === 'VTO_LOW' ? 30 : 120;
+        ac.targetAirZ = targetM;
+        ac.heliHoverTaxiMode = cmd === 'VTO_LOW';
+        ac.activeCommand = 'HOVER';
+        ac.activeRoute = [];
+        ac.routeIndex = 0;
+        ac.spline = null;
+        ac.splineS = 0;
+        ac.aligningToSpline = false;
+        ac.landingSettleActive = false;
+        ac.isLandingPhase = false;
+        ac.orbitCenter = null;
+        ac.holdAnchor = null;
+        return { ok: true, targetLabel: cmd === 'VTO_LOW' ? '30m HOVER-TAKSİ' : '120m DİKEY KALKIŞ' };
+      }
+
+      if (cmd === 'VLAND') {
+        if (!env.isHeli) {
+          return { ok: false, error: 'Dikey iniş (V-LAND) yalnızca helikopter modelleri içindir!' };
+        }
+        ac.targetAirZ = 0;
+        ac.heliHoverTaxiMode = false;
+        ac.activeCommand = 'VLAND';
+        ac.activeRoute = [];
+        ac.routeIndex = 0;
+        ac.spline = null;
+        ac.splineS = 0;
+        ac.aligningToSpline = false;
+        ac.orbitCenter = null;
+        ac.holdAnchor = null;
+        return { ok: true, targetLabel: 'DİKEY İNİŞ' };
+      }
+
+      // --- REALISTIC PUSHBACK WITH AUTOMATIC PUSHBACK TUG ---
+      if (cmd === 'PUSHBACK') {
+        if (env.isHeli) {
+          return { ok: false, error: 'Helikopterler pushback yapmaz; V-TO AZ (30m) ile hover taksi yapabilirsiniz.' };
+        }
+        if (isCurrentlyAirborne) {
+          return { ok: false, error: 'Havadaki uçağa PUSHBACK verilemez!' };
+        }
+        if (validWaypoints.some((w) => w.type === 'air')) {
+          return { ok: false, error: 'PUSHBACK rotasında mavi hava noktası kullanılamaz! Park/pushback yer noktalarını seçin.' };
+        }
+
+        let pbWaypoints = validWaypoints;
+        if (pbWaypoints.length === 0) {
+          let bestStand = null;
+          let bestD = 42;
+          for (const wp of AIRPORT.WAYPOINTS) {
+            if (wp.category === 'stand' && typeof wp.leadX === 'number' && typeof wp.leadY === 'number') {
+              const d = Math.hypot(wp.x - ac.x, wp.y - ac.y);
+              if (d < bestD) {
+                bestD = d;
+                bestStand = wp;
+              }
+            }
+          }
+          if (bestStand) {
+            pbWaypoints = [{
+              id: bestStand.pbId || `PB_${bestStand.id}`,
+              label: `PB ${bestStand.standNum || bestStand.label}`,
+              x: bestStand.leadX,
+              y: bestStand.leadY,
+              z: 0,
+              type: 'ground'
+            }];
+          } else {
+            return { ok: false, error: 'PUSHBACK için haritadan en az bir geri itme (PB) noktası seçin veya uçağı bir park standına alın.' };
+          }
+        }
+
+        const resolvedRoute = pbWaypoints.map((w) => ({
+          id: w.id,
+          label: w.label,
+          x: w.x,
+          y: w.y,
+          z: 0,
+          type: 'ground'
+        }));
+
+        const spline = buildFilletPath({ x: ac.x, y: ac.y, z: 0, type: 'ground' }, resolvedRoute, true, env);
+        if (!spline || spline.totalLen < 2.5) {
+          return { ok: false, error: 'Uçak zaten seçilen pushback noktasında!' };
+        }
+
+        const typeMeta = AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType] || { lengthM: 36 };
+        const noseDist = typeMeta.lengthM * 0.54 + 4.8;
+        ac.activeCommand = 'PUSHBACK';
+        ac.pushbackActive = true;
+        ac.tugPos = {
+          x: Math.round((ac.x + Math.cos(ac.headingRad) * noseDist) * 10) / 10,
+          y: Math.round((ac.y + Math.sin(ac.headingRad) * noseDist) * 10) / 10,
+          headingRad: normalizeAngle(ac.headingRad + Math.PI)
+        };
+        ac.activeRoute = resolvedRoute;
+        ac.routeIndex = 0;
+        ac.spline = spline;
+        ac.splineS = 0;
+        ac.aligningToSpline = false;
+        ac.linedUpRunway = null;
+        ac.lineupTargetRunway = null;
+        ac.lineupFinalHeading = null;
+        ac.isLandingPhase = false;
+        ac.landingSettleActive = false;
+        ac.orbitCenter = null;
+        ac.holdAnchor = null;
+        return { ok: true, targetLabel: resolvedRoute[resolvedRoute.length - 1].label };
       }
 
       // --- ONE-CLICK LINE UP ONTO SELECTED DEPARTURE RUNWAY ---
@@ -2890,6 +3094,36 @@ html, body {
       }
 
       if (cmd === 'TAXI') {
+        if (env.isHeli) {
+          if (ac.z < 2.0) {
+            return { ok: false, error: 'Helikopter yerde taksi yapamaz! Önce "V-TO AZ (30m)" ile yerden kaldırın, ardından rota verin.' };
+          }
+          if (validWaypoints.length === 0) {
+            return { ok: false, error: 'Hover-Taksi için haritadan en az bir nokta seçmelisiniz.' };
+          }
+          const keepZ = Math.max(10, ac.targetAirZ || ac.z || 30);
+          const resolvedRoute = validWaypoints.map((w) => ({
+            id: w.id,
+            label: w.label,
+            x: w.x,
+            y: w.y,
+            z: w.type === 'air' ? (w.z || keepZ) : keepZ,
+            type: 'air'
+          }));
+          const spline = buildFilletPath({ x: ac.x, y: ac.y, z: ac.z, type: 'air' }, resolvedRoute, false, env);
+          ac.activeCommand = 'FLY';
+          ac.heliHoverTaxiMode = keepZ <= 45;
+          ac.activeRoute = resolvedRoute;
+          ac.routeIndex = 0;
+          ac.spline = spline;
+          ac.splineS = 0;
+          ac.targetAirZ = resolvedRoute[resolvedRoute.length - 1].z;
+          ac.aligningToSpline = false;
+          ac.isLandingPhase = false;
+          ac.orbitCenter = null;
+          ac.holdAnchor = null;
+          return { ok: true, targetLabel: `HOVER-TAKSİ (${Math.round(keepZ)}m)` };
+        }
         if (isCurrentlyAirborne) {
           return { ok: false, error: 'Havadaki uçağa doğrudan TAXI verilemez! İniş için yer noktası seçip FLY kullanın.' };
         }
@@ -2932,6 +3166,45 @@ html, body {
       }
 
       if (cmd === 'FLY') {
+        if (env.isHeli) {
+          if (ac.z < 2.0) {
+            return { ok: false, error: 'Helikopteri yatay uçurmadan önce "V-TO AZ (30m)" veya "V-TO (120m)" ile yerden kaldırın!' };
+          }
+          if (validWaypoints.length === 0) {
+            ac.activeCommand = 'HOVER';
+            ac.activeRoute = [];
+            ac.routeIndex = 0;
+            ac.spline = null;
+            ac.splineS = 0;
+            ac.targetAirZ = Math.max(10, ac.targetAirZ || ac.z);
+            ac.orbitCenter = null;
+            ac.holdAnchor = null;
+            return { ok: true, targetLabel: 'HOVER' };
+          }
+          const curGoalZ = Math.max(10, ac.targetAirZ || ac.z || 30);
+          const resolvedRoute = validWaypoints.map((w) => ({
+            id: w.id,
+            label: w.label,
+            x: w.x,
+            y: w.y,
+            z: w.type === 'air' ? (w.z || curGoalZ) : curGoalZ,
+            type: 'air'
+          }));
+          const spline = buildFilletPath({ x: ac.x, y: ac.y, z: ac.z, type: 'air' }, resolvedRoute, false, env);
+          ac.activeCommand = 'FLY';
+          ac.heliHoverTaxiMode = resolvedRoute[resolvedRoute.length - 1].z <= 45;
+          ac.activeRoute = resolvedRoute;
+          ac.routeIndex = 0;
+          ac.spline = spline;
+          ac.splineS = 0;
+          ac.targetAirZ = resolvedRoute[resolvedRoute.length - 1].z;
+          ac.aligningToSpline = false;
+          ac.isLandingPhase = false;
+          ac.landingSettleActive = false;
+          ac.orbitCenter = null;
+          ac.holdAnchor = null;
+          return { ok: true };
+        }
         let effectiveWaypoints = validWaypoints;
 
         // One-Click Takeoff after LINE UP: if aircraft is lined up on runway and user presses FLY with no waypoints,
@@ -3442,6 +3715,183 @@ html, body {
         ac.smokeOn = true;
         finalizeMetrics(ac, prevZ, dt);
         return;
+      }
+
+      // 0b. REALISTIC PUSHBACK (Backwards tail-first with Pushback Tug in front of nose!)
+      if (ac.activeCommand === 'PUSHBACK' && ac.spline && ac.splineS < ac.spline.totalLen) {
+        const sp = ac.spline;
+        const remTotal = sp.totalLen - ac.splineS;
+        const cur2D = evalSpline2D(sp.pieces, sp.totalLen, ac.splineS);
+        const isTightCurve = Number.isFinite(cur2D.radius) && cur2D.radius < 45;
+        let desiredKt = isTightCurve ? 3.2 : 4.8;
+        if (remTotal < 16) {
+          desiredKt = Math.max(1.6, desiredKt * (remTotal / 16));
+        }
+        if (ac.customSpeedKt !== null) {
+          desiredKt = Math.max(0, Math.min(8, ac.customSpeedKt));
+        }
+
+        if (ac.speedKt < desiredKt) {
+          ac.speedKt = Math.min(desiredKt, ac.speedKt + 3.2 * dt);
+        } else {
+          ac.speedKt = Math.max(desiredKt, ac.speedKt - 6.0 * dt);
+        }
+
+        const stepM = ac.speedKt * KT_TO_MPS * dt;
+        const nextS = Math.min(sp.totalLen, ac.splineS + stepM);
+        const next2D = evalSpline2D(sp.pieces, sp.totalLen, nextS);
+
+        ac.splineS = nextS;
+        ac.x = next2D.x;
+        ac.y = next2D.y;
+        ac.z = 0;
+        ac.vzMps = 0;
+        ac.pitchDeg = 0;
+        ac.bankDeg = 0;
+
+        // Nose faces OPPOSITE to backward pushback velocity vector (realistic tail-first articulated steering!)
+        const targetNoseHdg = normalizeAngle(next2D.heading + Math.PI);
+        const hDiff = angleDiff(targetNoseHdg, ac.headingRad);
+        const maxYawStep = Math.max(0.28, (stepM / 11.0)) * 1.45;
+        ac.headingRad = normalizeAngle(
+          ac.headingRad + (Math.abs(hDiff) <= maxYawStep ? hDiff : Math.sign(hDiff) * maxYawStep)
+        );
+
+        // Update attached Pushback Tug directly ahead of aircraft nose gear
+        const typeMeta = AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType] || { lengthM: 36 };
+        const noseDist = typeMeta.lengthM * 0.54 + 4.8;
+        ac.pushbackActive = true;
+        ac.tugPos = {
+          x: Math.round((ac.x + Math.cos(ac.headingRad) * noseDist) * 10) / 10,
+          y: Math.round((ac.y + Math.sin(ac.headingRad) * noseDist) * 10) / 10,
+          headingRad: normalizeAngle(ac.headingRad + Math.PI)
+        };
+
+        let passedIdx = 0;
+        for (const st of sp.stations) {
+          if (st.wpIndex >= 0 && ac.splineS >= st.s - 12) passedIdx = st.wpIndex + 1;
+        }
+        ac.routeIndex = Math.min(ac.activeRoute.length, passedIdx);
+
+        if (ac.splineS >= sp.totalLen - 0.5) {
+          ac.spline = null;
+          ac.splineS = 0;
+          ac.activeRoute = [];
+          ac.routeIndex = 0;
+          ac.speedKt = 0;
+          ac.customSpeedKt = null;
+          ac.pushbackActive = false;
+          ac.tugPos = null;
+          ac.activeCommand = 'IDLE';
+        }
+        finalizeMetrics(ac, prevZ, dt);
+        return;
+      }
+
+      // 0c. HELICOPTER VERTICAL TAKEOFF / HOVER / VERTICAL LANDING / HOVER-TAXI TRANSLATION
+      if (env.isHeli && (ac.activeCommand === 'HOVER' || ac.activeCommand === 'VLAND' || (ac.activeCommand === 'FLY' && ac.spline))) {
+        if (ac.activeCommand === 'HOVER' || ac.activeCommand === 'VLAND') {
+          ac.speedKt = Math.max(0, ac.speedKt - 22 * dt);
+          if (ac.speedKt > 0.1) {
+            const stepM = ac.speedKt * KT_TO_MPS * dt;
+            ac.x += Math.cos(ac.headingRad) * stepM;
+            ac.y += Math.sin(ac.headingRad) * stepM;
+          }
+          const goalZ = ac.activeCommand === 'VLAND' ? 0 : Math.max(0, ac.targetAirZ || 0);
+          const dz = goalZ - ac.z;
+          const maxVz = dz >= 0 ? (env.maxClimbMps || 5.2) : (env.maxDescentMps || 3.8);
+          const desiredVz = Math.max(-maxVz, Math.min(maxVz, dz * 0.85));
+          const dvz = desiredVz - (ac.vzMps || 0);
+          ac.vzMps = (ac.vzMps || 0) + Math.max(-4.5 * dt, Math.min(4.5 * dt, dvz));
+          ac.z = Math.max(0, ac.z + ac.vzMps * dt);
+
+          ac.pitchDeg += (0 - ac.pitchDeg) * Math.min(1, 5 * dt);
+          ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 5 * dt);
+
+          if (goalZ <= 0.1 && ac.z <= 0.15) {
+            ac.z = 0;
+            ac.vzMps = 0;
+            ac.speedKt = 0;
+            ac.pitchDeg = 0;
+            ac.bankDeg = 0;
+            ac.heliHoverTaxiMode = false;
+            ac.activeCommand = 'IDLE';
+          }
+          finalizeMetrics(ac, prevZ, dt);
+          return;
+        }
+
+        if (ac.activeCommand === 'FLY' && ac.spline && ac.splineS < ac.spline.totalLen) {
+          const sp = ac.spline;
+          const remTotal = sp.totalLen - ac.splineS;
+          const cur2D = evalSpline2D(sp.pieces, sp.totalLen, ac.splineS);
+          const isLowHoverTaxi = (ac.targetAirZ || ac.z) <= 45;
+          let desiredKt = isLowHoverTaxi ? (env.hoverTaxiKt || 26) : (env.cruiseKt || 120);
+
+          if (Number.isFinite(cur2D.radius) && cur2D.radius < 110) {
+            desiredKt = Math.min(desiredKt, Math.max(14, cur2D.maxTurnKt));
+          }
+          const brakeDist = isLowHoverTaxi ? 90 : 320;
+          if (remTotal < brakeDist) {
+            desiredKt = Math.min(desiredKt, Math.max(5.5, desiredKt * (remTotal / brakeDist)));
+          }
+          if (ac.customSpeedKt !== null) {
+            desiredKt = Math.max(0, Math.min(env.sliderMaxKt, ac.customSpeedKt));
+            if (remTotal < 45 && desiredKt > 10) desiredKt = 10;
+          }
+
+          if (ac.speedKt < desiredKt) {
+            ac.speedKt = Math.min(desiredKt, ac.speedKt + 12 * dt);
+          } else {
+            ac.speedKt = Math.max(desiredKt, ac.speedKt - 22 * dt);
+          }
+
+          const stepM = ac.speedKt * KT_TO_MPS * dt;
+          const nextS = Math.min(sp.totalLen, ac.splineS + stepM);
+          const next2D = evalSpline2D(sp.pieces, sp.totalLen, nextS);
+          ac.splineS = nextS;
+          ac.x = next2D.x;
+          ac.y = next2D.y;
+
+          const hDiff = angleDiff(next2D.heading, ac.headingRad);
+          const maxYaw = 1.45 * dt;
+          ac.headingRad = normalizeAngle(ac.headingRad + (Math.abs(hDiff) <= maxYaw ? hDiff : Math.sign(hDiff) * maxYaw));
+
+          const goalZ = Math.max(2, ac.targetAirZ || ac.z || 30);
+          const dz = goalZ - ac.z;
+          const maxVz = dz >= 0 ? (env.maxClimbMps || 5.2) : (env.maxDescentMps || 3.8);
+          const desiredVz = Math.max(-maxVz, Math.min(maxVz, dz * 0.85));
+          const dvz = desiredVz - (ac.vzMps || 0);
+          ac.vzMps = (ac.vzMps || 0) + Math.max(-4.5 * dt, Math.min(4.5 * dt, dvz));
+          ac.z = Math.max(0.5, ac.z + ac.vzMps * dt);
+
+          const targetPitch = -Math.min(8.5, ac.speedKt * 0.085);
+          ac.pitchDeg += (targetPitch - ac.pitchDeg) * Math.min(1, 4.2 * dt);
+
+          const vMps = ac.speedKt * KT_TO_MPS;
+          let targetBank = 0;
+          if (Math.abs(next2D.curvature) > 0.0001 && ac.speedKt > 8) {
+            const idealBank = (Math.atan((vMps * vMps * Math.abs(next2D.curvature)) / GRAVITY) * 180) / Math.PI;
+            targetBank = next2D.dir * Math.min(env.maxBankDeg || 20, idealBank);
+          }
+          ac.bankDeg += (targetBank - ac.bankDeg) * Math.min(1, 4.5 * dt);
+
+          let passedIdx = 0;
+          for (const st of sp.stations) {
+            if (st.wpIndex >= 0 && ac.splineS >= st.s - 15) passedIdx = st.wpIndex + 1;
+          }
+          ac.routeIndex = Math.min(ac.activeRoute.length, passedIdx);
+
+          if (ac.splineS >= sp.totalLen - 0.8) {
+            ac.spline = null;
+            ac.splineS = 0;
+            ac.activeRoute = [];
+            ac.routeIndex = 0;
+            ac.activeCommand = 'HOVER';
+          }
+          finalizeMetrics(ac, prevZ, dt);
+          return;
+        }
       }
 
       // 1. IDLE or GROUND HOLD
@@ -4015,13 +4465,13 @@ html, body {
         aircraftType: 'B738',
         origin: 'LTAC',
         dest: 'LTFM',
-        gate: '404',
+        gate: '104',
         airway: 'UW71',
         squawk: '4215',
         assignedLevel: '8500 FT',
         star: 'SID-03R',
         departureRunway: '03R',
-        waypointId: 'S404'
+        waypointId: 'S104'
       });
 
       createAircraft({
@@ -4031,29 +4481,29 @@ html, body {
         aircraftType: 'A320',
         origin: 'LTAC',
         dest: 'LTCG',
-        gate: '102',
+        gate: '2',
         airway: 'UW73',
         squawk: '4232',
         assignedLevel: '7500 FT',
         star: 'SID-03R',
         departureRunway: '03R',
-        waypointId: 'S102'
+        waypointId: 'S2'
       });
 
       createAircraft({
         id: 'AC_3',
-        callsign: 'TC-GLF',
+        callsign: 'TC-HEL',
         rules: 'VFR',
-        aircraftType: 'GLF5',
+        aircraftType: 'EC35',
         origin: 'LTAC',
-        dest: 'LTBJ',
-        gate: '302',
+        dest: 'LTAC',
+        gate: '15',
         airway: 'VFR',
         squawk: '1342',
-        assignedLevel: '6500 FT',
-        star: 'VFR DEP',
+        assignedLevel: '30m HOVER',
+        star: 'HELI LOCAL',
         departureRunway: '03R',
-        waypointId: 'S302'
+        waypointId: 'S15'
       });
 
       const vfrAir = createAircraft({
@@ -4214,6 +4664,34 @@ html, body {
           if (typeof info.assignedLevel === 'string') ac.assignedLevel = info.assignedLevel.trim().toUpperCase().slice(0, 14);
           if (typeof info.star === 'string') ac.star = info.star.trim().toUpperCase().slice(0, 18);
           return { ok: true };
+        }
+
+        case 'HELI_ALT_DELTA': {
+          const ac = aircraftMap.get(msg.id);
+          if (!ac || !isHelicopterUnit(ac)) {
+            return { ok: false, reply: { type: 'COMMAND_ERROR', message: '±10m irtifa ayarı yalnızca helikopterler içindir!' } };
+          }
+          const deltaM = Number(msg.deltaM) || 0;
+          const curBase = ac.z < 1.5 && ac.activeCommand === 'IDLE' ? 0 : (ac.targetAirZ || ac.z || 0);
+          const nextZ = Math.max(0, Math.min(1200, Math.round(curBase + deltaM)));
+          ac.targetAirZ = nextZ;
+          ac.heliHoverTaxiMode = nextZ > 0 && nextZ <= 45;
+          if (nextZ <= 0.5) {
+            ac.activeCommand = 'VLAND';
+            ac.spline = null;
+            ac.activeRoute = [];
+          } else if (ac.activeCommand === 'IDLE' || ac.activeCommand === 'VLAND') {
+            ac.activeCommand = 'HOVER';
+          }
+          return {
+            ok: true,
+            reply: {
+              type: 'COMMAND_APPLIED',
+              id: ac.id,
+              command: deltaM >= 0 ? 'HELI_CLIMB' : 'HELI_DESC',
+              targetLabel: `${nextZ}m`
+            }
+          };
         }
 
         case 'SET_UNIT_SPEED': {
@@ -4663,6 +5141,10 @@ html, body {
         crashed: !!ac.crashed,
         taxiYielding: !!ac.taxiYielding,
         yieldToCallsign: ac.yieldToCallsign || '',
+        pushbackActive: !!ac.pushbackActive,
+        tugPos: ac.tugPos ? { ...ac.tugPos } : null,
+        isHeli: isHelicopterUnit(ac),
+        targetAirZ: Math.round((ac.targetAirZ || ac.z || 0) * 10) / 10,
         hasLastAction: !!(ac.lastActionState || (ac.activeCommand && ac.activeCommand !== 'IDLE' && ac.activeCommand !== 'CRASHED')),
         activeCommand: ac.activeCommand,
         activeRoute: ac.activeRoute,
@@ -4795,6 +5277,8 @@ html, body {
     GROUND_UNIT_TYPES,
     DEPARTURE_RUNWAYS,
     isGroundVehicleUnit,
+    isHelicopterType,
+    isHelicopterUnit,
     getUnitRadiusM,
     getCrashRadiusM,
     getLineupPlan,
@@ -7243,6 +7727,116 @@ html, body {
     };
   }
 
+  // 7. RED & WHITE 3D HELICOPTER MODELS (EC35 Eurocopter EC135, A109 Leonardo AW109, B412 Bell 412EP)
+  function buildHeliRotorMesh(bladeRadius, numBlades) {
+    const mb = new MeshBuilder();
+    const hub = [0.22, 0.25, 0.29, 1];
+    const bladeDark = [0.14, 0.16, 0.20, 1];
+    const tipRed = [0.92, 0.14, 0.16, 1];
+    mb.addBox(0, 0, 0, 0.65, 0.30, 0.65, hub);
+    for (let i = 0; i < numBlades; i++) {
+      const a = (i / numBlades) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const px = -sa * 0.20;
+      const pz = ca * 0.20;
+      const rMid = bladeRadius * 0.84;
+      const p1 = [ca * 0.3 - px, 0.04, sa * 0.3 - pz];
+      const p2 = [ca * 0.3 + px, 0.04, sa * 0.3 + pz];
+      const p3 = [ca * rMid + px, 0.04, sa * rMid + pz];
+      const p4 = [ca * rMid - px, 0.04, sa * rMid - pz];
+      mb.addQuad(p1, p2, p3, p4, [0, 1, 0], bladeDark);
+      mb.addQuad(p4, p3, p2, p1, [0, -1, 0], bladeDark);
+
+      const t1 = [ca * bladeRadius - px * 0.85, 0.04, sa * bladeRadius - pz * 0.85];
+      const t2 = [ca * bladeRadius + px * 0.85, 0.04, sa * bladeRadius + pz * 0.85];
+      mb.addQuad(p4, p3, t2, t1, [0, 1, 0], tipRed);
+      mb.addQuad(t1, t2, p3, p4, [0, -1, 0], tipRed);
+    }
+    return mb.upload();
+  }
+
+  function buildHelicopterMesh(variant) {
+    const mb = new MeshBuilder();
+    const gb = new MeshBuilder();
+    const white = [0.97, 0.98, 1.0, 1];
+    const red = [0.88, 0.12, 0.15, 1];
+    const darkRed = [0.68, 0.09, 0.12, 1];
+    const glass = [0.09, 0.19, 0.29, 1];
+    const metal = [0.35, 0.40, 0.46, 1];
+
+    const isEC35 = variant === 'EC35';
+    const isA109 = variant === 'A109';
+    const isB412 = variant === 'B412';
+
+    const scaleL = isB412 ? 1.25 : isA109 ? 1.08 : 1.0;
+    const cy = isB412 ? 1.85 : 1.58;
+    const rY = (isB412 ? 1.15 : 0.98) * (isA109 ? 0.92 : 1.0);
+    const rZ = (isB412 ? 1.12 : 0.96) * (isA109 ? 0.88 : 1.0);
+    const cabHalf = 2.55 * scaleL;
+
+    // Lower Red Fuselage Hull + Upper White Cabin Cowling (Signature Red & White EMS/VIP Livery!)
+    mb.addFrustumX(-cabHalf, cy, 0, rY, rZ, cabHalf * 0.65, cy, 0, rY, rZ, white, 16);
+    mb.addFrustumX(-cabHalf * 1.02, cy - rY * 0.34, 0, rY * 0.68, rZ * 1.02, cabHalf * 0.88, cy - rY * 0.36, 0, rY * 0.62, rZ * 0.98, red, 16, true, true);
+    // Sculpted Nose (A109 sharper executive nose, EC135/B412 rounded panoramic nose)
+    addOgiveRadome(mb, cabHalf * 0.65, cy - 0.06, rY * 0.98, rZ * 0.96, (isA109 ? 2.85 : 2.15) * scaleL, 0.38, red, white, 16);
+    addContouredWindshield(mb, cabHalf * 0.25, cabHalf * 1.12, cy + 0.05, rY, rZ, glass);
+    addCabinWindowsAndDoors(mb, cabHalf * 0.72, cy + 0.06, rY, rZ, isB412 ? 3 : 2, 0.92 * scaleL, 0.56, glass, null);
+
+    // Upper Twin-Turbine Engine Doghouse & Rotor Mast Housing (Red-White)
+    mb.addFrustumX(-cabHalf * 0.95, cy + rY * 0.82, 0, 0.42, 0.62, cabHalf * 0.35, cy + rY * 0.86, 0, 0.46, 0.64, red, 12, true, true);
+    const mastY = cy + rY + 0.95;
+    mb.addBox(0, (cy + rY + mastY) * 0.5, 0, 0.34, 1.0, 0.34, metal);
+
+    // Slender Tapered Tail Boom (White with Red Racing Stripe)
+    const tailLen = (isB412 ? 6.8 : 5.6) * scaleL;
+    mb.addFrustumX(-cabHalf - tailLen, cy + 0.58, 0, 0.24, 0.22, -cabHalf, cy + 0.22, 0, 0.62, 0.56, white, 12);
+    mb.addFrustumX(-cabHalf - tailLen * 0.9, cy + 0.50, 0, 0.14, 0.24, -cabHalf + 0.2, cy + 0.16, 0, 0.20, 0.59, red, 10);
+
+    // Horizontal Tail Stabilizer
+    const stabX = -cabHalf - tailLen * 0.62;
+    mb.addAirfoilWing(stabX + 0.45, stabX - 0.35, cy + 0.48, 0, stabX + 0.25, stabX - 0.35, cy + 0.48, 1.55 * scaleL, 0.12, 0.06, red, darkRed);
+    mb.addAirfoilWing(stabX + 0.45, stabX - 0.35, cy + 0.48, 0, stabX + 0.25, stabX - 0.35, cy + 0.48, -1.55 * scaleL, 0.12, 0.06, red, darkRed);
+
+    // Tail Fin & Rotor: EC135 has iconic shrouded Fenestron ring; A109/B412 have swept vertical fin + tail rotor!
+    const tailX = -cabHalf - tailLen;
+    if (isEC35) {
+      mb.addFin3D(tailX + 0.95, tailX - 0.75, cy + 0.15, tailX + 0.10, tailX - 1.05, cy + 2.55, 0, 0, 0.16, red);
+      mb.addBox(tailX - 0.15, cy + 1.05, 0, 0.95, 0.95, 0.36, white);
+      mb.addBox(tailX - 0.15, cy + 1.05, 0, 0.62, 0.62, 0.42, [0.10, 0.14, 0.18, 1]);
+    } else {
+      mb.addFin3D(tailX + 0.85, tailX - 0.45, cy + 0.32, tailX + 0.05, tailX - 0.85, cy + 2.45 * scaleL, 0, 0, 0.14, red);
+      mb.addBox(tailX - 0.25, cy + 1.85 * scaleL, 0.34, 0.20, 1.65, 0.10, [0.14, 0.16, 0.20, 1]);
+      mb.addBox(tailX - 0.25, cy + 1.85 * scaleL, 0.34, 1.65, 0.20, 0.10, [0.14, 0.16, 0.20, 1]);
+    }
+
+    // Landing Gear: A109 has sleek wheeled gear; EC135 & B412 have twin tubular skids!
+    if (isA109) {
+      gb.addLandingGearAssembly(cabHalf * 1.15, cy - rY * 0.65, 0.28, 0, 0.26, 0.15, false, false);
+      gb.addLandingGearAssembly(-0.55, cy - rY * 0.60, 0.30, -1.25, 0.28, 0.16, false, false);
+      gb.addLandingGearAssembly(-0.55, cy - rY * 0.60, 0.30, 1.25, 0.28, 0.16, false, false);
+    } else {
+      const skidZ = isB412 ? 1.38 : 1.18;
+      const skidLen = isB412 ? 4.8 : 3.9;
+      [-skidZ, skidZ].forEach((sz) => {
+        gb.addBox(0.2, 0.16, sz, skidLen, 0.14, 0.14, metal);
+        gb.addBox(1.1, (cy - rY * 0.65) * 0.5, sz * 0.86, 0.14, cy - rY * 0.55, 0.14, metal);
+        gb.addBox(-1.0, (cy - rY * 0.65) * 0.5, sz * 0.86, 0.14, cy - rY * 0.55, 0.14, metal);
+      });
+    }
+
+    const rotorR = isB412 ? 7.0 : isA109 ? 5.5 : 5.15;
+    return {
+      mesh: mb.upload(),
+      gear: gb.upload(),
+      rotor: buildHeliRotorMesh(rotorR, 4),
+      rotorY: mastY,
+      isHeli: true,
+      fixedGear: !isA109,
+      lights: buildNavLightsForSpan(0.2, rZ + 0.3, cy, mastY + 0.12, tailX - 0.6, cy + 2.3)
+    };
+  }
+
   const fleetModels = {
     GLF4: buildGulfstreamMesh(false),
     GLF5: buildGulfstreamMesh(true),
@@ -7256,7 +7850,10 @@ html, body {
     A320_THY: buildAirlinerMesh([0.84, 0.12, 0.16, 1], 0.96, false),
     A320_PGT: buildAirlinerMesh([0.94, 0.72, 0.08, 1], 0.96, false),
     A320_DEF: buildAirlinerMesh([0.08, 0.62, 0.78, 1], 0.96, false),
-    A333: buildAirlinerMesh([0.84, 0.12, 0.16, 1], 1.48, true)
+    A333: buildAirlinerMesh([0.84, 0.12, 0.16, 1], 1.48, true),
+    EC35: buildHelicopterMesh('EC35'),
+    A109: buildHelicopterMesh('A109'),
+    B412: buildHelicopterMesh('B412')
   };
 
   function selectAircraftModelEntry(ac) {
@@ -7624,8 +8221,28 @@ html, body {
         if (gearDown && entry.gear) {
           bindAndDrawMesh(entry.gear, modelMat);
         }
+        if (entry.isHeli && entry.rotor) {
+          // Spin 3D Helicopter Main Rotor rapidly in flight or idle!
+          const rotorSpin = (now * (ac.rz > 0.5 ? 0.022 : 0.008)) % (Math.PI * 2);
+          const rotMat = mat4AircraftTransform(
+            ac.rx,
+            ac.rz + entry.rotorY * visualScale,
+            ac.ry,
+            ac.rHeading + rotorSpin,
+            ac.rPitch,
+            ac.rBank,
+            visualScale
+          );
+          bindAndDrawMesh(entry.rotor, rotMat);
+        }
         if (strobeOn || ac.rz > 1 || ac.speedKt > 5) {
           bindAndDrawMesh(entry.lights, modelMat, { unlit: true });
+        }
+        // Render attached 3D Pushback Tug directly in front of aircraft nose during PUSHBACK!
+        if (ac.pushbackActive && ac.tugPos) {
+          const tugMat = mat4AircraftTransform(ac.tugPos.x, 0, ac.tugPos.y, ac.tugPos.headingRad, 0, 0, 1.12);
+          bindAndDrawMesh(meshPushback, tugMat);
+          if (emgFlash) bindAndDrawMesh(meshBeaconAmber, tugMat, { unlit: true });
         }
       }
 
@@ -7651,6 +8268,8 @@ html, body {
           ac._domEl.style.top = `${scr.sy}px`;
           ac._domEl.textContent = isVeh
             ? `${ac.callsign} • ${ac.speedKt}KT`
+            : ac.isHeli
+            ? `${ac.callsign} [${ac.aircraftType}] • ${Math.round(ac.rz)}m (${ac.altFt}FT) • ${ac.speedKt}KT`
             : `${ac.callsign} [${ac.aircraftType}] • ${ac.altFt}FT • ${ac.speedKt}KT`;
         } else {
           ac._domEl.style.display = 'none';
