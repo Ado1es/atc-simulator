@@ -1076,7 +1076,7 @@ html, body {
       <div class="radar-brand">
         <span class="status-dot" id="wsStatusDot"></span>
         <strong>LTAC RADAR</strong>
-        <span class="role-badge" id="netModeBadge">BAĞLANIYOR</span>
+        <span class="role-badge" id="netModeBadge" style="cursor:pointer;" title="Bağlantıyı anında tazelemek için tıklayın">BAĞLANIYOR</span>
       </div>
       <button type="button" class="room-copy-pill hidden" id="btnCopyRoomInvite" title="Oda davet linkini kopyala">
         🔗 ODA: <b id="roomCodeText">---</b> (Kopyala)
@@ -6345,15 +6345,17 @@ html, body {
 </script>
   <script>
 /**
- * Unified Network Adapter for ATC Simulator
- * Automatically supports 3 seamless operating modes:
+ * Unified Network Adapter for ATC Simulator (v10 — Mobile-Resilient & Multi-User All-Roles)
+ * Supports 3 seamless operating modes:
  *   1. ONLINE P2P ROOM MODE (?room=KOD&host=1 or ?room=KOD):
- *      Serverless WebRTC DataChannel multiplayer via PeerJS — works directly from GitHub Pages
- *      and mobile browsers (iOS/Android 4G/5G/Wi-Fi) across distant cities with ZERO backend PC!
- *   2. LOCAL NODE SERVER MODE (Baslat_ATC_Simulator.bat / node server.js):
- *      Connects over LAN/localhost WebSocket when local server is detected.
- *   3. SERVERLESS SOLO / MULTI-TAB MODE (GitHub Pages without room code):
- *      Runs SIM_ENGINE directly in-browser and syncs tabs via BroadcastChannel!
+ *      - Unlimited co-users in ANY role simultaneously (Multiple Tower + Multiple Radar + Multiple Strip)
+ *      - 25Hz local physics + 10Hz throttled WebRTC state broadcast + immediate action push
+ *      - Per-connection delta Digital Strips sync (never floods 600 handwriting strokes every frame!)
+ *      - SCTP Backpressure guard (bufferedAmount check prevents mobile buffer freeze)
+ *      - Signaling auto-reconnect (peer.on('disconnected')), PING/PONG heartbeat watchdog,
+ *        zombie channel detection, mobile visibilitychange/online recovery & Screen Wake Lock!
+ *   2. LOCAL NODE SERVER MODE (Baslat_ATC_Simulator.bat / node server.js)
+ *   3. SERVERLESS SOLO / MULTI-TAB MODE (BroadcastChannel)
  */
 (function (root) {
   const PEERJS_CDNS = [
@@ -6364,7 +6366,9 @@ html, body {
   const ICE_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun2.l.google.com:19302' }
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:global.stun.twilio.com:3478' }
   ];
 
   function sanitizeRoomCode(raw) {
@@ -6400,7 +6404,26 @@ html, body {
     });
   }
 
-  // Unthrottled 25Hz background ticker using inline Web Worker (prevents mobile/tab sleep throttling)
+  // Keep mobile screen awake during active ATC sessions (prevents OS from killing WebRTC sockets)
+  function initMobileWakeLock() {
+    if (!navigator.wakeLock || !navigator.wakeLock.request) return;
+    let wakeLock = null;
+    async function acquire() {
+      try {
+        if (document.visibilityState === 'visible' && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+      } catch (_e) {}
+    }
+    acquire();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') acquire();
+    });
+    window.addEventListener('pointerdown', acquire, { passive: true, once: true });
+  }
+
+  // Unthrottled background ticker using inline Web Worker (prevents mobile/tab sleep throttling)
   function createSteadyTicker(intervalMs, callback) {
     try {
       const blob = new Blob(
@@ -6425,9 +6448,12 @@ html, body {
     const wantsHost = params.get('host') === '1';
 
     let sendFn = () => {};
+    let reconnectNowFn = () => {};
+
+    initMobileWakeLock();
 
     // ========================================================================
-    // MODE 1: ONLINE MULTIPLAYER ROOM (WebRTC P2P — GitHub Pages & Mobile Ready)
+    // MODE 1: ONLINE MULTIPLAYER ROOM (WebRTC P2P — Mobile-Resilient Multi-User)
     // ========================================================================
     if (roomCode) {
       onStatus({ connected: false, mode: 'webrtc', roomCode, label: `ODA BAĞLANIYOR: ${roomCode}...` });
@@ -6435,7 +6461,7 @@ html, body {
       loadPeerJsScript()
         .then(() => {
           if (wantsHost) {
-            startWebRtcHost(roomCode);
+            startWebRtcHost(roomCode, 0);
           } else {
             startWebRtcGuest(roomCode);
           }
@@ -6445,13 +6471,17 @@ html, body {
           onMessage({ type: 'COMMAND_ERROR', message: err.message });
         });
 
-      function startWebRtcHost(code) {
+      function startWebRtcHost(code, claimRetryCount) {
         const world = root.SIM_ENGINE.createSimulationWorld();
-        const remoteConns = new Map(); // conn -> { role }
+        const remoteConns = new Map(); // conn -> { role, lastSeenAt, lastSentStripsVer }
         const peerId = roomToPeerId(code);
+        let hostClosed = false;
+        let sigRetryTimer = null;
+        let lastBroadcastAt = 0;
 
         const peer = new root.Peer(peerId, {
-          config: { iceServers: ICE_SERVERS }
+          config: { iceServers: ICE_SERVERS },
+          pingInterval: 5000
         });
 
         function getCounts() {
@@ -6466,82 +6496,176 @@ html, body {
           return { total: 1 + remoteConns.size, tower, radar, strips };
         }
 
-        function broadcastSnapshot() {
+        function sendSnapshotToPeer(conn, info, fullSnap, forceImmediate) {
+          if (!conn || !conn.open) return;
+          // SCTP Backpressure guard: prevent mobile buffer bloat from crashing DataChannel
+          const dc = conn.dataChannel;
+          if (!forceImmediate && dc && typeof dc.bufferedAmount === 'number' && dc.bufferedAmount > 65536) {
+            return;
+          }
+          const needsStrips =
+            info.lastSentStripsVer !== fullSnap.digitalStripsVersion &&
+            (info.role === 'strips' || info.role === 'unknown' || info.lastSentStripsVer === -1);
+
+          let payload = fullSnap;
+          if (!needsStrips) {
+            // Strip out bulky handwriting stroke arrays when unchanged (huge mobile bandwidth savings!)
+            payload = { ...fullSnap, digitalStrips: undefined };
+          } else {
+            info.lastSentStripsVer = fullSnap.digitalStripsVersion;
+          }
+          try {
+            conn.send(payload);
+          } catch (_e) {}
+        }
+
+        function broadcastSnapshot(forceImmediate) {
+          const now = Date.now();
+          if (!forceImmediate && now - lastBroadcastAt < 95) {
+            // Still update local host UI smoothly every tick (~25Hz), throttle remote WebRTC to ~10Hz!
+            onMessage(world.serializeSnapshot(getCounts()));
+            return;
+          }
+          lastBroadcastAt = now;
+
+          // Prune zombie/silent remote peers (e.g. mobile phone closed browser or lost signal)
+          for (const [conn, info] of remoteConns.entries()) {
+            if (now - info.lastSeenAt > 20000) {
+              remoteConns.delete(conn);
+              try { conn.close(); } catch (_e) {}
+            }
+          }
+
           const snap = world.serializeSnapshot(getCounts());
           onMessage(snap);
-          for (const conn of remoteConns.keys()) {
-            if (conn.open) {
-              try { conn.send(snap); } catch (_e) {}
-            }
+
+          for (const [conn, info] of remoteConns.entries()) {
+            sendSnapshotToPeer(conn, info, snap, forceImmediate);
           }
         }
 
         function handleActionFromAnyClient(msg, replyCallback) {
-          if (msg.type === 'REGISTER_ROLE') return;
+          if (msg.type === 'REGISTER_ROLE' || msg.type === 'PING' || msg.type === 'PONG') return;
           const res = world.applyAction(msg);
           if (res && res.reply && replyCallback) {
             replyCallback(res.reply);
           }
-          broadcastSnapshot();
+          broadcastSnapshot(true);
         }
 
-        // Local host actions go straight to in-browser SIM_ENGINE
         sendFn = (msg) => {
           handleActionFromAnyClient(msg, (reply) => onMessage(reply));
         };
 
+        reconnectNowFn = () => {
+          if (peer && !peer.destroyed && peer.disconnected) {
+            try { peer.reconnect(); } catch (_e) {}
+          }
+          broadcastSnapshot(true);
+        };
+
         let lastTick = performance.now();
         const stopTicker = createSteadyTicker(40, () => {
+          if (hostClosed) return;
           const now = performance.now();
           const dt = Math.min(0.1, (now - lastTick) / 1000);
           lastTick = now;
           world.tick(dt);
-          broadcastSnapshot();
+          broadcastSnapshot(false);
         });
 
+        function ensureHostSignalingAlive() {
+          if (hostClosed || peer.destroyed) return;
+          if (peer.disconnected) {
+            onStatus({
+              connected: true,
+              mode: 'webrtc-host',
+              roomCode: code,
+              label: `SİNYAL YENİLENİYOR (${code})...`
+            });
+            try { peer.reconnect(); } catch (_e) {}
+          }
+        }
+
         peer.on('open', () => {
+          clearTimeout(sigRetryTimer);
           onStatus({
             connected: true,
             mode: 'webrtc-host',
             roomCode: code,
             label: `ONLINE ODA (KURUCU): ${code}`
           });
-          broadcastSnapshot();
+          broadcastSnapshot(true);
         });
 
+        // CRITICAL FIX: Keep Host registered on PeerJS signaling server so mobile/refreshing guests can ALWAYS join!
+        peer.on('disconnected', () => {
+          if (hostClosed || peer.destroyed) return;
+          clearTimeout(sigRetryTimer);
+          sigRetryTimer = setTimeout(ensureHostSignalingAlive, 1500);
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') ensureHostSignalingAlive();
+        });
+        window.addEventListener('online', ensureHostSignalingAlive);
+
         peer.on('connection', (conn) => {
-          remoteConns.set(conn, { role: 'unknown' });
+          const info = { role: 'unknown', lastSeenAt: Date.now(), lastSentStripsVer: -1 };
+          remoteConns.set(conn, info);
 
           conn.on('open', () => {
-            try { conn.send(world.serializeSnapshot(getCounts())); } catch (_e) {}
+            info.lastSeenAt = Date.now();
+            const snap = world.serializeSnapshot(getCounts());
+            sendSnapshotToPeer(conn, info, snap, true);
           });
 
           conn.on('data', (data) => {
             if (!data || typeof data !== 'object') return;
+            info.lastSeenAt = Date.now();
+
+            if (data.type === 'PING') {
+              if (conn.open) {
+                try { conn.send({ type: 'PONG', ts: data.ts || Date.now() }); } catch (_e) {}
+              }
+              return;
+            }
             if (data.type === 'REGISTER_ROLE') {
-              remoteConns.set(conn, { role: data.role || 'unknown' });
-              broadcastSnapshot();
+              info.role = data.role || 'unknown';
+              info.lastSentStripsVer = -1;
+              broadcastSnapshot(true);
               return;
             }
             handleActionFromAnyClient(data, (reply) => {
-              if (conn.open) conn.send(reply);
+              if (conn.open) {
+                try { conn.send(reply); } catch (_e) {}
+              }
             });
           });
 
           const cleanup = () => {
-            remoteConns.delete(conn);
-            broadcastSnapshot();
+            if (remoteConns.has(conn)) {
+              remoteConns.delete(conn);
+              broadcastSnapshot(true);
+            }
           };
           conn.on('close', cleanup);
           conn.on('error', cleanup);
         });
 
         peer.on('error', (err) => {
-          // If Host opened a second tab on same device (e.g. Dual view or new tab), seamlessly join existing Host!
           if (err && err.type === 'unavailable-id') {
+            // Either another live Host already owns this room, OR this Host just refreshed and PeerJS hasn't freed the old ID yet!
+            hostClosed = true;
             stopTicker();
+            clearTimeout(sigRetryTimer);
             try { peer.destroy(); } catch (_e) {}
-            startWebRtcGuest(code);
+
+            // Probe if a live Host responds; if not (zombie ID after refresh), retry claiming Host!
+            probeLiveHostThenDecide(code, claimRetryCount);
+          } else if (err && (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error' || err.type === 'socket-closed')) {
+            clearTimeout(sigRetryTimer);
+            sigRetryTimer = setTimeout(ensureHostSignalingAlive, 2500);
           } else {
             onStatus({
               connected: true,
@@ -6551,66 +6675,257 @@ html, body {
             });
           }
         });
+
+        window.addEventListener('beforeunload', () => {
+          hostClosed = true;
+          try { peer.destroy(); } catch (_e) {}
+        });
+      }
+
+      function probeLiveHostThenDecide(code, claimRetryCount) {
+        onStatus({ connected: false, mode: 'webrtc', roomCode: code, label: `ODA KONTROL EDİLİYOR (${code})...` });
+        const probePeer = new root.Peer({ config: { iceServers: ICE_SERVERS } });
+        let decided = false;
+
+        function finish(hasLiveHost) {
+          if (decided) return;
+          decided = true;
+          try { probePeer.destroy(); } catch (_e) {}
+          if (hasLiveHost || claimRetryCount >= 4) {
+            startWebRtcGuest(code);
+          } else {
+            setTimeout(() => startWebRtcHost(code, claimRetryCount + 1), 1600);
+          }
+        }
+
+        const timeoutId = setTimeout(() => finish(false), 3200);
+        probePeer.on('open', () => {
+          const c = probePeer.connect(roomToPeerId(code), { reliable: true });
+          c.on('open', () => {
+            clearTimeout(timeoutId);
+            finish(true);
+          });
+          c.on('error', () => {
+            clearTimeout(timeoutId);
+            finish(false);
+          });
+        });
+        probePeer.on('error', () => {
+          clearTimeout(timeoutId);
+          finish(false);
+        });
       }
 
       function startWebRtcGuest(code) {
-        const peer = new root.Peer({
-          config: { iceServers: ICE_SERVERS }
-        });
+        let peer = null;
         let activeConn = null;
         let retryTimer = null;
+        let hbInterval = null;
+        let lastRxAt = Date.now();
+        let consecutiveFails = 0;
+        let connecting = false;
+        let destroyed = false;
+
+        function cleanupConn() {
+          if (activeConn) {
+            try { activeConn.close(); } catch (_e) {}
+            activeConn = null;
+          }
+        }
+
+        function createFreshPeerAndConnect() {
+          if (destroyed) return;
+          cleanupConn();
+          if (peer) {
+            try { peer.destroy(); } catch (_e) {}
+            peer = null;
+          }
+          connecting = true;
+          onStatus({
+            connected: false,
+            mode: 'webrtc-guest',
+            roomCode: code,
+            label: `BAĞLANIYOR (${code})...`
+          });
+
+          peer = new root.Peer({
+            config: { iceServers: ICE_SERVERS },
+            pingInterval: 5000
+          });
+
+          peer.on('open', () => {
+            connecting = false;
+            connectToHost();
+          });
+
+          peer.on('disconnected', () => {
+            if (destroyed || !peer || peer.destroyed) return;
+            try { peer.reconnect(); } catch (_e) {}
+          });
+
+          peer.on('error', (err) => {
+            connecting = false;
+            consecutiveFails++;
+            scheduleRetry(err && err.type === 'peer-unavailable' ? 2200 : 1800);
+          });
+        }
 
         function connectToHost() {
-          if (peer.destroyed) return;
-          const conn = peer.connect(roomToPeerId(code), { reliable: true });
+          if (destroyed) return;
+          if (!peer || peer.destroyed) {
+            createFreshPeerAndConnect();
+            return;
+          }
+          if (peer.disconnected) {
+            try { peer.reconnect(); } catch (_e) {}
+            scheduleRetry(1500);
+            return;
+          }
+          if (connecting) return;
+          connecting = true;
+          cleanupConn();
+
+          let conn;
+          try {
+            conn = peer.connect(roomToPeerId(code), { reliable: true });
+          } catch (_e) {
+            connecting = false;
+            scheduleRetry(2000);
+            return;
+          }
           activeConn = conn;
 
+          // Guard against stalled ICE handshakes on mobile CGNAT
+          const openTimeout = setTimeout(() => {
+            if (activeConn === conn && !conn.open) {
+              connecting = false;
+              consecutiveFails++;
+              cleanupConn();
+              scheduleRetry(1500);
+            }
+          }, 7500);
+
           conn.on('open', () => {
+            clearTimeout(openTimeout);
+            connecting = false;
+            consecutiveFails = 0;
+            lastRxAt = Date.now();
             onStatus({
               connected: true,
               mode: 'webrtc-guest',
               roomCode: code,
               label: `ONLINE ODA: ${code}`
             });
-            conn.send({ type: 'REGISTER_ROLE', role });
+            try { conn.send({ type: 'REGISTER_ROLE', role }); } catch (_e) {}
           });
 
           conn.on('data', (msg) => {
-            if (msg && typeof msg === 'object') {
-              onMessage(msg);
-            }
+            lastRxAt = Date.now();
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'PONG') return;
+            onMessage(msg);
           });
 
-          const scheduleRetry = () => {
+          const onDrop = () => {
+            clearTimeout(openTimeout);
+            if (activeConn !== conn) return;
+            connecting = false;
+            activeConn = null;
+            consecutiveFails++;
             onStatus({
               connected: false,
               mode: 'webrtc-guest',
               roomCode: code,
               label: `YENİDEN BAĞLANILIYOR (${code})...`
             });
-            clearTimeout(retryTimer);
-            retryTimer = setTimeout(connectToHost, 2000);
+            scheduleRetry(1400);
           };
 
-          conn.on('close', scheduleRetry);
-          conn.on('error', scheduleRetry);
+          conn.on('close', onDrop);
+          conn.on('error', onDrop);
         }
+
+        function scheduleRetry(baseDelayMs) {
+          clearTimeout(retryTimer);
+          const delay = Math.min(5000, baseDelayMs + consecutiveFails * 350);
+          retryTimer = setTimeout(() => {
+            if (destroyed) return;
+            // After 2 failed DataChannel attempts, recreate Peer from scratch to clear stale ICE/signaling state
+            if (consecutiveFails >= 2 || !peer || peer.destroyed || peer.disconnected) {
+              consecutiveFails = 0;
+              createFreshPeerAndConnect();
+            } else {
+              connectToHost();
+            }
+          }, delay);
+        }
+
+        // Heartbeat PING + Zombie Connection Watchdog (auto-heals silent mobile drops in <10s!)
+        hbInterval = setInterval(() => {
+          if (destroyed) return;
+          const now = Date.now();
+          if (activeConn && activeConn.open) {
+            if (now - lastRxAt > 10500) {
+              // Zombie half-open mobile channel detected -> force clean reconnect!
+              consecutiveFails = 2;
+              onStatus({
+                connected: false,
+                mode: 'webrtc-guest',
+                roomCode: code,
+                label: `BAĞLANTI TAZELENİYOR (${code})...`
+              });
+              createFreshPeerAndConnect();
+              return;
+            }
+            try { activeConn.send({ type: 'PING', ts: now }); } catch (_e) {}
+          } else if (!connecting && !retryTimer) {
+            scheduleRetry(1200);
+          }
+        }, 3500);
+
+        // Instant auto-recovery when mobile user unlocks screen, switches apps, or toggles Wi-Fi/4G!
+        function onResumeNetwork() {
+          if (destroyed) return;
+          if (!activeConn || !activeConn.open || Date.now() - lastRxAt > 4500) {
+            consecutiveFails = 2;
+            createFreshPeerAndConnect();
+          } else {
+            try { activeConn.send({ type: 'PING', ts: Date.now() }); } catch (_e) {}
+          }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') onResumeNetwork();
+        });
+        window.addEventListener('online', onResumeNetwork);
+        window.addEventListener('pageshow', (e) => {
+          if (e.persisted) onResumeNetwork();
+        });
+        window.addEventListener('beforeunload', () => {
+          destroyed = true;
+          clearInterval(hbInterval);
+          clearTimeout(retryTimer);
+          cleanupConn();
+          if (peer) { try { peer.destroy(); } catch (_e) {} }
+        });
 
         sendFn = (msg) => {
           if (activeConn && activeConn.open) {
-            activeConn.send(msg);
+            try { activeConn.send(msg); } catch (_e) {}
           }
         };
 
-        peer.on('open', connectToHost);
-        peer.on('error', () => {
-          clearTimeout(retryTimer);
-          retryTimer = setTimeout(connectToHost, 2200);
-        });
+        reconnectNowFn = () => {
+          consecutiveFails = 0;
+          createFreshPeerAndConnect();
+        };
+
+        createFreshPeerAndConnect();
       }
 
       return {
         send: (msg) => sendFn(msg),
+        reconnectNow: () => reconnectNowFn(),
         roomCode,
         isOnlineRoom: true
       };
@@ -6670,6 +6985,10 @@ html, body {
           ws.send(JSON.stringify(msg));
         }
       };
+      reconnectNowFn = () => {
+        try { if (ws) ws.close(); } catch (_e) {}
+        connect();
+      };
       connect();
     }
 
@@ -6682,18 +7001,19 @@ html, body {
       let leaderSeenAt = 0;
       let world = null;
 
-      // Quick leader election so if /dual opens /tower + /radar side-by-side on GitHub Pages,
-      // one iframe runs the physics engine and syncs the other at 25Hz!
       const myId = `${role}_${Math.random().toString(36).slice(2, 8)}`;
+      const localPeers = new Map(); // id -> { role, ts }
 
       if (chan) {
         chan.onmessage = (ev) => {
           const m = ev.data;
           if (!m) return;
-          if (m.type === 'STATE_UPDATE' && m._leaderId !== myId) {
+          if (m._presence && m._fromId && m._fromId !== myId) {
+            localPeers.set(m._fromId, { role: m._role || 'unknown', ts: Date.now() });
+          } else if (m.type === 'STATE_UPDATE' && m._leaderId !== myId) {
             leaderSeenAt = Date.now();
             if (isLeader && myId < m._leaderId) {
-              // Keep deterministic higher ID as leader
+              // Deterministic tie-breaker
             } else {
               isLeader = false;
             }
@@ -6707,7 +7027,27 @@ html, body {
             onMessage(m.reply);
           }
         };
-        chan.postMessage({ _pingLeader: true, _fromId: myId });
+        chan.postMessage({ _pingLeader: true, _fromId: myId, _presence: true, _role: role });
+        setInterval(() => {
+          chan.postMessage({ _presence: true, _fromId: myId, _role: role });
+        }, 1500);
+      }
+
+      function getLocalCounts() {
+        const now = Date.now();
+        let tower = role === 'tower' ? 1 : 0;
+        let radar = role === 'radar' ? 1 : 0;
+        let strips = role === 'strips' ? 1 : 0;
+        for (const [pid, info] of localPeers.entries()) {
+          if (now - info.ts > 4500) {
+            localPeers.delete(pid);
+            continue;
+          }
+          if (info.role === 'tower') tower++;
+          else if (info.role === 'radar') radar++;
+          else if (info.role === 'strips') strips++;
+        }
+        return { total: tower + radar + strips, tower, radar, strips };
       }
 
       setTimeout(() => {
@@ -6721,7 +7061,7 @@ html, body {
             const dt = Math.min(0.1, (now - lastTick) / 1000);
             lastTick = now;
             world.tick(dt);
-            const snap = world.serializeSnapshot({ total: 1, tower: role === 'tower' ? 1 : 0, radar: role === 'radar' ? 1 : 0, strips: role === 'strips' ? 1 : 0 });
+            const snap = world.serializeSnapshot(getLocalCounts());
             snap._leaderId = myId;
             onMessage(snap);
             if (chan) chan.postMessage(snap);
@@ -6747,6 +7087,7 @@ html, body {
 
     return {
       send: (msg) => sendFn(msg),
+      reconnectNow: () => reconnectNowFn(),
       roomCode: '',
       isOnlineRoom: false
     };
@@ -6961,6 +7302,12 @@ html, body {
   function sendNet(obj) {
     net.send(obj);
   }
+  netModeBadge.addEventListener('click', () => {
+    if (net && net.reconnectNow) {
+      net.reconnectNow();
+      showToast('↻ Oda bağlantısı tazeleniyor...');
+    }
+  });
 
   function showToast(text, isError = false, isCrash = false) {
     const container = document.getElementById('toastContainer');
@@ -7026,7 +7373,7 @@ html, body {
       b.classList.toggle('active', b.dataset.wx === wx);
     });
 
-    connClientsBadge.textContent = `Bağlı — Kule POV: ${msg.connectedClients.tower} | Radar: ${msg.connectedClients.radar} | Birikinti: ${(msg.puddles || []).length}`;
+    connClientsBadge.textContent = `Odadakiler — 🗼 Kule: ${msg.connectedClients.tower || 0} | 📡 Radar: ${msg.connectedClients.radar || 0} | 📋 Strip: ${msg.connectedClients.strips || 0} | 💧 ${(msg.puddles || []).length}`;
 
     document.getElementById('btnPause').textContent = msg.simPaused ? '▶' : '⏸';
     document.getElementById('btnPause').classList.toggle('active', msg.simPaused);
