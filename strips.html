@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ATC Dijital Strip Holder — 3 Sütunlu Canlı Strip Tahtası</title>
+  <title>Contro — Dijital Strip Holder</title>
   <style>
 * {
   box-sizing: border-box;
@@ -573,7 +573,7 @@ html, body {
       <a href="./index.html" class="tb-link" title="Ana Menü">⌂ MENÜ</a>
       <div class="tb-brand">
         <span class="status-dot" id="wsStatusDot"></span>
-        <span>📋 STRIP HOLDER</span>
+        <span>📋 CONTRO STRIP HOLDER</span>
         <span class="net-pill" id="netModeBadge">BAĞLANIYOR</span>
       </div>
       <button type="button" class="room-copy-pill hidden" id="btnCopyRoomInvite">
@@ -1161,29 +1161,134 @@ html, body {
     [940, -562], [1120, -562], [1280, -562]
   ];
 
-  // Apron Service Roads running directly underneath the elevated passenger jetbridges (matching 1000248838.jpg!)
+  // Continuous Closed-Loop Apron Ring Asphalt Service Road running right in front of parking stands
+  // Vehicles circulate continuously without disappearing and NEVER intrude on active runways or taxiways!
   const SERVICE_ROADS = [
     {
-      id: 'SVC_AP4_JETWAY',
-      name: 'APRON 4 KÖRÜK ALTI SERVİS YOLU',
+      id: 'SVC_AP4_FRONT_RING',
+      name: 'APRON 4 PARK ÖNÜ RİNG YOLU',
       width: 9.5,
       points: [
-        [-1740, 430], [-1604, 430], [-1460, 430], [-1316, 430], [-1168, 430],
-        [-1110, 440], [-1050, 460], [-992, 487], [-935, 518], [-879, 554],
-        [-826, 592], [-776, 632], [-730, 672], [-686, 710], [-642, 748]
+        [-1855, 428], [-1720, 428], [-1560, 428], [-1400, 428], [-1240, 428], [-1168, 428],
+        [-1108, 440], [-1048, 460], [-990, 487], [-933, 518], [-877, 554],
+        [-824, 592], [-774, 632], [-728, 672], [-684, 710], [-632, 756],
+        [-582, 742], [-530, 692], [-440, 610], [-418, 560], [-512, 462],
+        [-628, 355], [-742, 260], [-820, 260], [-868, 290], [-1020, 290],
+        [-1260, 290], [-1560, 290], [-1855, 290], [-1868, 358], [-1855, 428]
       ]
     },
     {
-      id: 'SVC_AP1_2_JETWAY',
-      name: 'APRON 1-2 KÖRÜK ALTI SERVİS YOLU',
-      width: 9.0,
+      id: 'SVC_AP4_REAR_RING',
+      name: 'APRON 4 TERMİNAL ARKA RİNG BAĞLANTISI',
+      width: 8.5,
+      points: [
+        [-1855, 428], [-1868, 470], [-1868, 535], [-1680, 535], [-1360, 535],
+        [-1175, 535], [-1030, 585], [-880, 685], [-715, 835], [-608, 835], [-632, 756]
+      ]
+    },
+    {
+      id: 'SVC_CENTRAL_LINK',
+      name: 'TERMİNAL ARASI RİNG BAĞLANTISI',
+      width: 8.8,
+      points: [
+        [-632, 756], [-555, 795], [-435, 885], [-345, 905], [-292, 858]
+      ]
+    },
+    {
+      id: 'SVC_AP1_2_FRONT_RING',
+      name: 'APRON 1-2 PARK ÖNÜ RİNG YOLU',
+      width: 9.2,
       points: [
         [-152, 294], [-115, 308], [-81, 348], [-46, 388], [-11, 428],
-        [23, 468], [58, 508], [68, 545], [52, 586], [20, 615],
-        [-34, 657], [-88, 699], [-142, 741], [-196, 783], [-250, 825], [-292, 858]
+        [23, 468], [58, 508], [70, 548], [52, 586], [20, 615],
+        [-34, 657], [-88, 699], [-142, 741], [-196, 783], [-250, 825], [-292, 858],
+        [-342, 898], [-392, 868], [-442, 795], [-465, 655], [-420, 580],
+        [-290, 455], [-185, 355], [-152, 294]
+      ]
+    },
+    {
+      id: 'SVC_AP1_3_CROSS',
+      name: 'APRON 1-3 RİNG BAĞLANTISI',
+      width: 8.5,
+      points: [
+        [70, 548], [175, 520], [268, 462], [292, 424]
+      ]
+    },
+    {
+      id: 'SVC_AP3_RING',
+      name: 'APRON 3 PARK ÖNÜ RİNG YOLU',
+      width: 8.8,
+      points: [
+        [292, 424], [430, 424], [580, 424], [730, 424], [846, 424],
+        [862, 458], [862, 496], [600, 496], [305, 496], [278, 460], [292, 424]
       ]
     }
   ];
+
+  // Connected Closed-Loop Apron Ring Graph for continuous zero-pop autonomous buses, fuel trucks & GSE!
+  const SERVICE_ROAD_GRAPH = {
+    nodes: [
+      { id: 'N_W0', x: -1855, z: 428 },
+      { id: 'N_W1', x: -1580, z: 428 },
+      { id: 'N_W2', x: -1340, z: 428 },
+      { id: 'N_W3', x: -1168, z: 428 },
+      { id: 'N_C1', x: -1048, z: 460 },
+      { id: 'N_C2', x: -933,  z: 518 },
+      { id: 'N_C3', x: -824,  z: 592 },
+      { id: 'N_C4', x: -728,  z: 672 },
+      { id: 'N_C5', x: -632,  z: 756 },
+      { id: 'N_F1', x: -530,  z: 692 },
+      { id: 'N_F2', x: -426,  z: 575 },
+      { id: 'N_F3', x: -560,  z: 418 },
+      { id: 'N_F4', x: -742,  z: 260 },
+      { id: 'N_F5', x: -1040, z: 290 },
+      { id: 'N_F6', x: -1460, z: 290 },
+      { id: 'N_F7', x: -1855, z: 290 },
+      { id: 'N_R0', x: -1868, z: 535 },
+      { id: 'N_R1', x: -1520, z: 535 },
+      { id: 'N_R2', x: -1175, z: 535 },
+      { id: 'N_R3', x: -1030, z: 585 },
+      { id: 'N_R4', x: -880,  z: 685 },
+      { id: 'N_R5', x: -715,  z: 835 },
+      { id: 'N_R6', x: -555,  z: 795 },
+      { id: 'N_M1', x: -435,  z: 885 },
+      { id: 'N_M2', x: -292,  z: 858 },
+      { id: 'N_A2_1', x: -196, z: 783 },
+      { id: 'N_A2_2', x: -88,  z: 699 },
+      { id: 'N_A2_3', x: 20,   z: 615 },
+      { id: 'N_A12_C', x: 70,  z: 548 },
+      { id: 'N_A1_1', x: 23,   z: 468 },
+      { id: 'N_A1_2', x: -46,  z: 388 },
+      { id: 'N_A1_3', x: -115, z: 308 },
+      { id: 'N_A1_4', x: -152, z: 294 },
+      { id: 'N_B1', x: -185,  z: 355 },
+      { id: 'N_B2', x: -290,  z: 455 },
+      { id: 'N_B3', x: -420,  z: 580 },
+      { id: 'N_B4', x: -465,  z: 655 },
+      { id: 'N_P3_0', x: 185, z: 512 },
+      { id: 'N_P3_1', x: 292, z: 424 },
+      { id: 'N_P3_2', x: 565, z: 424 },
+      { id: 'N_P3_3', x: 846, z: 424 },
+      { id: 'N_P3_4', x: 862, z: 496 },
+      { id: 'N_P3_5', x: 565, z: 496 },
+      { id: 'N_P3_6', x: 278, z: 496 }
+    ],
+    edges: [
+      ['N_W0', 'N_W1'], ['N_W1', 'N_W2'], ['N_W2', 'N_W3'], ['N_W3', 'N_C1'],
+      ['N_C1', 'N_C2'], ['N_C2', 'N_C3'], ['N_C3', 'N_C4'], ['N_C4', 'N_C5'],
+      ['N_C5', 'N_F1'], ['N_F1', 'N_F2'], ['N_F2', 'N_F3'], ['N_F3', 'N_F4'],
+      ['N_F4', 'N_F5'], ['N_F5', 'N_F6'], ['N_F6', 'N_F7'], ['N_F7', 'N_W0'],
+      ['N_W0', 'N_R0'], ['N_R0', 'N_R1'], ['N_R1', 'N_R2'], ['N_R2', 'N_R3'],
+      ['N_R3', 'N_R4'], ['N_R4', 'N_R5'], ['N_R5', 'N_R6'], ['N_R6', 'N_C5'],
+      ['N_R6', 'N_M1'], ['N_M1', 'N_M2'], ['N_M2', 'N_A2_1'], ['N_A2_1', 'N_A2_2'],
+      ['N_A2_2', 'N_A2_3'], ['N_A2_3', 'N_A12_C'], ['N_A12_C', 'N_A1_1'],
+      ['N_A1_1', 'N_A1_2'], ['N_A1_2', 'N_A1_3'], ['N_A1_3', 'N_A1_4'],
+      ['N_A1_4', 'N_B1'], ['N_B1', 'N_B2'], ['N_B2', 'N_B3'], ['N_B3', 'N_B4'], ['N_B4', 'N_R6'],
+      ['N_A12_C', 'N_P3_0'], ['N_P3_0', 'N_P3_1'],
+      ['N_P3_1', 'N_P3_2'], ['N_P3_2', 'N_P3_3'], ['N_P3_3', 'N_P3_4'],
+      ['N_P3_4', 'N_P3_5'], ['N_P3_5', 'N_P3_6'], ['N_P3_6', 'N_P3_1'], ['N_P3_6', 'N_P3_0']
+    ]
+  };
 
   const BUILDINGS = [
     {
@@ -1679,7 +1784,17 @@ html, body {
       } else {
         wp.standNoseAngleRad = Math.PI / 2;
       }
-      wp.hasJetbridge = JETBRIDGES.some((jb) => Math.hypot(jb.x2 - wp.x, jb.y2 - wp.y) <= 34);
+      let matchJb = null;
+      let bestJbD = 36;
+      JETBRIDGES.forEach((jb, jbIdx) => {
+        const d = Math.hypot(jb.x2 - wp.x, jb.y2 - wp.y);
+        if (d < bestJbD) {
+          bestJbD = d;
+          matchJb = jbIdx;
+        }
+      });
+      wp.hasJetbridge = matchJb !== null;
+      wp.jetbridgeIndex = matchJb;
     }
   });
 
@@ -1693,6 +1808,87 @@ html, body {
     let mag = (33 + degFromPlusX) % 360;
     if (mag <= 0) mag += 360;
     return mag;
+  }
+
+  // ============================================================================
+  // ANKARA ESENBOĞA (LTAC — 40.1281°N, 32.9951°E) REAL-TIME SOLAR POSITION ENGINE
+  // Transforms true compass solar azimuth & elevation into LTAC Runway 033° (+X) 3D space!
+  // ============================================================================
+  function computeEsenbogaSun(localHourTRT, dayOfYear, lightingMode) {
+    const mode = String(lightingMode || 'AUTO').toUpperCase();
+    let effHour = typeof localHourTRT === 'number' && !Number.isNaN(localHourTRT) ? ((localHourTRT % 24) + 24) % 24 : 13.5;
+
+    if (mode === 'DAY') {
+      if (effHour < 9.0 || effHour > 16.0) effHour = 13.5;
+    } else if (mode === 'DAWN') {
+      effHour = 6.35;
+    } else if (mode === 'DUSK') {
+      effHour = 18.15;
+    } else if (mode === 'NIGHT') {
+      effHour = 22.5;
+    }
+
+    const doy = typeof dayOfYear === 'number' ? dayOfYear : Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+    const latRad = (40.1281 * Math.PI) / 180;
+    const lonDeg = 32.9951;
+    const declRad = (23.44 * Math.PI / 180) * Math.sin(((2 * Math.PI) / 365) * (doy - 81));
+    const B = ((2 * Math.PI) / 365) * (doy - 81);
+    const eotMin = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    const solarTimeHr = effHour + (4 * (lonDeg - 45) + eotMin) / 60;
+    const hourAngleRad = ((solarTimeHr - 12) * 15 * Math.PI) / 180;
+
+    const sinElev = Math.sin(latRad) * Math.sin(declRad) + Math.cos(latRad) * Math.cos(declRad) * Math.cos(hourAngleRad);
+    const elevRad = Math.asin(Math.max(-1, Math.min(1, sinElev)));
+    const elevDeg = (elevRad * 180) / Math.PI;
+
+    const cosElev = Math.max(0.001, Math.cos(elevRad));
+    let cosAz = (Math.sin(declRad) - Math.sin(latRad) * Math.sin(elevRad)) / (Math.cos(latRad) * cosElev);
+    cosAz = Math.max(-1, Math.min(1, cosAz));
+    let azDeg = (Math.acos(cosAz) * 180) / Math.PI;
+    if (hourAngleRad > 0) azDeg = 360 - azDeg;
+
+    const worldAngRad = ((azDeg - 38) * Math.PI) / 180;
+    const sx = Math.cos(elevRad) * Math.cos(worldAngRad);
+    const sy = Math.sin(elevRad);
+    const sz = Math.cos(elevRad) * Math.sin(worldAngRad);
+
+    const nightFactor = mode === 'NIGHT'
+      ? 1.0
+      : mode === 'DAY'
+      ? 0.0
+      : Math.max(0, Math.min(1, (6.0 - elevDeg) / 13.0));
+    const dawnDuskFactor = mode === 'NIGHT' || mode === 'DAY'
+      ? 0.0
+      : Math.max(0, Math.min(1, 1.0 - Math.abs(elevDeg - 2.0) / 11.5));
+
+    const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+    let sunColor = lerp3(lerp3([1.02, 0.98, 0.91], [1.05, 0.62, 0.30], dawnDuskFactor), [0.22, 0.30, 0.48], nightFactor);
+    let hemiSky = lerp3(lerp3([0.88, 0.93, 0.98], [0.76, 0.58, 0.52], dawnDuskFactor), [0.11, 0.16, 0.25], nightFactor);
+    let hemiGround = lerp3(lerp3([0.64, 0.66, 0.68], [0.44, 0.36, 0.32], dawnDuskFactor), [0.07, 0.09, 0.14], nightFactor);
+    let fogColor = lerp3(lerp3([0.73, 0.80, 0.88], [0.82, 0.56, 0.42], dawnDuskFactor), [0.05, 0.08, 0.14], nightFactor);
+    let skyZenith = lerp3(lerp3([0.15, 0.40, 0.76], [0.18, 0.28, 0.52], dawnDuskFactor), [0.02, 0.04, 0.09], nightFactor);
+    let skyHorizon = lerp3(lerp3([0.72, 0.80, 0.89], [0.95, 0.56, 0.34], dawnDuskFactor), [0.06, 0.10, 0.17], nightFactor);
+
+    let lightPhase = 'GÜNDÜZ';
+    if (nightFactor > 0.72) lightPhase = 'GECE';
+    else if (dawnDuskFactor > 0.35) lightPhase = effHour < 12 ? 'ŞAFAK' : 'GÜN BATIMI';
+
+    return {
+      sunDir: [sx, sy, sz],
+      elevDeg: Math.round(elevDeg * 10) / 10,
+      azDeg: Math.round(azDeg * 10) / 10,
+      effHour,
+      lightPhase,
+      nightFactor,
+      dawnDuskFactor,
+      sunColor,
+      hemiSky,
+      hemiGround,
+      fogColor,
+      skyZenith,
+      skyHorizon
+    };
   }
 
   function magHeadingToVector(magDeg) {
@@ -1728,15 +1924,16 @@ html, body {
     JETBRIDGES,
     FLOODLIGHTS,
     SERVICE_ROADS,
+    SERVICE_ROAD_GRAPH,
     BUILDINGS,
     PATTERN_LINES,
     WAYPOINTS,
     WAYPOINT_MAP,
     vectorToMagHeading,
-    magHeadingToVector
+    magHeadingToVector,
+    computeEsenbogaSun
   };
 });
-
 </script>
   <script>
 /**
@@ -2722,7 +2919,7 @@ html, body {
   // ============================================================================
   // SIMULATION WORLD INSTANCE
   // ============================================================================
-  function createSimulationWorld() {
+  function createSimulationWorld(initialOpts = {}) {
     let simSpeed = 1.0;
     let simPaused = false;
     let nextAcSeq = 10;
@@ -2776,10 +2973,30 @@ html, body {
       visibility: 9999
     };
 
-    const weather = { precip: 'NONE', wetGround: false, reflectionsOn: true };
+    const weather = {
+      precip: 'NONE',
+      wetGround: false,
+      reflectionsOn: true,
+      cloudCover: 'SCT',
+      fogLevel: 'NONE',
+      birds: 'NONE',
+      birdDensity: 'MED'
+    };
+    const initTimeMode = (initialOpts && initialOpts.timeMode === 'CUSTOM') ? 'CUSTOM' : 'REALTIME';
+    const initHour = (initialOpts && typeof initialOpts.customHour === 'number' && !Number.isNaN(initialOpts.customHour))
+      ? Math.max(0, Math.min(23.98, initialOpts.customHour))
+      : 13.5;
+    const initLight = (initialOpts && ['AUTO', 'DAY', 'DAWN', 'DUSK', 'NIGHT'].includes(String(initialOpts.lightingMode || '').toUpperCase()))
+      ? String(initialOpts.lightingMode).toUpperCase()
+      : 'AUTO';
+    const timeEnv = { timeMode: initTimeMode, customHour: initHour, lightingMode: initLight };
     const puddles = [];
     const constructionZones = [];
     let nextConstrSeq = 1;
+    const departingCrew = [];
+    let nextCrewSeq = 1;
+    const returningTugs = [];
+    let nextTugSeq = 1;
     const aircraftMap = new Map();
 
     function stepLiveWind(realDt) {
@@ -3036,7 +3253,13 @@ html, body {
         pushbackActive: false,
         tugPos: null,
         walkerPos: null,
+        wingWalkerPos: null,
         pbWalkDist: 0,
+        gsePhase: (!isVeh && !isAirSpawn && wp && wp.category === 'stand') ? 'APPROACHING' : 'NONE',
+        gseProgress: 0,
+        gseCleared: false,
+        gseSeed: (nextAcSeq * 1.732) % 100,
+        isRefueling: typeof cfg.isRefueling === 'boolean' ? cfg.isRefueling : (!isVeh && (nextAcSeq % 2 === 1)),
         heliHoverTaxiMode: false,
 
         activeCommand: cfg.activeCommand || (isAirSpawn ? 'FLY' : 'IDLE'),
@@ -3133,6 +3356,15 @@ html, body {
       ac.pushbackActive = false;
       ac.tugPos = null;
       ac.walkerPos = null;
+      ac.wingWalkerPos = null;
+      ac.gseCleared = false;
+      if (!env.isVehicle && targetWp.type === 'ground' && targetWp.category === 'stand') {
+        ac.gsePhase = 'APPROACHING';
+        ac.gseProgress = 0;
+      } else {
+        ac.gsePhase = 'NONE';
+        ac.gseProgress = 0;
+      }
       if (ac.crashed) {
         ac.crashed = false;
         ac.fireOn = false;
@@ -3265,11 +3497,20 @@ html, body {
         };
       }
 
-      // Any non-pushback command detaches pushback tug & headset technician cleanly
+      // Any non-pushback command detaches pushback tug & crew cleanly
       if (cmd !== 'PUSHBACK') {
         ac.pushbackActive = false;
         ac.tugPos = null;
         ac.walkerPos = null;
+        ac.wingWalkerPos = null;
+      }
+      if (cmd === 'TAXI' || cmd === 'LINEUP' || cmd === 'FLY' || cmd === 'PUSHBACK') {
+        if (ac.gseProgress > 0.01) {
+          ac.gsePhase = 'DEPARTING';
+        } else {
+          ac.gsePhase = 'CLEARED';
+        }
+        ac.gseCleared = true;
       }
 
       // --- HELICOPTER VERTICAL TAKEOFF (LOW 30m HOVER-TAXI & NORMAL 120m) & VERTICAL LANDING ---
@@ -3367,6 +3608,28 @@ html, body {
         const noseDist = typeMeta.lengthM * 0.54 + 4.8;
         const leftX = Math.sin(ac.headingRad);
         const leftY = -Math.cos(ac.headingRad);
+        let originStand = null;
+        let bestOriginD = 48;
+        for (const wp of AIRPORT.WAYPOINTS) {
+          if (wp.category === 'stand') {
+            const d = Math.hypot(wp.x - ac.x, wp.y - ac.y);
+            if (d < bestOriginD) { bestOriginD = d; originStand = wp; }
+          }
+        }
+        const stAng = originStand && typeof originStand.standNoseAngleRad === 'number' ? originStand.standNoseAngleRad : ac.headingRad;
+        const stFx = Math.cos(stAng), stFy = Math.sin(stAng);
+        const stRx = -stFy, stRy = stFx;
+        const baseSx = originStand ? originStand.x : ac.x;
+        const baseSy = originStand ? originStand.y : ac.y;
+        ac.pbOriginSafe = {
+          tugX: Math.round(baseSx + stFx * 13.5 + stRx * 14.2),
+          tugY: Math.round(baseSy + stFy * 13.5 + stRy * 14.2),
+          tugHdg: normalizeAngle(stAng + Math.PI),
+          crewX: Math.round(baseSx + stFx * 11.5 + stRx * 17.5),
+          crewY: Math.round(baseSy + stFy * 11.5 + stRy * 17.5),
+          standX: baseSx,
+          standY: baseSy
+        };
         ac.activeCommand = 'PUSHBACK';
         ac.pushbackActive = true;
         ac.pbWalkDist = 0;
@@ -3380,6 +3643,16 @@ html, body {
           y: Math.round((ac.y + Math.sin(ac.headingRad) * (noseDist + 1.4) + leftY * 4.6) * 10) / 10,
           headingRad: normalizeAngle(ac.headingRad + Math.PI - 0.35),
           walkPhase: 0
+        };
+        // Engine-clearance safety controller positioned ahead of starboard/pushback-side engine intake!
+        const engFwd = typeMeta.lengthM * 0.16;
+        const engOut = Math.max(9.5, (typeMeta.spanM || 35) * 0.30);
+        ac.wingWalkerPos = {
+          x: Math.round((ac.x + Math.cos(ac.headingRad) * engFwd - leftX * engOut) * 10) / 10,
+          y: Math.round((ac.y + Math.sin(ac.headingRad) * engFwd - leftY * engOut) * 10) / 10,
+          headingRad: normalizeAngle(ac.headingRad + Math.PI + 0.25),
+          walkPhase: 0,
+          side: 1
         };
         ac.activeRoute = resolvedRoute;
         ac.routeIndex = 0;
@@ -4119,6 +4392,18 @@ html, body {
           walkPhase: Math.round(ac.pbWalkDist * 100) / 100
         };
 
+        // Engine-clearance safety controller walks strictly ahead of engine intake, aligned with pushback direction!
+        const engFwd = typeMeta.lengthM * 0.16;
+        const engOut = Math.max(9.5, (typeMeta.spanM || 35) * 0.30);
+        const turnBias = Math.abs(hDiff) > 0.04 ? (hDiff > 0 ? 1 : -1) : 1;
+        ac.wingWalkerPos = {
+          x: Math.round((ac.x + Math.cos(ac.headingRad) * engFwd - leftX * engOut * turnBias) * 10) / 10,
+          y: Math.round((ac.y + Math.sin(ac.headingRad) * engFwd - leftY * engOut * turnBias) * 10) / 10,
+          headingRad: normalizeAngle(next2D.heading),
+          walkPhase: Math.round((ac.pbWalkDist * 1.05 + 0.9) * 100) / 100,
+          side: turnBias
+        };
+
         let passedIdx = 0;
         for (const st of sp.stations) {
           if (st.wpIndex >= 0 && ac.splineS >= st.s - 12) passedIdx = st.wpIndex + 1;
@@ -4126,6 +4411,55 @@ html, body {
         ac.routeIndex = Math.min(ac.activeRoute.length, passedIdx);
 
         if (ac.splineS >= sp.totalLen - 0.5) {
+          const fx = Math.cos(ac.headingRad);
+          const fy = Math.sin(ac.headingRad);
+          const sx = -fy;
+          const sy = fx;
+          const fallbackTugX = Math.round(ac.x + fx * 14 + sx * 24);
+          const fallbackTugY = Math.round(ac.y + fy * 14 + sy * 24);
+          const origSafe = ac.pbOriginSafe || {
+            tugX: fallbackTugX, tugY: fallbackTugY,
+            tugHdg: normalizeAngle(ac.headingRad + Math.PI),
+            crewX: Math.round(fallbackTugX + sx * 3.5),
+            crewY: Math.round(fallbackTugY + sy * 3.5),
+            standX: ac.x, standY: ac.y
+          };
+          const clearWpX = Math.round((ac.tugPos ? ac.tugPos.x : ac.x) + fx * 10 + sx * 12);
+          const clearWpY = Math.round((ac.tugPos ? ac.tugPos.y : ac.y) + fy * 10 + sy * 12);
+          if (ac.tugPos) {
+            returningTugs.push({
+              id: `RTUG_${nextTugSeq++}`,
+              x: ac.tugPos.x, y: ac.tugPos.y, headingRad: ac.tugPos.headingRad,
+              midX: clearWpX, midY: clearWpY,
+              targetX: origSafe.tugX, targetY: origSafe.tugY, parkHdg: origSafe.tugHdg,
+              speedMps: 0, wheelSpin: 0, state: 'UNHOOKING', waitSec: 0
+            });
+            while (returningTugs.length > 16) returningTugs.shift();
+          }
+          if (ac.walkerPos) {
+            departingCrew.push({
+              id: `CRW_${nextCrewSeq++}`, role: 'HEADSET',
+              x: ac.walkerPos.x, y: ac.walkerPos.y,
+              midX: clearWpX, midY: clearWpY,
+              targetX: origSafe.crewX, targetY: origSafe.crewY,
+              faceX: origSafe.standX, faceY: origSafe.standY,
+              headingRad: ac.walkerPos.headingRad, walkPhase: ac.walkerPos.walkPhase || 0,
+              state: 'WALKING_AWAY', stayParked: true, waitAgeSec: 0
+            });
+          }
+          if (ac.wingWalkerPos) {
+            departingCrew.push({
+              id: `CRW_${nextCrewSeq++}`, role: 'ENGINE_WATCH',
+              x: ac.wingWalkerPos.x, y: ac.wingWalkerPos.y,
+              targetX: Math.round(origSafe.crewX - sx * 3.5),
+              targetY: Math.round(origSafe.crewY - sy * 3.5),
+              faceX: ac.x, faceY: ac.y,
+              headingRad: ac.wingWalkerPos.headingRad, walkPhase: ac.wingWalkerPos.walkPhase || 0,
+              state: 'WALKING_AWAY', stayParked: false, waitAgeSec: 0
+            });
+          }
+          while (departingCrew.length > 28) departingCrew.shift();
+
           ac.spline = null;
           ac.splineS = 0;
           ac.activeRoute = [];
@@ -4135,6 +4469,7 @@ html, body {
           ac.pushbackActive = false;
           ac.tugPos = null;
           ac.walkerPos = null;
+          ac.wingWalkerPos = null;
           ac.activeCommand = 'IDLE';
         }
         finalizeMetrics(ac, prevZ, dt);
@@ -4805,6 +5140,143 @@ html, body {
       }
     }
 
+    function findNearestStandForAc(ac) {
+      if (!ac || isGroundVehicleUnit(ac.unitType) || isHelicopterUnit(ac) || ac.z > 2.5) return null;
+      let best = null;
+      let bestD = 24;
+      for (let i = 0; i < AIRPORT.WAYPOINTS.length; i++) {
+        const wp = AIRPORT.WAYPOINTS[i];
+        if (wp.category !== 'stand') continue;
+        const d = Math.hypot(ac.x - wp.x, ac.y - wp.y);
+        if (d < bestD) {
+          bestD = d;
+          best = wp;
+        }
+      }
+      return best;
+    }
+
+    function stepAircraftGseLifecycle(ac, dt) {
+      if (isGroundVehicleUnit(ac.unitType) || isHelicopterUnit(ac)) {
+        ac.gsePhase = 'NONE';
+        ac.gseProgress = 0;
+        return;
+      }
+      const isParkedIdle = !ac.crashed && !ac.pushbackActive && ac.activeCommand === 'IDLE' && ac.speedKt < 0.4 && ac.z < 0.5;
+      const nearStand = isParkedIdle ? findNearestStandForAc(ac) : null;
+
+      if (!nearStand || ac.gseCleared) {
+        if (ac.gseProgress > 0.001) {
+          ac.gsePhase = 'DEPARTING';
+          ac.gseProgress = Math.max(0, ac.gseProgress - dt * 0.24);
+          if (ac.gseProgress <= 0.001) {
+            ac.gseProgress = 0;
+            ac.gsePhase = ac.gseCleared ? 'CLEARED' : 'NONE';
+          }
+        } else {
+          ac.gseProgress = 0;
+          ac.gsePhase = ac.gseCleared ? 'CLEARED' : 'NONE';
+        }
+        // Reset gseCleared once aircraft actually leaves the stand (so arriving at a new stand later calls GSE naturally!)
+        if (!nearStand && ac.speedKt > 4.0) {
+          ac.gseCleared = false;
+        }
+        return;
+      }
+
+      // Parked IDLE at a stand and not cleared -> smoothly drive/walk GSE in from afar (~6.5s) then service!
+      if (ac.gsePhase === 'NONE' || ac.gsePhase === 'DEPARTING') {
+        ac.gsePhase = 'APPROACHING';
+      }
+      if (ac.gsePhase === 'APPROACHING') {
+        ac.gseProgress = Math.min(1, (ac.gseProgress || 0) + dt * 0.155);
+        if (ac.gseProgress >= 0.999) {
+          ac.gseProgress = 1;
+          ac.gsePhase = 'SERVICING';
+        }
+      } else {
+        ac.gseProgress = 1;
+        ac.gsePhase = 'SERVICING';
+      }
+    }
+
+    function stepDepartingCrew(dt) {
+      const walkSpdMps = 1.75;
+      for (let i = departingCrew.length - 1; i >= 0; i--) {
+        const c = departingCrew[i];
+        if (c.state === 'WALKING_AWAY') {
+          const gx = typeof c.midX === 'number' ? c.midX : c.targetX;
+          const gy = typeof c.midY === 'number' ? c.midY : c.targetY;
+          const dx = gx - c.x;
+          const dy = gy - c.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= 1.2) {
+            if (typeof c.midX === 'number') {
+              c.midX = null;
+              c.midY = null;
+            } else {
+              c.x = c.targetX;
+              c.y = c.targetY;
+              c.state = 'WAITING_SAFE';
+              c.headingRad = Math.atan2(c.faceY - c.y, c.faceX - c.x);
+              c.waitAgeSec = 0;
+            }
+          } else {
+            const step = Math.min(dist, walkSpdMps * dt);
+            c.headingRad = Math.atan2(dy, dx);
+            c.x += (dx / dist) * step;
+            c.y += (dy / dist) * step;
+            c.walkPhase = (c.walkPhase || 0) + step;
+          }
+        } else {
+          c.waitAgeSec = (c.waitAgeSec || 0) + dt;
+          if (!c.stayParked && c.waitAgeSec > 80) {
+            departingCrew.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    function stepReturningTugs(dt) {
+      for (let i = 0; i < returningTugs.length; i++) {
+        const t = returningTugs[i];
+        if (t.state === 'UNHOOKING') {
+          t.speedMps = 0;
+          t.waitSec = (t.waitSec || 0) + dt;
+          if (t.waitSec >= 1.6) { t.state = 'CLEARING'; t.waitSec = 0; }
+          continue;
+        }
+        if (t.state === 'CLEARING' || t.state === 'RETURNING') {
+          const gx = t.state === 'CLEARING' ? t.midX : t.targetX;
+          const gy = t.state === 'CLEARING' ? t.midY : t.targetY;
+          const dx = gx - t.x;
+          const dy = gy - t.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= 1.5) {
+            if (t.state === 'CLEARING') {
+              t.state = 'RETURNING';
+            } else {
+              t.x = t.targetX; t.y = t.targetY; t.headingRad = t.parkHdg;
+              t.speedMps = 0; t.state = 'PARKED';
+            }
+            continue;
+          }
+          const targetSpd = t.state === 'CLEARING' ? 3.2 : Math.min(5.2, Math.max(1.8, dist * 0.45));
+          t.speedMps += (targetSpd - (t.speedMps || 0)) * Math.min(1, dt * 3.5);
+          const wantHdg = Math.atan2(dy, dx);
+          const dH = angleDiff(wantHdg, t.headingRad);
+          const maxTurn = 1.45 * dt;
+          t.headingRad = normalizeAngle(t.headingRad + (Math.abs(dH) <= maxTurn ? dH : Math.sign(dH) * maxTurn));
+          const step = Math.min(dist, t.speedMps * dt);
+          t.x += Math.cos(t.headingRad) * step;
+          t.y += Math.sin(t.headingRad) * step;
+          t.wheelSpin = (t.wheelSpin || 0) + step / 0.52;
+        } else {
+          t.speedMps = 0;
+        }
+      }
+    }
+
     function loadDefaultScenario() {
       aircraftMap.clear();
       usedCallsigns.clear();
@@ -4824,7 +5296,8 @@ html, body {
         assignedLevel: '8500 FT',
         star: 'SID-03R',
         departureRunway: '03R',
-        waypointId: 'S104'
+        waypointId: 'S104',
+        isRefueling: true
       });
 
       createAircraft({
@@ -4949,14 +5422,31 @@ html, body {
         }
 
         case 'SET_WEATHER': {
-          if (['NONE', 'RAIN', 'SNOW'].includes(msg.precip)) {
-            weather.precip = msg.precip;
+          if (['NONE', 'RAIN', 'SNOW'].includes(msg.precip)) weather.precip = msg.precip;
+          if (typeof msg.wetGround === 'boolean') weather.wetGround = msg.wetGround;
+          if (typeof msg.reflectionsOn === 'boolean') weather.reflectionsOn = msg.reflectionsOn;
+          if (['CLEAR', 'FEW', 'SCT', 'BKN', 'OVC'].includes(msg.cloudCover)) weather.cloudCover = msg.cloudCover;
+          if (['NONE', 'MIST', 'FOG', 'DENSE'].includes(msg.fogLevel)) {
+            weather.fogLevel = msg.fogLevel;
+            if (msg.syncVis !== false) {
+              if (msg.fogLevel === 'NONE') atis.visibility = 9999;
+              else if (msg.fogLevel === 'MIST') atis.visibility = 3200;
+              else if (msg.fogLevel === 'FOG') atis.visibility = 900;
+              else if (msg.fogLevel === 'DENSE') atis.visibility = 350;
+            }
           }
-          if (typeof msg.wetGround === 'boolean') {
-            weather.wetGround = msg.wetGround;
+          if (['NONE', 'GULL', 'STORK', 'MIXED'].includes(msg.birds)) weather.birds = msg.birds;
+          if (['LOW', 'MED', 'HIGH'].includes(msg.birdDensity)) weather.birdDensity = msg.birdDensity;
+          return { ok: true };
+        }
+
+        case 'SET_TIME_ENV': {
+          if (msg.timeMode === 'REALTIME' || msg.timeMode === 'CUSTOM') timeEnv.timeMode = msg.timeMode;
+          if (typeof msg.customHour === 'number' && !Number.isNaN(msg.customHour)) {
+            timeEnv.customHour = Math.max(0, Math.min(23.98, msg.customHour));
           }
-          if (typeof msg.reflectionsOn === 'boolean') {
-            weather.reflectionsOn = msg.reflectionsOn;
+          if (['AUTO', 'DAY', 'DAWN', 'DUSK', 'NIGHT'].includes(String(msg.lightingMode || '').toUpperCase())) {
+            timeEnv.lightingMode = String(msg.lightingMode).toUpperCase();
           }
           return { ok: true };
         }
@@ -5106,6 +5596,32 @@ html, body {
             ac.stripCategory = cat;
           }
           return { ok: true };
+        }
+
+        case 'CLEAR_GROUND_OPS': {
+          const ac = aircraftMap.get(msg.id);
+          if (!ac) return { ok: false };
+          const wantRecall = !!msg.recall;
+          if (wantRecall) {
+            ac.gseCleared = false;
+            ac.gsePhase = 'APPROACHING';
+            return {
+              ok: true,
+              reply: { type: 'COMMAND_APPLIED', id: ac.id, command: 'RECALL_GROUND_OPS', targetLabel: ac.callsign }
+            };
+          }
+          ac.gseCleared = true;
+          ac.gsePhase = ac.gseProgress > 0.01 ? 'DEPARTING' : 'CLEARED';
+          // Also clear any waiting departing crew right next to this aircraft
+          for (let i = departingCrew.length - 1; i >= 0; i--) {
+            if (Math.hypot(departingCrew[i].x - ac.x, departingCrew[i].y - ac.y) < 55) {
+              departingCrew.splice(i, 1);
+            }
+          }
+          return {
+            ok: true,
+            reply: { type: 'COMMAND_APPLIED', id: ac.id, command: 'CLEAR_GROUND_OPS', targetLabel: ac.callsign }
+          };
         }
 
         case 'TOGGLE_UNIT_EFFECT': {
@@ -5276,10 +5792,14 @@ html, body {
             autoTaxiYield = msg.autoTaxiYield;
           }
           if (msg.action === 'RESET_SCENARIO') {
+            departingCrew.length = 0;
+            returningTugs.length = 0;
             loadDefaultScenario();
             resetHistoryTimeline();
           } else if (msg.action === 'CLEAR_ALL') {
             aircraftMap.clear();
+            departingCrew.length = 0;
+            returningTugs.length = 0;
             lastCrashEvent = null;
             resetHistoryTimeline();
           }
@@ -5397,8 +5917,11 @@ html, body {
         nextAcSeq,
         atis: { ...atis },
         weather: { ...weather },
+        timeEnv: { ...timeEnv },
         puddles: deepClone(puddles),
         constructionZones: deepClone(constructionZones),
+        departingCrew: deepClone(departingCrew),
+        returningTugs: deepClone(returningTugs),
         lastCrashEvent: lastCrashEvent ? { ...lastCrashEvent } : null,
         aircraft: acList
       };
@@ -5447,10 +5970,15 @@ html, body {
       nextAcSeq = kf.nextAcSeq || nextAcSeq;
       Object.assign(atis, kf.atis);
       Object.assign(weather, kf.weather);
+      if (kf.timeEnv) Object.assign(timeEnv, kf.timeEnv);
       puddles.length = 0;
       (kf.puddles || []).forEach((p) => puddles.push({ ...p }));
       constructionZones.length = 0;
       (kf.constructionZones || []).forEach((cz) => constructionZones.push({ ...cz }));
+      departingCrew.length = 0;
+      (kf.departingCrew || []).forEach((c) => departingCrew.push({ ...c }));
+      returningTugs.length = 0;
+      (kf.returningTugs || []).forEach((t) => returningTugs.push({ ...t }));
       lastCrashEvent = kf.lastCrashEvent ? { ...kf.lastCrashEvent } : null;
 
       aircraftMap.clear();
@@ -5492,7 +6020,10 @@ html, body {
         }
         for (const ac of aircraftMap.values()) {
           stepAircraft(ac, dt);
+          stepAircraftGseLifecycle(ac, dt);
         }
+        stepDepartingCrew(dt);
+        stepReturningTugs(dt);
         checkAllCollisions(prevPos);
         recordKeyframe(false);
       }
@@ -5540,6 +6071,12 @@ html, body {
         pushbackActive: !!ac.pushbackActive,
         tugPos: ac.tugPos ? { ...ac.tugPos } : null,
         walkerPos: ac.walkerPos ? { ...ac.walkerPos } : null,
+        wingWalkerPos: ac.wingWalkerPos ? { ...ac.wingWalkerPos } : null,
+        gsePhase: ac.gsePhase || 'NONE',
+        gseProgress: Math.round((ac.gseProgress || 0) * 1000) / 1000,
+        gseCleared: !!ac.gseCleared,
+        gseSeed: ac.gseSeed || 0,
+        isRefueling: !!ac.isRefueling,
         isHeli: isHelicopterUnit(ac),
         targetAirZ: Math.round((ac.targetAirZ || ac.z || 0) * 10) / 10,
         hasLastAction: !!(ac.lastActionState || (ac.activeCommand && ac.activeCommand !== 'IDLE' && ac.activeCommand !== 'CRASHED')),
@@ -5598,8 +6135,11 @@ html, body {
         digitalStrips,
         atis: { ...kfA.atis, liveWindDir: atis.liveWindDir, liveWindSpeed: atis.liveWindSpeed },
         weather: { ...kfA.weather },
+        timeEnv: kfA.timeEnv ? { ...kfA.timeEnv } : { ...timeEnv },
         puddles: (kfA.puddles || []).slice(),
         constructionZones: (kfA.constructionZones || []).slice(),
+        departingCrew: (kfA.departingCrew || []).slice(),
+        returningTugs: (kfA.returningTugs || []).slice(),
         aircraft: interpList,
         lastCrashEvent: kfA.lastCrashEvent,
         replay: {
@@ -5636,8 +6176,23 @@ html, body {
         digitalStrips,
         atis: { ...atis },
         weather: { ...weather },
+        timeEnv: { ...timeEnv },
         puddles: puddles.slice(),
         constructionZones: constructionZones.slice(),
+        departingCrew: departingCrew.map((c) => ({
+          id: c.id, role: c.role,
+          x: Math.round(c.x * 10) / 10, y: Math.round(c.y * 10) / 10,
+          headingRad: Math.round(c.headingRad * 1000) / 1000,
+          walkPhase: Math.round((c.walkPhase || 0) * 100) / 100,
+          state: c.state
+        })),
+        returningTugs: returningTugs.map((t) => ({
+          id: t.id, x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10,
+          headingRad: Math.round(t.headingRad * 1000) / 1000,
+          speedMps: Math.round((t.speedMps || 0) * 10) / 10,
+          wheelSpin: Math.round((t.wheelSpin || 0) * 100) / 100,
+          state: t.state
+        })),
         aircraft: list,
         lastCrashEvent,
         replay: {
@@ -5723,7 +6278,7 @@ html, body {
   }
 
   function roomToPeerId(roomCode) {
-    return `ltac-atc-sim-v2-${roomCode.toLowerCase()}`;
+    return `contro-ltac-v12-${roomCode.toLowerCase()}`;
   }
 
   function loadPeerJsScript() {
@@ -5770,6 +6325,12 @@ html, body {
     const roomCode = sanitizeRoomCode(params.get('room'));
     const wantsHost = params.get('host') === '1';
 
+    const initEnvOpts = {
+      timeMode: params.get('timeMode') === 'CUSTOM' ? 'CUSTOM' : 'REALTIME',
+      customHour: params.get('hour') !== null ? Number(params.get('hour')) : undefined,
+      lightingMode: params.get('light') || 'AUTO'
+    };
+
     let sendFn = () => {};
 
     // ========================================================================
@@ -5792,7 +6353,7 @@ html, body {
         });
 
       function startWebRtcHost(code) {
-        const world = root.SIM_ENGINE.createSimulationWorld();
+        const world = root.SIM_ENGINE.createSimulationWorld(initEnvOpts);
         const remoteConns = new Map(); // conn -> { role }
         const peerId = roomToPeerId(code);
 
@@ -6023,7 +6584,7 @@ html, body {
     // MODE 3: SERVERLESS BROWSER ENGINE + BROADCASTCHANNEL (GitHub Pages Solo/Dual)
     // ========================================================================
     function startLocalBrowserEngine() {
-      const chan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('ltac_atc_local_bus') : null;
+      const chan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('contro_ltac_local_bus') : null;
       let isLeader = true;
       let leaderSeenAt = 0;
       let world = null;
@@ -6059,7 +6620,7 @@ html, body {
       setTimeout(() => {
         if (Date.now() - leaderSeenAt > 160) {
           isLeader = true;
-          world = root.SIM_ENGINE.createSimulationWorld();
+          world = root.SIM_ENGINE.createSimulationWorld(initEnvOpts);
           let lastTick = performance.now();
           createSteadyTicker(40, () => {
             if (!isLeader) return;
@@ -6103,7 +6664,6 @@ html, body {
     sanitizeRoomCode
   };
 })(typeof self !== 'undefined' ? self : this);
-
 </script>
   <script>
 (function () {
@@ -6843,6 +7403,6 @@ html, body {
     }
   });
 })();
-  </script>
+</script>
 </body>
 </html>

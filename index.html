@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ATC Kule & Ground Radar Simülatörü — Online Oda & Başlatıcı</title>
+  <title>Contro — ATC Kule & Ground Radar Simülatörü</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -54,6 +54,32 @@
       color: #fde047;
       font-weight: 700;
     }
+
+    .env-pre-section {
+      background: linear-gradient(145deg, rgba(16, 28, 44, 0.92), rgba(9, 17, 28, 0.95));
+      border: 1.5px solid #2b4c6b;
+      border-radius: 12px;
+      padding: 15px 18px;
+      margin-bottom: 18px;
+    }
+    .env-pre-section h2 { font-size: 15px; color: #fde047; margin-bottom: 8px; }
+    .env-pre-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    .env-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9bb8d3; }
+    .env-field select, .env-field input[type="range"] {
+      background: #0d1d2c;
+      color: #f1f7fd;
+      border: 1px solid #305270;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: 'Consolas', monospace;
+      font-size: 12.5px;
+    }
+    .env-field input[type="range"] { padding: 4px 0; accent-color: #facc15; }
 
     /* ONLINE MULTIPLAYER ROOM SECTION */
     .online-section {
@@ -229,11 +255,36 @@
   <div class="hub-shell">
     <div class="hub-top">
       <div class="hub-title">
-        <h1>🗼 ATC KULE & GROUND RADAR SİMÜLATÖRÜ</h1>
-        <p>Paralel Pist (03L/21R & 03R/21L) • Mobil, Masaüstü & GitHub Pages Uyumlu</p>
+        <h1>🗼 CONTRO — ATC KULE & GROUND RADAR</h1>
+        <p>Ankara Esenboğa (LTAC) • Paralel Pist (03L/21R & 03R/21L) • Mobil, Masaüstü & GitHub Pages Uyumlu</p>
       </div>
       <div class="zulu-clock-pill" id="hubZulu">ZULU: --:-- Z</div>
     </div>
+
+    <!-- OPTIONAL PRE-SIMULATION TIME & LIGHTING SELECTOR (ANKARA ESENBOĞA REAL-TIME SOLAR PHYSICS) -->
+    <section class="env-pre-section">
+      <h2>☀️ Başlangıç Zamanı & Aydınlanma (Ankara Esenboğa LTAC — Opsiyonel)</h2>
+      <div class="env-pre-grid">
+        <label class="env-field">Zaman Modu
+          <select id="preTimeMode">
+            <option value="REALTIME" selected>Gerçek Zamanlı (Ankara Saati)</option>
+            <option value="CUSTOM">Özel Saat Seç</option>
+          </select>
+        </label>
+        <label class="env-field">Saat: <b id="preHourLbl" style="color:#fde047;">Gerçek Zaman</b>
+          <input type="range" id="preHourSlider" min="0" max="23.75" step="0.25" value="13.5" disabled />
+        </label>
+        <label class="env-field">Aydınlanma Durumu
+          <select id="preLightMode">
+            <option value="AUTO" selected>Otomatik (Güneş Konumuna Göre)</option>
+            <option value="DAY">☀️ Gündüz</option>
+            <option value="DAWN">🌅 Şafak / Gün Doğumu</option>
+            <option value="DUSK">🌇 Gün Batımı / Alacakaranlık</option>
+            <option value="NIGHT">🌙 Gece (Navigasyon Işıkları Aktif)</option>
+          </select>
+        </label>
+      </div>
+    </section>
 
     <!-- ONLINE MULTIPLAYER WITH REMOTE FRIENDS (WebRTC Room Code — Zero PC / Backend Needed!) -->
     <section class="online-section">
@@ -340,19 +391,58 @@
       inpHost.value = randomRoomCode();
     });
 
+    const preTimeMode = document.getElementById('preTimeMode');
+    const preHourSlider = document.getElementById('preHourSlider');
+    const preHourLbl = document.getElementById('preHourLbl');
+    const preLightMode = document.getElementById('preLightMode');
+
+    function fmtHr(v) {
+      const mod = ((v % 24) + 24) % 24;
+      const h = Math.floor(mod);
+      const m = Math.floor((mod - h) * 60);
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} TRT`;
+    }
+
+    function buildEnvQuery() {
+      const p = new URLSearchParams();
+      if (preTimeMode.value === 'CUSTOM') {
+        p.set('timeMode', 'CUSTOM');
+        p.set('hour', String(preHourSlider.value));
+      } else {
+        p.set('timeMode', 'REALTIME');
+      }
+      if (preLightMode.value && preLightMode.value !== 'AUTO') {
+        p.set('light', preLightMode.value);
+      }
+      return p.toString();
+    }
+
+    function syncSoloLinks() {
+      const q = buildEnvQuery();
+      preHourSlider.disabled = preTimeMode.value !== 'CUSTOM';
+      preHourLbl.textContent = preTimeMode.value === 'CUSTOM' ? fmtHr(Number(preHourSlider.value)) : 'Gerçek Zaman (Ankara)';
+      document.querySelectorAll('.role-card').forEach((a) => {
+        const base = a.getAttribute('href').split('?')[0];
+        a.setAttribute('href', q ? `${base}?${q}` : base);
+      });
+    }
+    [preTimeMode, preHourSlider, preLightMode].forEach((el) => el.addEventListener('input', syncSoloLinks));
+    [preTimeMode, preLightMode].forEach((el) => el.addEventListener('change', syncSoloLinks));
+    syncSoloLinks();
+
     document.getElementById('btnHostRadar').addEventListener('click', () => {
       const code = cleanCode(inpHost.value) || randomRoomCode();
-      location.href = `./radar.html?room=${encodeURIComponent(code)}&host=1`;
+      location.href = `./radar.html?room=${encodeURIComponent(code)}&host=1&${buildEnvQuery()}`;
     });
 
     document.getElementById('btnHostTower').addEventListener('click', () => {
       const code = cleanCode(inpHost.value) || randomRoomCode();
-      location.href = `./tower.html?room=${encodeURIComponent(code)}&host=1`;
+      location.href = `./tower.html?room=${encodeURIComponent(code)}&host=1&${buildEnvQuery()}`;
     });
 
     document.getElementById('btnHostStrips').addEventListener('click', () => {
       const code = cleanCode(inpHost.value) || randomRoomCode();
-      location.href = `./strips.html?room=${encodeURIComponent(code)}&host=1`;
+      location.href = `./strips.html?room=${encodeURIComponent(code)}&host=1&${buildEnvQuery()}`;
     });
 
     document.getElementById('btnCopyInvite').addEventListener('click', function () {
