@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Contro — ATC Kule & Ground Radar Simülatörü</title>
+  <title>Contro v12 — Similatech ATC Kule & Ground Radar Simülatörü</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -54,32 +54,6 @@
       color: #fde047;
       font-weight: 700;
     }
-
-    .env-pre-section {
-      background: linear-gradient(145deg, rgba(16, 28, 44, 0.92), rgba(9, 17, 28, 0.95));
-      border: 1.5px solid #2b4c6b;
-      border-radius: 12px;
-      padding: 15px 18px;
-      margin-bottom: 18px;
-    }
-    .env-pre-section h2 { font-size: 15px; color: #fde047; margin-bottom: 8px; }
-    .env-pre-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-      align-items: end;
-    }
-    .env-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9bb8d3; }
-    .env-field select, .env-field input[type="range"] {
-      background: #0d1d2c;
-      color: #f1f7fd;
-      border: 1px solid #305270;
-      border-radius: 6px;
-      padding: 7px 9px;
-      font-family: 'Consolas', monospace;
-      font-size: 12.5px;
-    }
-    .env-field input[type="range"] { padding: 4px 0; accent-color: #facc15; }
 
     /* ONLINE MULTIPLAYER ROOM SECTION */
     .online-section {
@@ -256,35 +230,10 @@
     <div class="hub-top">
       <div class="hub-title">
         <h1>🗼 CONTRO — ATC KULE & GROUND RADAR</h1>
-        <p>Ankara Esenboğa (LTAC) • Paralel Pist (03L/21R & 03R/21L) • Mobil, Masaüstü & GitHub Pages Uyumlu</p>
+        <p>Paralel Pist (03L/21R & 03R/21L) • Mobil, Masaüstü & GitHub Pages Uyumlu</p>
       </div>
       <div class="zulu-clock-pill" id="hubZulu">ZULU: --:-- Z</div>
     </div>
-
-    <!-- OPTIONAL PRE-SIMULATION TIME & LIGHTING SELECTOR (ANKARA ESENBOĞA REAL-TIME SOLAR PHYSICS) -->
-    <section class="env-pre-section">
-      <h2>☀️ Başlangıç Zamanı & Aydınlanma (Ankara Esenboğa LTAC — Opsiyonel)</h2>
-      <div class="env-pre-grid">
-        <label class="env-field">Zaman Modu
-          <select id="preTimeMode">
-            <option value="REALTIME" selected>Gerçek Zamanlı (Ankara Saati)</option>
-            <option value="CUSTOM">Özel Saat Seç</option>
-          </select>
-        </label>
-        <label class="env-field">Saat: <b id="preHourLbl" style="color:#fde047;">Gerçek Zaman</b>
-          <input type="range" id="preHourSlider" min="0" max="23.75" step="0.25" value="13.5" disabled />
-        </label>
-        <label class="env-field">Aydınlanma Durumu
-          <select id="preLightMode">
-            <option value="AUTO" selected>Otomatik (Güneş Konumuna Göre)</option>
-            <option value="DAY">☀️ Gündüz</option>
-            <option value="DAWN">🌅 Şafak / Gün Doğumu</option>
-            <option value="DUSK">🌇 Gün Batımı / Alacakaranlık</option>
-            <option value="NIGHT">🌙 Gece (Navigasyon Işıkları Aktif)</option>
-          </select>
-        </label>
-      </div>
-    </section>
 
     <!-- ONLINE MULTIPLAYER WITH REMOTE FRIENDS (WebRTC Room Code — Zero PC / Backend Needed!) -->
     <section class="online-section">
@@ -322,6 +271,26 @@
           </div>
           <small style="color:#88a8c4; font-size:11px; line-height:1.35;">Not: Önce kurucu odayı açmalı, ardından katılımcı aynı oda koduyla giriş yapmalıdır.</small>
         </div>
+      </div>
+    </section>
+
+    <!-- PRE-LAUNCH TIME & LIGHTING SETTINGS (ESENBOĞA LTAC SOLAR POSITION) -->
+    <section class="online-section" style="padding:14px 18px;margin-bottom:18px;border-color:#3b526b;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <div>
+          <h2 style="font-size:15px;color:#fde047;">☀ Başlangıç Zamanı & Aydınlatma (LTAC Esenboğa Gerçek Güneş Konumu)</h2>
+          <p style="font-size:12px;color:#9bb8d3;margin-top:2px;">Simülasyon başlamadan önce veya başladıktan sonra gerçek zamanlı Ankara saatini ya da manuel saat/aydınlatmayı seçebilirsiniz.</p>
+        </div>
+        <span id="hubEnvReadout" style="font-family:Consolas,monospace;font-size:12px;color:#7dd3fc;background:#071019;border:1px solid #26425b;padding:5px 10px;border-radius:6px;">Gerçek Zamanlı • OTO</span>
+      </div>
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="mini-gen-btn" id="hubBtnRealtime" style="padding:7px 11px;border-color:#38bdf8;color:#fff;background:#0369a1;">⏱ Gerçek Zamanlı (LTAC)</button>
+        <button type="button" class="mini-gen-btn" id="hubBtnManual" style="padding:7px 11px;">🎛 Manuel Saat</button>
+        <input type="range" id="hubTimeSlider" min="0" max="1439" step="15" value="795" style="flex:1;min-width:140px;accent-color:#fde047;cursor:pointer;" />
+        <button type="button" class="mini-gen-btn hub-light-btn" data-hlight="AUTO" style="padding:7px 10px;border-color:#38bdf8;color:#fff;background:#163047;">🔄 Oto</button>
+        <button type="button" class="mini-gen-btn hub-light-btn" data-hlight="DAY" style="padding:7px 10px;">☀ Gündüz</button>
+        <button type="button" class="mini-gen-btn hub-light-btn" data-hlight="SUNSET" style="padding:7px 10px;">🌇 Gün Batımı</button>
+        <button type="button" class="mini-gen-btn hub-light-btn" data-hlight="NIGHT" style="padding:7px 10px;">🌙 Gece</button>
       </div>
     </section>
 
@@ -391,58 +360,19 @@
       inpHost.value = randomRoomCode();
     });
 
-    const preTimeMode = document.getElementById('preTimeMode');
-    const preHourSlider = document.getElementById('preHourSlider');
-    const preHourLbl = document.getElementById('preHourLbl');
-    const preLightMode = document.getElementById('preLightMode');
-
-    function fmtHr(v) {
-      const mod = ((v % 24) + 24) % 24;
-      const h = Math.floor(mod);
-      const m = Math.floor((mod - h) * 60);
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} TRT`;
-    }
-
-    function buildEnvQuery() {
-      const p = new URLSearchParams();
-      if (preTimeMode.value === 'CUSTOM') {
-        p.set('timeMode', 'CUSTOM');
-        p.set('hour', String(preHourSlider.value));
-      } else {
-        p.set('timeMode', 'REALTIME');
-      }
-      if (preLightMode.value && preLightMode.value !== 'AUTO') {
-        p.set('light', preLightMode.value);
-      }
-      return p.toString();
-    }
-
-    function syncSoloLinks() {
-      const q = buildEnvQuery();
-      preHourSlider.disabled = preTimeMode.value !== 'CUSTOM';
-      preHourLbl.textContent = preTimeMode.value === 'CUSTOM' ? fmtHr(Number(preHourSlider.value)) : 'Gerçek Zaman (Ankara)';
-      document.querySelectorAll('.role-card').forEach((a) => {
-        const base = a.getAttribute('href').split('?')[0];
-        a.setAttribute('href', q ? `${base}?${q}` : base);
-      });
-    }
-    [preTimeMode, preHourSlider, preLightMode].forEach((el) => el.addEventListener('input', syncSoloLinks));
-    [preTimeMode, preLightMode].forEach((el) => el.addEventListener('change', syncSoloLinks));
-    syncSoloLinks();
-
     document.getElementById('btnHostRadar').addEventListener('click', () => {
       const code = cleanCode(inpHost.value) || randomRoomCode();
-      location.href = `./radar.html?room=${encodeURIComponent(code)}&host=1&${buildEnvQuery()}`;
+      location.href = `./radar.html?room=${encodeURIComponent(code)}&host=1`;
     });
 
     document.getElementById('btnHostTower').addEventListener('click', () => {
       const code = cleanCode(inpHost.value) || randomRoomCode();
-      location.href = `./tower.html?room=${encodeURIComponent(code)}&host=1&${buildEnvQuery()}`;
+      location.href = `./tower.html?room=${encodeURIComponent(code)}&host=1`;
     });
 
     document.getElementById('btnHostStrips').addEventListener('click', () => {
       const code = cleanCode(inpHost.value) || randomRoomCode();
-      location.href = `./strips.html?room=${encodeURIComponent(code)}&host=1&${buildEnvQuery()}`;
+      location.href = `./strips.html?room=${encodeURIComponent(code)}&host=1`;
     });
 
     document.getElementById('btnCopyInvite').addEventListener('click', function () {
@@ -484,6 +414,52 @@
     }
     tickZulu();
     setInterval(tickZulu, 1000);
+
+    // Pre-Launch Time & Lighting Configuration (persisted to localStorage for Contro SIM_ENGINE!)
+    const hubEnv = { timeMode: 'REALTIME', manualTimeMin: 795, lightingMode: 'AUTO' };
+    try {
+      const s = JSON.parse(localStorage.getItem('contro_launch_env') || 'null');
+      if (s) Object.assign(hubEnv, s);
+    } catch (_e) {}
+
+    const hubBtnRealtime = document.getElementById('hubBtnRealtime');
+    const hubBtnManual = document.getElementById('hubBtnManual');
+    const hubTimeSlider = document.getElementById('hubTimeSlider');
+    const hubEnvReadout = document.getElementById('hubEnvReadout');
+
+    function syncHubEnvUI() {
+      const pad = (n) => String(n).padStart(2, '0');
+      const hh = Math.floor(hubEnv.manualTimeMin / 60) % 24;
+      const mm = hubEnv.manualTimeMin % 60;
+      hubTimeSlider.value = String(hubEnv.manualTimeMin);
+      hubBtnRealtime.style.background = hubEnv.timeMode === 'REALTIME' ? '#0369a1' : '#162f45';
+      hubBtnManual.style.background = hubEnv.timeMode === 'MANUAL' ? '#0369a1' : '#162f45';
+      document.querySelectorAll('.hub-light-btn').forEach((b) => {
+        const active = b.dataset.hlight === hubEnv.lightingMode;
+        b.style.background = active ? '#0369a1' : '#162f45';
+        b.style.borderColor = active ? '#38bdf8' : '#2e5373';
+      });
+      const modeLbl = hubEnv.timeMode === 'REALTIME' ? 'Gerçek Zamanlı (LTAC)' : `Manuel ${pad(hh)}:${pad(mm)}`;
+      const lightLbl = { AUTO: 'Oto', DAY: 'Gündüz', SUNSET: 'Gün Batımı', NIGHT: 'Gece' }[hubEnv.lightingMode] || 'Oto';
+      hubEnvReadout.textContent = `${modeLbl} • ${lightLbl}`;
+      try { localStorage.setItem('contro_launch_env', JSON.stringify(hubEnv)); } catch (_e) {}
+    }
+
+    hubBtnRealtime.addEventListener('click', () => { hubEnv.timeMode = 'REALTIME'; hubEnv.lightingMode = 'AUTO'; syncHubEnvUI(); });
+    hubBtnManual.addEventListener('click', () => { hubEnv.timeMode = 'MANUAL'; hubEnv.lightingMode = 'AUTO'; syncHubEnvUI(); });
+    hubTimeSlider.addEventListener('input', () => {
+      hubEnv.timeMode = 'MANUAL';
+      hubEnv.lightingMode = 'AUTO';
+      hubEnv.manualTimeMin = Number(hubTimeSlider.value) || 795;
+      syncHubEnvUI();
+    });
+    document.querySelectorAll('.hub-light-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        hubEnv.lightingMode = b.dataset.hlight;
+        syncHubEnvUI();
+      });
+    });
+    syncHubEnvUI();
   </script>
 </body>
 </html>

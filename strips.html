@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Contro — Dijital Strip Holder</title>
+  <title>Contro v12 — Dijital Strip Holder</title>
   <style>
 * {
   box-sizing: border-box;
@@ -573,7 +573,7 @@ html, body {
       <a href="./index.html" class="tb-link" title="Ana Menü">⌂ MENÜ</a>
       <div class="tb-brand">
         <span class="status-dot" id="wsStatusDot"></span>
-        <span>📋 CONTRO STRIP HOLDER</span>
+        <span>📋 CONTRO STRIP</span>
         <span class="net-pill" id="netModeBadge">BAĞLANIYOR</span>
       </div>
       <button type="button" class="room-copy-pill hidden" id="btnCopyRoomInvite">
@@ -726,16 +726,24 @@ html, body {
   const AIRCRAFT_TYPES = [
     { code: 'GLF4', name: 'Gulfstream IV', category: 'BIZJET', defaultRules: 'VFR', lengthM: 26.9, spanM: 23.7, rolloutM: 520 },
     { code: 'GLF5', name: 'Gulfstream V', category: 'BIZJET', defaultRules: 'VFR', lengthM: 29.4, spanM: 28.5, rolloutM: 560 },
-    { code: 'BE20', name: 'Beechcraft King Air 200', category: 'TURBOPROP', defaultRules: 'VFR', lengthM: 13.4, spanM: 16.6, rolloutM: 280 },
+    { code: 'BE20', name: 'Beechcraft King Air 200 (Pervaneli)', category: 'TURBOPROP', isProp: true, defaultRules: 'VFR', lengthM: 13.4, spanM: 16.6, rolloutM: 280 },
     { code: 'BE40', name: 'Beechcraft Beechjet 400', category: 'BIZJET', defaultRules: 'VFR', lengthM: 14.8, spanM: 13.3, rolloutM: 410 },
-    { code: 'C172', name: 'Cessna 172 Skyhawk', category: 'PROP', defaultRules: 'VFR', lengthM: 8.3, spanM: 11.0, rolloutM: 155 },
-    { code: 'DH8D', name: 'Bombardier Dash 8 Q400', category: 'REGIONAL_TP', defaultRules: 'VFR', lengthM: 32.8, spanM: 28.4, rolloutM: 430 },
+    { code: 'C172', name: 'Cessna 172 Skyhawk (Pervaneli)', category: 'PROP', isProp: true, defaultRules: 'VFR', lengthM: 8.3, spanM: 11.0, rolloutM: 155 },
+    { code: 'C208', name: 'Cessna 208 Caravan (Pervaneli)', category: 'PROP', isProp: true, defaultRules: 'VFR', lengthM: 11.5, spanM: 15.9, rolloutM: 220 },
+    { code: 'DH8D', name: 'Bombardier Dash 8 Q400 (Pervaneli)', category: 'REGIONAL_TP', isProp: true, defaultRules: 'VFR', lengthM: 32.8, spanM: 28.4, rolloutM: 430 },
+    { code: 'AT76', name: 'ATR 72-600 (Pervaneli)', category: 'REGIONAL_TP', isProp: true, defaultRules: 'IFR', lengthM: 27.2, spanM: 27.1, rolloutM: 410 },
+    { code: 'CN35', name: 'CASA CN-235 (Askeri Pervaneli)', category: 'MIL_TP', isProp: true, isMilitary: true, defaultRules: 'VFR', lengthM: 21.4, spanM: 25.8, rolloutM: 360 },
     { code: 'B738', name: 'Boeing 737-800', category: 'JET', defaultRules: 'IFR', lengthM: 39.5, spanM: 35.8, rolloutM: 710 },
     { code: 'A320', name: 'Airbus A320-200', category: 'JET', defaultRules: 'IFR', lengthM: 37.6, spanM: 35.8, rolloutM: 670 },
+    { code: 'B789', name: 'Boeing 787-9 Dreamliner', category: 'HEAVY_JET', defaultRules: 'IFR', lengthM: 62.8, spanM: 60.1, rolloutM: 850 },
     { code: 'A333', name: 'Airbus A330-300', category: 'HEAVY_JET', defaultRules: 'IFR', lengthM: 63.6, spanM: 60.3, rolloutM: 880 },
+    { code: 'A343', name: 'Airbus A340-300 (4 Motor)', category: 'HEAVY_JET', defaultRules: 'IFR', lengthM: 63.7, spanM: 60.3, rolloutM: 920 },
+    { code: 'B744', name: 'Boeing 747-400 (4 Motor)', category: 'SUPER_JET', defaultRules: 'IFR', lengthM: 70.7, spanM: 64.4, rolloutM: 960 },
+    { code: 'A388', name: 'Airbus A380-800 (Çift Katlı)', category: 'SUPER_JET', defaultRules: 'IFR', lengthM: 72.7, spanM: 79.8, rolloutM: 990 },
     { code: 'EC35', name: 'Eurocopter EC135', category: 'HELI', isHeli: true, defaultRules: 'VFR', lengthM: 12.2, spanM: 10.2, rolloutM: 0 },
     { code: 'A109', name: 'Leonardo AW109', category: 'HELI', isHeli: true, defaultRules: 'VFR', lengthM: 13.0, spanM: 10.8, rolloutM: 0 },
-    { code: 'B412', name: 'Bell 412EP', category: 'HELI', isHeli: true, defaultRules: 'VFR', lengthM: 17.1, spanM: 14.0, rolloutM: 0 }
+    { code: 'B412', name: 'Bell 412EP', category: 'HELI', isHeli: true, defaultRules: 'VFR', lengthM: 17.1, spanM: 14.0, rolloutM: 0 },
+    { code: 'S70', name: 'Sikorsky S-70 Black Hawk (Helikopter)', category: 'HELI', isHeli: true, isMilitary: true, defaultRules: 'VFR', lengthM: 19.8, spanM: 16.4, rolloutM: 0 }
   ];
 
   const AIRCRAFT_TYPE_MAP = {};
@@ -745,12 +753,57 @@ html, body {
 
   const AIRLINE_LIVERIES = [
     { code: 'AUTO', name: 'Otomatik (Çağrı Adı)' },
-    { code: 'THY', name: 'Turkish Airlines (THY)' },
-    { code: 'PEGASUS', name: 'Pegasus (flypgs.com)' },
-    { code: 'AJET', name: 'AJet (AnadoluJet)' },
-    { code: 'EMIRATES', name: 'Emirates' },
-    { code: 'LUFTHANSA', name: 'Lufthansa' },
-    { code: 'DEFAULT', name: 'Standart (Beyaz/Mavi)' }
+    { code: 'THY', name: 'Turkish Airlines (THY)', title: 'TURKISH AIRLINES', textCol: '#0f2747', tailBg: '#d91c24', tailAccent: '#ffffff', stripe: '#94a3b8', prefixes: ["THY", "TK"] },
+    { code: 'PEGASUS', name: 'Pegasus Airlines', title: 'PEGASUS', textCol: '#1e293b', tailBg: '#facc15', tailAccent: '#f97316', stripe: '#facc15', prefixes: ["PGT", "PC"] },
+    { code: 'AJET', name: 'AJet (AnadoluJet)', title: 'AJet', textCol: '#0284c7', tailBg: '#0369a1', tailAccent: '#38bdf8', stripe: '#0284c7', prefixes: ["VF", "AJT", "TKJ"] },
+    { code: 'SUNEXPRESS', name: 'SunExpress', title: 'SunExpress', textCol: '#0369a1', tailBg: '#f59e0b', tailAccent: '#0284c7', stripe: '#f59e0b', prefixes: ["SXS", "XQ"] },
+    { code: 'CORENDON', name: 'Corendon Airlines', title: 'CORENDON', textCol: '#dc2626', tailBg: '#dc2626', tailAccent: '#ffffff', stripe: '#dc2626', prefixes: ["CAI", "XC"] },
+    { code: 'EASYJET', name: 'easyJet', title: 'easyJet', textCol: '#ea580c', tailBg: '#f97316', tailAccent: '#ffffff', stripe: '#f97316', prefixes: ["EZY", "EJU", "EZS"] },
+    { code: 'BAW', name: 'British Airways', title: 'BRITISH AIRWAYS', textCol: '#1e3a8a', tailBg: '#1d4ed8', tailAccent: '#dc2626', stripe: '#1e3a8a', prefixes: ["BAW", "BA"] },
+    { code: 'VIRGIN', name: 'Virgin Atlantic', title: 'virgin atlantic', textCol: '#be123c', tailBg: '#e11d48', tailAccent: '#ffffff', stripe: '#be123c', prefixes: ["VIR", "VS"] },
+    { code: 'DELTA', name: 'Delta Air Lines', title: 'DELTA', textCol: '#0f172a', tailBg: '#1e3a8a', tailAccent: '#dc2626', stripe: '#dc2626', prefixes: ["DAL", "DL"] },
+    { code: 'LUFTHANSA', name: 'Lufthansa', title: 'Lufthansa', textCol: '#0b1f44', tailBg: '#0b1f44', tailAccent: '#facc15', stripe: '#0b1f44', prefixes: ["DLH", "LH"] },
+    { code: 'EMIRATES', name: 'Emirates', title: 'Emirates', textCol: '#b45309', tailBg: '#dc2626', tailAccent: '#16a34a', stripe: '#d97706', prefixes: ["UAE", "EK"] },
+    { code: 'AIRFRANCE', name: 'Air France', title: 'AIR FRANCE', textCol: '#0f2b5b', tailBg: '#ffffff', tailAccent: '#dc2626', stripe: '#1d4ed8', prefixes: ["AFR", "AF"] },
+    { code: 'KLM', name: 'KLM Royal Dutch', title: 'KLM', textCol: '#0284c7', tailBg: '#0ea5e9', tailAccent: '#ffffff', stripe: '#0284c7', prefixes: ["KLM", "KL"] },
+    { code: 'QATAR', name: 'Qatar Airways', title: 'QATAR', textCol: '#5c0f32', tailBg: '#6b123a', tailAccent: '#cbd5e1', stripe: '#6b123a', prefixes: ["QTR", "QR"] },
+    { code: 'ETIHAD', name: 'Etihad Airways', title: 'ETIHAD', textCol: '#92400e', tailBg: '#b45309', tailAccent: '#fde68a', stripe: '#d97706', prefixes: ["ETD", "EY"] },
+    { code: 'SINGAPORE', name: 'Singapore Airlines', title: 'SINGAPORE AIRLINES', textCol: '#1e3a8a', tailBg: '#1e3a8a', tailAccent: '#f59e0b', stripe: '#f59e0b', prefixes: ["SIA", "SQ"] },
+    { code: 'UNITED', name: 'United Airlines', title: 'UNITED', textCol: '#1e3a8a', tailBg: '#1d4ed8', tailAccent: '#38bdf8', stripe: '#0284c7', prefixes: ["UAL", "UA"] },
+    { code: 'AMERICAN', name: 'American Airlines', title: 'American', textCol: '#334155', tailBg: '#1d4ed8', tailAccent: '#dc2626', stripe: '#94a3b8', prefixes: ["AAL", "AA"] },
+    { code: 'SOUTHWEST', name: 'Southwest Airlines', title: 'Southwest', textCol: '#1d4ed8', tailBg: '#2563eb', tailAccent: '#facc15', stripe: '#dc2626', prefixes: ["SWA", "WN"] },
+    { code: 'RYANAIR', name: 'Ryanair', title: 'RYANAIR', textCol: '#1e3a8a', tailBg: '#1e3a8a', tailAccent: '#facc15', stripe: '#facc15', prefixes: ["RYR", "FR"] },
+    { code: 'WIZZAIR', name: 'Wizz Air', title: 'WIZZ', textCol: '#c026d3', tailBg: '#c026d3', tailAccent: '#312e81', stripe: '#db2777', prefixes: ["WZZ", "W6"] },
+    { code: 'IBERIA', name: 'Iberia', title: 'IBERIA', textCol: '#b91c1c', tailBg: '#dc2626', tailAccent: '#facc15', stripe: '#dc2626', prefixes: ["IBE", "IB"] },
+    { code: 'SWISS', name: 'SWISS', title: 'SWISS', textCol: '#b91c1c', tailBg: '#dc2626', tailAccent: '#ffffff', stripe: '#dc2626', prefixes: ["SWR", "LX"] },
+    { code: 'AUSTRIAN', name: 'Austrian Airlines', title: 'Austrian', textCol: '#dc2626', tailBg: '#dc2626', tailAccent: '#ffffff', stripe: '#ef4444', prefixes: ["AUA", "OS"] },
+    { code: 'SAS', name: 'SAS Scandinavian', title: 'SAS', textCol: '#1e3a8a', tailBg: '#1e3a8a', tailAccent: '#93c5fd', stripe: '#3b82f6', prefixes: ["SAS", "SK"] },
+    { code: 'FINNAIR', name: 'Finnair', title: 'FINNAIR', textCol: '#0f2b5b', tailBg: '#ffffff', tailAccent: '#0f2b5b', stripe: '#1e3a8a', prefixes: ["FIN", "AY"] },
+    { code: 'QANTAS', name: 'Qantas', title: 'QANTAS', textCol: '#1e293b', tailBg: '#dc2626', tailAccent: '#ffffff', stripe: '#dc2626', prefixes: ["QFA", "QF"] },
+    { code: 'ANA', name: 'ANA All Nippon', title: 'ANA', textCol: '#1e3a8a', tailBg: '#1d4ed8', tailAccent: '#38bdf8', stripe: '#0284c7', prefixes: ["ANA", "NH"] },
+    { code: 'JAL', name: 'Japan Airlines', title: 'JAPAN AIRLINES', textCol: '#0f172a', tailBg: '#ffffff', tailAccent: '#dc2626', stripe: '#dc2626', prefixes: ["JAL", "JL"] },
+    { code: 'KOREANAIR', name: 'Korean Air', title: 'KOREAN AIR', textCol: '#0369a1', tailBg: '#38bdf8', tailAccent: '#dc2626', stripe: '#0ea5e9', prefixes: ["KAL", "KE"] },
+    { code: 'CATHAY', name: 'Cathay Pacific', title: 'CATHAY PACIFIC', textCol: '#065f46', tailBg: '#047857', tailAccent: '#ffffff', stripe: '#10b981', prefixes: ["CPA", "CX"] },
+    { code: 'EVAAIR', name: 'EVA Air', title: 'EVA AIR', textCol: '#047857', tailBg: '#065f46', tailAccent: '#f97316', stripe: '#10b981', prefixes: ["EVA", "BR"] },
+    { code: 'CHINASOUTH', name: 'China Southern', title: 'CHINA SOUTHERN', textCol: '#1d4ed8', tailBg: '#0284c7', tailAccent: '#ef4444', stripe: '#0284c7', prefixes: ["CSN", "CZ"] },
+    { code: 'AIRCHINA', name: 'Air China', title: 'AIR CHINA', textCol: '#1e293b', tailBg: '#ffffff', tailAccent: '#dc2626', stripe: '#1d4ed8', prefixes: ["CCA", "CA"] },
+    { code: 'AIRCANADA', name: 'Air Canada', title: 'AIR CANADA', textCol: '#0f172a', tailBg: '#111827', tailAccent: '#dc2626', stripe: '#dc2626', prefixes: ["ACA", "AC"] },
+    { code: 'AEROMEXICO', name: 'Aeromexico', title: 'AEROMEXICO', textCol: '#1e3a8a', tailBg: '#1e3a8a', tailAccent: '#dc2626', stripe: '#dc2626', prefixes: ["AMX", "AM"] },
+    { code: 'LATAM', name: 'LATAM Airlines', title: 'LATAM', textCol: '#312e81', tailBg: '#312e81', tailAccent: '#e11d48', stripe: '#e11d48', prefixes: ["LAN", "LA"] },
+    { code: 'AVIANCA', name: 'Avianca', title: 'Avianca', textCol: '#dc2626', tailBg: '#dc2626', tailAccent: '#ffffff', stripe: '#ef4444', prefixes: ["AVA", "AV"] },
+    { code: 'SAUDIA', name: 'Saudia', title: 'SAUDIA', textCol: '#065f46', tailBg: '#065f46', tailAccent: '#d97706', stripe: '#15803d', prefixes: ["SVA", "SV"] },
+    { code: 'ROYALJORD', name: 'Royal Jordanian', title: 'ROYAL JORDANIAN', textCol: '#475569', tailBg: '#334155', tailAccent: '#dc2626', stripe: '#d97706', prefixes: ["RJA", "RJ"] },
+    { code: 'EGYPTAIR', name: 'EgyptAir', title: 'EGYPTAIR', textCol: '#1e3a8a', tailBg: '#1d4ed8', tailAccent: '#38bdf8', stripe: '#2563eb', prefixes: ["MSR", "MS"] },
+    { code: 'ETHIOPIAN', name: 'Ethiopian Airlines', title: 'Ethiopian', textCol: '#15803d', tailBg: '#15803d', tailAccent: '#facc15', stripe: '#dc2626', prefixes: ["ETH", "ET"] },
+    { code: 'TAP', name: 'TAP Air Portugal', title: 'TAP AIR PORTUGAL', textCol: '#15803d', tailBg: '#16a34a', tailAccent: '#dc2626', stripe: '#dc2626', prefixes: ["TAP", "TP"] },
+    { code: 'ITA', name: 'ITA Airways', title: 'ITA AIRWAYS', textCol: '#1d4ed8', tailBg: '#1d4ed8', tailAccent: '#dc2626', stripe: '#2563eb', prefixes: ["ITY", "AZ"] },
+    { code: 'LOT', name: 'LOT Polish Airlines', title: 'LOT POLISH', textCol: '#1e3a8a', tailBg: '#1e3a8a', tailAccent: '#ffffff', stripe: '#3b82f6', prefixes: ["LOT", "LO"] },
+    { code: 'AEGEAN', name: 'Aegean Airlines', title: 'AEGEAN', textCol: '#1e3a8a', tailBg: '#0f2b5b', tailAccent: '#38bdf8', stripe: '#0284c7', prefixes: ["AEE", "A3"] },
+    { code: 'DHL', name: 'DHL Aviation', title: 'DHL', textCol: '#dc2626', tailBg: '#facc15', tailAccent: '#dc2626', stripe: '#facc15', prefixes: ["DHK", "BCS"] },
+    { code: 'FEDEX', name: 'FedEx Express', title: 'FedEx', textCol: '#4c1d95', tailBg: '#4c1d95', tailAccent: '#f97316', stripe: '#f97316', prefixes: ["FDX", "FX"] },
+    { code: 'UPS', name: 'UPS Airlines', title: 'UPS', textCol: '#451a03', tailBg: '#451a03', tailAccent: '#f59e0b', stripe: '#d97706', prefixes: ["UPS", "5X"] },
+    { code: 'TUAF', name: 'Türk Hava Kuvvetleri (Askeri)', title: 'TURAF', textCol: '#334155', tailBg: '#475569', tailAccent: '#dc2626', stripe: '#64748b', prefixes: ["HVK", "TUF", "JND", "POL"] },
+    { code: 'DEFAULT', name: 'Standart (Beyaz/Mavi)', title: 'CONTRO AIR', textCol: '#0f2b5b', tailBg: '#1d4ed8', tailAccent: '#38bdf8', stripe: '#0284c7', prefixes: [] }
   ];
 
   const AIRLINE_LIVERY_MAP = {};
@@ -759,14 +812,16 @@ html, body {
   });
 
   function resolveAircraftLivery(liveryCode, callsign) {
-    const code = String(liveryCode || 'AUTO').trim().toUpperCase();
+    const code = String(liveryCode || 'AUTO').toUpperCase();
     if (code && code !== 'AUTO' && AIRLINE_LIVERY_MAP[code]) return code;
-    const cs = String(callsign || '').trim().toUpperCase();
-    if (cs.startsWith('THY') || cs.startsWith('TK')) return 'THY';
-    if (cs.startsWith('PGT') || cs.startsWith('PC')) return 'PEGASUS';
-    if (cs.startsWith('AJT') || cs.startsWith('VF')) return 'AJET';
-    if (cs.startsWith('UAE') || cs.startsWith('EK')) return 'EMIRATES';
-    if (cs.startsWith('DLH') || cs.startsWith('LH')) return 'LUFTHANSA';
+    const cs = String(callsign || '').toUpperCase();
+    for (let i = 0; i < AIRLINE_LIVERIES.length; i++) {
+      const l = AIRLINE_LIVERIES[i];
+      if (!l.prefixes || !l.prefixes.length) continue;
+      for (let p = 0; p < l.prefixes.length; p++) {
+        if (cs.startsWith(l.prefixes[p])) return l.code;
+      }
+    }
     return 'DEFAULT';
   }
 
@@ -1161,134 +1216,48 @@ html, body {
     [940, -562], [1120, -562], [1280, -562]
   ];
 
-  // Continuous Closed-Loop Apron Ring Asphalt Service Road running right in front of parking stands
-  // Vehicles circulate continuously without disappearing and NEVER intrude on active runways or taxiways!
+  // Continuous Closed-Loop Asphalt Ring Service Roads in front of all Terminal & Apron Stands
+  // Vehicles circulate continuously around the closed rings without ever reversing or disappearing!
   const SERVICE_ROADS = [
     {
-      id: 'SVC_AP4_FRONT_RING',
-      name: 'APRON 4 PARK ÖNÜ RİNG YOLU',
-      width: 9.5,
+      id: 'SVC_AP4_RING',
+      name: 'APRON 4 RİNG SERVİS YOLU (TERMİNAL ARKASI DÂHİL)',
+      width: 9.0,
+      closedLoop: true,
       points: [
-        [-1855, 428], [-1720, 428], [-1560, 428], [-1400, 428], [-1240, 428], [-1168, 428],
-        [-1108, 440], [-1048, 460], [-990, 487], [-933, 518], [-877, 554],
-        [-824, 592], [-774, 632], [-728, 672], [-684, 710], [-632, 756],
-        [-582, 742], [-530, 692], [-440, 610], [-418, 560], [-512, 462],
-        [-628, 355], [-742, 260], [-820, 260], [-868, 290], [-1020, 290],
-        [-1260, 290], [-1560, 290], [-1855, 290], [-1868, 358], [-1855, 428]
+        // Front apron service lane under jetbridges (West -> SE)
+        [-1840, 424], [-1676, 424], [-1460, 424], [-1162, 424],
+        [-1084, 434], [-1020, 456], [-960, 482], [-902, 514], [-846, 550],
+        [-792, 588], [-742, 628], [-694, 668], [-648, 706], [-604, 742],
+        // SE turnaround looping smoothly BEHIND Terminal building & parking areas!
+        [-622, 822], [-725, 845], [-915, 695], [-1065, 595], [-1210, 542],
+        [-1460, 542], [-1715, 542], [-1845, 510], [-1858, 462], [-1840, 424]
       ]
     },
     {
-      id: 'SVC_AP4_REAR_RING',
-      name: 'APRON 4 TERMİNAL ARKA RİNG BAĞLANTISI',
+      id: 'SVC_AP1_2_RING',
+      name: 'APRON 1-2 RİNG SERVİS YOLU (BİNA ARKASI)',
       width: 8.5,
+      closedLoop: true,
       points: [
-        [-1855, 428], [-1868, 470], [-1868, 535], [-1680, 535], [-1360, 535],
-        [-1175, 535], [-1030, 585], [-880, 685], [-715, 835], [-608, 835], [-632, 756]
-      ]
-    },
-    {
-      id: 'SVC_CENTRAL_LINK',
-      name: 'TERMİNAL ARASI RİNG BAĞLANTISI',
-      width: 8.8,
-      points: [
-        [-632, 756], [-555, 795], [-435, 885], [-345, 905], [-292, 858]
-      ]
-    },
-    {
-      id: 'SVC_AP1_2_FRONT_RING',
-      name: 'APRON 1-2 PARK ÖNÜ RİNG YOLU',
-      width: 9.2,
-      points: [
-        [-152, 294], [-115, 308], [-81, 348], [-46, 388], [-11, 428],
-        [23, 468], [58, 508], [70, 548], [52, 586], [20, 615],
-        [-34, 657], [-88, 699], [-142, 741], [-196, 783], [-250, 825], [-292, 858],
-        [-342, 898], [-392, 868], [-442, 795], [-465, 655], [-420, 580],
-        [-290, 455], [-185, 355], [-152, 294]
-      ]
-    },
-    {
-      id: 'SVC_AP1_3_CROSS',
-      name: 'APRON 1-3 RİNG BAĞLANTISI',
-      width: 8.5,
-      points: [
-        [70, 548], [175, 520], [268, 462], [292, 424]
+        [-154, 294], [-115, 314], [-80, 354], [-45, 394], [-10, 434],
+        [24, 474], [58, 514], [66, 550], [50, 588], [18, 616],
+        [-36, 658], [-90, 700], [-144, 742], [-198, 784], [-252, 826], [-294, 860],
+        // Loop behind VIP/OPS terminal building back to Apron 1
+        [-355, 865], [-435, 645], [-495, 455], [-495, 365], [-290, 355], [-154, 294]
       ]
     },
     {
       id: 'SVC_AP3_RING',
-      name: 'APRON 3 PARK ÖNÜ RİNG YOLU',
-      width: 8.8,
+      name: 'APRON 3 TEKNİK RİNG YOLU',
+      width: 8.0,
+      closedLoop: true,
       points: [
-        [292, 424], [430, 424], [580, 424], [730, 424], [846, 424],
-        [862, 458], [862, 496], [600, 496], [305, 496], [278, 460], [292, 424]
+        [275, 420], [560, 420], [855, 420], [870, 458], [855, 498],
+        [560, 498], [275, 498], [262, 458], [275, 420]
       ]
     }
   ];
-
-  // Connected Closed-Loop Apron Ring Graph for continuous zero-pop autonomous buses, fuel trucks & GSE!
-  const SERVICE_ROAD_GRAPH = {
-    nodes: [
-      { id: 'N_W0', x: -1855, z: 428 },
-      { id: 'N_W1', x: -1580, z: 428 },
-      { id: 'N_W2', x: -1340, z: 428 },
-      { id: 'N_W3', x: -1168, z: 428 },
-      { id: 'N_C1', x: -1048, z: 460 },
-      { id: 'N_C2', x: -933,  z: 518 },
-      { id: 'N_C3', x: -824,  z: 592 },
-      { id: 'N_C4', x: -728,  z: 672 },
-      { id: 'N_C5', x: -632,  z: 756 },
-      { id: 'N_F1', x: -530,  z: 692 },
-      { id: 'N_F2', x: -426,  z: 575 },
-      { id: 'N_F3', x: -560,  z: 418 },
-      { id: 'N_F4', x: -742,  z: 260 },
-      { id: 'N_F5', x: -1040, z: 290 },
-      { id: 'N_F6', x: -1460, z: 290 },
-      { id: 'N_F7', x: -1855, z: 290 },
-      { id: 'N_R0', x: -1868, z: 535 },
-      { id: 'N_R1', x: -1520, z: 535 },
-      { id: 'N_R2', x: -1175, z: 535 },
-      { id: 'N_R3', x: -1030, z: 585 },
-      { id: 'N_R4', x: -880,  z: 685 },
-      { id: 'N_R5', x: -715,  z: 835 },
-      { id: 'N_R6', x: -555,  z: 795 },
-      { id: 'N_M1', x: -435,  z: 885 },
-      { id: 'N_M2', x: -292,  z: 858 },
-      { id: 'N_A2_1', x: -196, z: 783 },
-      { id: 'N_A2_2', x: -88,  z: 699 },
-      { id: 'N_A2_3', x: 20,   z: 615 },
-      { id: 'N_A12_C', x: 70,  z: 548 },
-      { id: 'N_A1_1', x: 23,   z: 468 },
-      { id: 'N_A1_2', x: -46,  z: 388 },
-      { id: 'N_A1_3', x: -115, z: 308 },
-      { id: 'N_A1_4', x: -152, z: 294 },
-      { id: 'N_B1', x: -185,  z: 355 },
-      { id: 'N_B2', x: -290,  z: 455 },
-      { id: 'N_B3', x: -420,  z: 580 },
-      { id: 'N_B4', x: -465,  z: 655 },
-      { id: 'N_P3_0', x: 185, z: 512 },
-      { id: 'N_P3_1', x: 292, z: 424 },
-      { id: 'N_P3_2', x: 565, z: 424 },
-      { id: 'N_P3_3', x: 846, z: 424 },
-      { id: 'N_P3_4', x: 862, z: 496 },
-      { id: 'N_P3_5', x: 565, z: 496 },
-      { id: 'N_P3_6', x: 278, z: 496 }
-    ],
-    edges: [
-      ['N_W0', 'N_W1'], ['N_W1', 'N_W2'], ['N_W2', 'N_W3'], ['N_W3', 'N_C1'],
-      ['N_C1', 'N_C2'], ['N_C2', 'N_C3'], ['N_C3', 'N_C4'], ['N_C4', 'N_C5'],
-      ['N_C5', 'N_F1'], ['N_F1', 'N_F2'], ['N_F2', 'N_F3'], ['N_F3', 'N_F4'],
-      ['N_F4', 'N_F5'], ['N_F5', 'N_F6'], ['N_F6', 'N_F7'], ['N_F7', 'N_W0'],
-      ['N_W0', 'N_R0'], ['N_R0', 'N_R1'], ['N_R1', 'N_R2'], ['N_R2', 'N_R3'],
-      ['N_R3', 'N_R4'], ['N_R4', 'N_R5'], ['N_R5', 'N_R6'], ['N_R6', 'N_C5'],
-      ['N_R6', 'N_M1'], ['N_M1', 'N_M2'], ['N_M2', 'N_A2_1'], ['N_A2_1', 'N_A2_2'],
-      ['N_A2_2', 'N_A2_3'], ['N_A2_3', 'N_A12_C'], ['N_A12_C', 'N_A1_1'],
-      ['N_A1_1', 'N_A1_2'], ['N_A1_2', 'N_A1_3'], ['N_A1_3', 'N_A1_4'],
-      ['N_A1_4', 'N_B1'], ['N_B1', 'N_B2'], ['N_B2', 'N_B3'], ['N_B3', 'N_B4'], ['N_B4', 'N_R6'],
-      ['N_A12_C', 'N_P3_0'], ['N_P3_0', 'N_P3_1'],
-      ['N_P3_1', 'N_P3_2'], ['N_P3_2', 'N_P3_3'], ['N_P3_3', 'N_P3_4'],
-      ['N_P3_4', 'N_P3_5'], ['N_P3_5', 'N_P3_6'], ['N_P3_6', 'N_P3_1'], ['N_P3_6', 'N_P3_0']
-    ]
-  };
 
   const BUILDINGS = [
     {
@@ -1616,6 +1585,91 @@ html, body {
   addAir('S_5NM', 'DOĞU 5 NM', 0, D_5NM, 1350, 'outer_nm');
   addAir('S_10NM', 'DOĞU 10 NM', 0, D_10NM, 2600, 'outer_nm');
 
+  // ============================================================================
+  // RUNWAY EXCURSION (PİSTTEN ÇIKMA — SİLİK TURUNCU, SADECE RADAR) & HANGAR ÇEKİM
+  // Symmetric off-runway points from BOTH 03 and 21 ends (left & right) of BOTH runways
+  // ============================================================================
+  // 03R/21L (y=0) — 03R end Left (North grass) & Right (South grass)
+  addGround('EX_03R_L1', 'EX 03R-L1', -1440, -34, 'excursion');
+  addGround('EX_03R_L2', 'EX 03R-L2', -1310, -68, 'excursion');
+  addGround('EX_03R_L3', 'EX 03R-L3', -1170, -96, 'excursion');
+  addGround('EX_03R_L4', 'EX 03R-L4', -1030, -110, 'excursion');
+  addGround('EX_03R_R1', 'EX 03R-R1', -1440, 36, 'excursion');
+  addGround('EX_03R_R2', 'EX 03R-R2', -1310, 74, 'excursion');
+  addGround('EX_03R_R3', 'EX 03R-R3', -1170, 108, 'excursion');
+  addGround('EX_03R_R4', 'EX 03R-R4', -1030, 128, 'excursion');
+  // 03R/21L — Mid-runway excursion pockets
+  addGround('EX_03R_ML1', 'EX 03R-ML', -120, -62, 'excursion');
+  addGround('EX_03R_MR1', 'EX 03R-MR', -120, 68, 'excursion');
+  addGround('EX_21L_ML1', 'EX 21L-ML', 560, 68, 'excursion');
+  addGround('EX_21L_MR1', 'EX 21L-MR', 560, -62, 'excursion');
+  // 03R/21L — 21L end Left (South grass) & Right (North grass)
+  addGround('EX_21L_R1', 'EX 21L-R1', 1440, -34, 'excursion');
+  addGround('EX_21L_R2', 'EX 21L-R2', 1310, -68, 'excursion');
+  addGround('EX_21L_R3', 'EX 21L-R3', 1170, -96, 'excursion');
+  addGround('EX_21L_R4', 'EX 21L-R4', 1030, -110, 'excursion');
+  addGround('EX_21L_L1', 'EX 21L-L1', 1440, 36, 'excursion');
+  addGround('EX_21L_L2', 'EX 21L-L2', 1310, 74, 'excursion');
+  addGround('EX_21L_L3', 'EX 21L-L3', 1170, 108, 'excursion');
+  addGround('EX_21L_L4', 'EX 21L-L4', 1030, 128, 'excursion');
+  // 03R/21L Overrun excursion points
+  addGround('EX_03R_OVR1', 'EX 03R OVR1', -1955, 0, 'excursion');
+  addGround('EX_03R_OVR2', 'EX 03R OVR2', -2060, 26, 'excursion');
+  addGround('EX_21L_OVR1', 'EX 21L OVR1', 1955, 0, 'excursion');
+  addGround('EX_21L_OVR2', 'EX 21L OVR2', 2060, -26, 'excursion');
+
+  // 03L/21R (y=-210) — 03L end Left (North grass) & Right (Median grass)
+  addGround('EX_03L_L1', 'EX 03L-L1', -1440, -246, 'excursion');
+  addGround('EX_03L_L2', 'EX 03L-L2', -1310, -284, 'excursion');
+  addGround('EX_03L_L3', 'EX 03L-L3', -1170, -318, 'excursion');
+  addGround('EX_03L_L4', 'EX 03L-L4', -1030, -345, 'excursion');
+  addGround('EX_03L_R1', 'EX 03L-R1', -1440, -174, 'excursion');
+  addGround('EX_03L_R2', 'EX 03L-R2', -1310, -142, 'excursion');
+  addGround('EX_03L_R3', 'EX 03L-R3', -1170, -118, 'excursion');
+  // 03L/21R — 21R end Right (North grass) & Left (Median grass)
+  addGround('EX_21R_R1', 'EX 21R-R1', 1440, -246, 'excursion');
+  addGround('EX_21R_R2', 'EX 21R-R2', 1310, -284, 'excursion');
+  addGround('EX_21R_R3', 'EX 21R-R3', 1170, -318, 'excursion');
+  addGround('EX_21R_R4', 'EX 21R-R4', 1030, -345, 'excursion');
+  addGround('EX_21R_L1', 'EX 21R-L1', 1440, -174, 'excursion');
+  addGround('EX_21R_L2', 'EX 21R-L2', 1310, -142, 'excursion');
+  addGround('EX_21R_L3', 'EX 21R-L3', 1170, -118, 'excursion');
+  // 03L/21R Overrun excursion points
+  addGround('EX_03L_OVR1', 'EX 03L OVR1', -1955, -210, 'excursion');
+  addGround('EX_03L_OVR2', 'EX 03L OVR2', -2060, -236, 'excursion');
+  addGround('EX_21R_OVR1', 'EX 21R OVR1', 1955, -210, 'excursion');
+  addGround('EX_21R_OVR2', 'EX 21R OVR2', 2060, -236, 'excursion');
+
+  // Technical Hangar & Salvage Tow-In Waypoints (Pull-Back destination points)
+  addGround('HGR_5A_APR', 'HANGAR 5A ÖNÜ', 965, -525, 'excursion');
+  addGround('HGR_5A_IN', 'HANGAR 5A İÇİ', 965, -560, 'excursion');
+  addGround('HGR_5B_APR', 'HANGAR 5B ÖNÜ', 1190, -525, 'excursion');
+  addGround('HGR_5B_IN', 'HANGAR 5B İÇİ', 1190, -560, 'excursion');
+  addGround('TEKNIK_TOW', 'TEKNİK HANGAR', 560, 412, 'excursion');
+
+  // ============================================================================
+  // INNER PATTERN SPARSE PALE-BLUE AIR WAYPOINTS (SADECE RADARDA — HELİ/TRAFİK)
+  // ============================================================================
+  addAir('INP_N1', 'İÇ-K1', -1780, -680, 320, 'inner_pattern');
+  addAir('INP_N2', 'İÇ-K2', -860, -560, 280, 'inner_pattern');
+  addAir('INP_N3', 'İÇ-K3', 180, -620, 280, 'inner_pattern');
+  addAir('INP_N4', 'İÇ-K4', 1180, -560, 280, 'inner_pattern');
+  addAir('INP_N5', 'İÇ-K5', 1940, -760, 340, 'inner_pattern');
+  addAir('INP_N6', 'İÇ-K6', -1120, -900, 400, 'inner_pattern');
+  addAir('INP_N7', 'İÇ-K7', 740, -900, 400, 'inner_pattern');
+  addAir('INP_S1', 'İÇ-G1', -1780, 720, 320, 'inner_pattern');
+  addAir('INP_S2', 'İÇ-G2', -780, 880, 360, 'inner_pattern');
+  addAir('INP_S3', 'İÇ-G3', 220, 680, 300, 'inner_pattern');
+  addAir('INP_S4', 'İÇ-G4', 1240, 640, 300, 'inner_pattern');
+  addAir('INP_S5', 'İÇ-G5', 1940, 760, 340, 'inner_pattern');
+  addAir('INP_S6', 'İÇ-G6', -140, 940, 400, 'inner_pattern');
+  addAir('INP_S7', 'İÇ-G7', 1480, 940, 400, 'inner_pattern');
+  addAir('INP_RWY_N1', 'PİST-K1', -1180, -345, 160, 'inner_pattern');
+  addAir('INP_RWY_N2', 'PİST-K2', 640, -345, 160, 'inner_pattern');
+  addAir('INP_RWY_S1', 'PİST-G1', -1180, 128, 160, 'inner_pattern');
+  addAir('INP_RWY_S2', 'PİST-G2', 780, 128, 160, 'inner_pattern');
+
+
 
   // ============================================================================
   // HOLDING-POINT RUNWAY ENTRY HEADINGS + 2 EQUAL-INTERVAL INTERMEDIATE NODES
@@ -1772,7 +1826,13 @@ html, body {
   addSubNodesAlongChain(['NDW_1', 'NDW_2', 'NDW_3', 'NDW_4', 'NDW_5', 'NDW_6', 'NDW_7', 'NDW_8', 'NDW_9'], 'pattern', false);
   addSubNodesAlongChain(['SDW_1', 'SDW_2', 'SDW_3', 'SDW_4', 'SDW_5', 'SDW_6', 'SDW_7', 'SDW_8', 'SDW_9'], 'pattern', false);
 
-  // Tag every stand with exact nose-in heading & whether it has a passenger jetbridge vs open remote stand
+  // Tag every stand with exact nose-in heading, jetbridge linkage & active fuel tanker stands
+  const FUEL_STAND_NUMS = new Set(['104', '108', '114', '202', '205', '2', '5', '10', '13', '18', '21', '502']);
+  JETBRIDGES.forEach((jb, idx) => {
+    jb.id = `JB_${idx}`;
+    jb.standId = null;
+  });
+
   WAYPOINTS.forEach((wp) => {
     if (wp.category === 'stand') {
       if (wp.apronId === 'APRON_3') {
@@ -1784,17 +1844,19 @@ html, body {
       } else {
         wp.standNoseAngleRad = Math.PI / 2;
       }
-      let matchJb = null;
-      let bestJbD = 36;
-      JETBRIDGES.forEach((jb, jbIdx) => {
-        const d = Math.hypot(jb.x2 - wp.x, jb.y2 - wp.y);
-        if (d < bestJbD) {
-          bestJbD = d;
-          matchJb = jbIdx;
+      let bestJb = null;
+      let bestD = 34;
+      for (let j = 0; j < JETBRIDGES.length; j++) {
+        const d = Math.hypot(JETBRIDGES[j].x2 - wp.x, JETBRIDGES[j].y2 - wp.y);
+        if (d < bestD) {
+          bestD = d;
+          bestJb = JETBRIDGES[j];
         }
-      });
-      wp.hasJetbridge = matchJb !== null;
-      wp.jetbridgeIndex = matchJb;
+      }
+      wp.hasJetbridge = !!bestJb;
+      wp.jetbridgeId = bestJb ? bestJb.id : null;
+      if (bestJb) bestJb.standId = wp.id;
+      wp.hasFuelService = FUEL_STAND_NUMS.has(String(wp.standNum || ''));
     }
   });
 
@@ -1808,87 +1870,6 @@ html, body {
     let mag = (33 + degFromPlusX) % 360;
     if (mag <= 0) mag += 360;
     return mag;
-  }
-
-  // ============================================================================
-  // ANKARA ESENBOĞA (LTAC — 40.1281°N, 32.9951°E) REAL-TIME SOLAR POSITION ENGINE
-  // Transforms true compass solar azimuth & elevation into LTAC Runway 033° (+X) 3D space!
-  // ============================================================================
-  function computeEsenbogaSun(localHourTRT, dayOfYear, lightingMode) {
-    const mode = String(lightingMode || 'AUTO').toUpperCase();
-    let effHour = typeof localHourTRT === 'number' && !Number.isNaN(localHourTRT) ? ((localHourTRT % 24) + 24) % 24 : 13.5;
-
-    if (mode === 'DAY') {
-      if (effHour < 9.0 || effHour > 16.0) effHour = 13.5;
-    } else if (mode === 'DAWN') {
-      effHour = 6.35;
-    } else if (mode === 'DUSK') {
-      effHour = 18.15;
-    } else if (mode === 'NIGHT') {
-      effHour = 22.5;
-    }
-
-    const doy = typeof dayOfYear === 'number' ? dayOfYear : Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
-    const latRad = (40.1281 * Math.PI) / 180;
-    const lonDeg = 32.9951;
-    const declRad = (23.44 * Math.PI / 180) * Math.sin(((2 * Math.PI) / 365) * (doy - 81));
-    const B = ((2 * Math.PI) / 365) * (doy - 81);
-    const eotMin = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
-    const solarTimeHr = effHour + (4 * (lonDeg - 45) + eotMin) / 60;
-    const hourAngleRad = ((solarTimeHr - 12) * 15 * Math.PI) / 180;
-
-    const sinElev = Math.sin(latRad) * Math.sin(declRad) + Math.cos(latRad) * Math.cos(declRad) * Math.cos(hourAngleRad);
-    const elevRad = Math.asin(Math.max(-1, Math.min(1, sinElev)));
-    const elevDeg = (elevRad * 180) / Math.PI;
-
-    const cosElev = Math.max(0.001, Math.cos(elevRad));
-    let cosAz = (Math.sin(declRad) - Math.sin(latRad) * Math.sin(elevRad)) / (Math.cos(latRad) * cosElev);
-    cosAz = Math.max(-1, Math.min(1, cosAz));
-    let azDeg = (Math.acos(cosAz) * 180) / Math.PI;
-    if (hourAngleRad > 0) azDeg = 360 - azDeg;
-
-    const worldAngRad = ((azDeg - 38) * Math.PI) / 180;
-    const sx = Math.cos(elevRad) * Math.cos(worldAngRad);
-    const sy = Math.sin(elevRad);
-    const sz = Math.cos(elevRad) * Math.sin(worldAngRad);
-
-    const nightFactor = mode === 'NIGHT'
-      ? 1.0
-      : mode === 'DAY'
-      ? 0.0
-      : Math.max(0, Math.min(1, (6.0 - elevDeg) / 13.0));
-    const dawnDuskFactor = mode === 'NIGHT' || mode === 'DAY'
-      ? 0.0
-      : Math.max(0, Math.min(1, 1.0 - Math.abs(elevDeg - 2.0) / 11.5));
-
-    const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-
-    let sunColor = lerp3(lerp3([1.02, 0.98, 0.91], [1.05, 0.62, 0.30], dawnDuskFactor), [0.22, 0.30, 0.48], nightFactor);
-    let hemiSky = lerp3(lerp3([0.88, 0.93, 0.98], [0.76, 0.58, 0.52], dawnDuskFactor), [0.11, 0.16, 0.25], nightFactor);
-    let hemiGround = lerp3(lerp3([0.64, 0.66, 0.68], [0.44, 0.36, 0.32], dawnDuskFactor), [0.07, 0.09, 0.14], nightFactor);
-    let fogColor = lerp3(lerp3([0.73, 0.80, 0.88], [0.82, 0.56, 0.42], dawnDuskFactor), [0.05, 0.08, 0.14], nightFactor);
-    let skyZenith = lerp3(lerp3([0.15, 0.40, 0.76], [0.18, 0.28, 0.52], dawnDuskFactor), [0.02, 0.04, 0.09], nightFactor);
-    let skyHorizon = lerp3(lerp3([0.72, 0.80, 0.89], [0.95, 0.56, 0.34], dawnDuskFactor), [0.06, 0.10, 0.17], nightFactor);
-
-    let lightPhase = 'GÜNDÜZ';
-    if (nightFactor > 0.72) lightPhase = 'GECE';
-    else if (dawnDuskFactor > 0.35) lightPhase = effHour < 12 ? 'ŞAFAK' : 'GÜN BATIMI';
-
-    return {
-      sunDir: [sx, sy, sz],
-      elevDeg: Math.round(elevDeg * 10) / 10,
-      azDeg: Math.round(azDeg * 10) / 10,
-      effHour,
-      lightPhase,
-      nightFactor,
-      dawnDuskFactor,
-      sunColor,
-      hemiSky,
-      hemiGround,
-      fogColor,
-      skyZenith,
-      skyHorizon
-    };
   }
 
   function magHeadingToVector(magDeg) {
@@ -1924,16 +1905,15 @@ html, body {
     JETBRIDGES,
     FLOODLIGHTS,
     SERVICE_ROADS,
-    SERVICE_ROAD_GRAPH,
     BUILDINGS,
     PATTERN_LINES,
     WAYPOINTS,
     WAYPOINT_MAP,
     vectorToMagHeading,
-    magHeadingToVector,
-    computeEsenbogaSun
+    magHeadingToVector
   };
 });
+
 </script>
   <script>
 /**
@@ -2040,6 +2020,78 @@ html, body {
       hhmm: `${pad(zHour)}:${pad(zMin)}`,
       hhmmss: `${pad(zHour)}:${pad(zMin)}:${pad(zSec)}`,
       compact: `${pad(zHour)}${pad(zMin)}Z`
+    };
+  }
+
+  // Real astronomical solar position calculator for Ankara Esenboğa Airport (LTAC: 39.949°N, 32.995°E, UTC+3)
+  function computeLTACSunState(envCfg) {
+    const cfg = envCfg || {};
+    const now = new Date();
+    let localMins;
+    if (cfg.lightingMode === 'DAY') {
+      localMins = 13 * 60 + 15; // High bright afternoon sun
+    } else if (cfg.lightingMode === 'SUNSET') {
+      localMins = 18 * 60 + 15; // Golden dusk / long realistic shadows
+    } else if (cfg.lightingMode === 'NIGHT') {
+      localMins = 22 * 60 + 30; // Full night operations
+    } else if (cfg.timeMode === 'MANUAL' && typeof cfg.manualTimeMin === 'number') {
+      localMins = ((cfg.manualTimeMin % 1440) + 1440) % 1440;
+    } else {
+      // Real-time Ankara (UTC+3) local time
+      const utcMins = now.getUTCHours() * 60 + now.getUTCMinutes() + now.getUTCSeconds() / 60;
+      localMins = (utcMins + 180) % 1440;
+    }
+
+    const latRad = (39.949 * Math.PI) / 180;
+    const lonDeg = 32.995;
+    const startOfYear = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+    const dayOfYear = Math.max(1, Math.min(366, Math.floor((Date.now() - startOfYear.getTime()) / 86400000) + 1));
+
+    // Solar declination & equation of time (Spencer approximation)
+    const declRad = (23.44 * Math.PI / 180) * Math.sin(((2 * Math.PI) / 365) * (dayOfYear - 81));
+    const bRad = ((2 * Math.PI) / 365) * (dayOfYear - 81);
+    const eqTimeMin = 9.87 * Math.sin(2 * bRad) - 7.53 * Math.cos(bRad) - 1.5 * Math.sin(bRad);
+
+    // True solar time at LTAC (standard meridian for UTC+3 is 45°E)
+    const trueSolarMin = localMins + 4 * (lonDeg - 45) + eqTimeMin;
+    const hourAngleRad = (((trueSolarMin / 4) - 180) * Math.PI) / 180;
+
+    const sinElev = Math.max(-1, Math.min(1,
+      Math.sin(latRad) * Math.sin(declRad) + Math.cos(latRad) * Math.cos(declRad) * Math.cos(hourAngleRad)
+    ));
+    const elevRad = Math.asin(sinElev);
+    const elevDeg = (elevRad * 180) / Math.PI;
+
+    const cosElev = Math.max(0.0001, Math.cos(elevRad));
+    const cosAz = Math.max(-1, Math.min(1,
+      (Math.sin(declRad) - Math.sin(latRad) * sinElev) / (Math.cos(latRad) * cosElev)
+    ));
+    let azimDeg = (Math.acos(cosAz) * 180) / Math.PI;
+    if (hourAngleRad > 0) azimDeg = 360 - azimDeg;
+
+    // Convert geographic azimuth into LTAC world space (Runway 03 points along +X = 033° mag / ~038° true)
+    const hVec = AIRPORT.magHeadingToVector((azimDeg - 5 + 360) % 360);
+    const sx = hVec.dx * Math.cos(elevRad);
+    const sy = Math.sin(elevRad);
+    const sz = hVec.dy * Math.cos(elevRad);
+
+    const daylightFactor = Math.max(0, Math.min(1, (elevDeg + 4) / 22));
+    const nightFactor = Math.max(0, Math.min(1, (6 - elevDeg) / 14));
+    const twilightFactor = Math.max(0, Math.min(1, 1 - Math.abs(elevDeg - 3) / 12));
+
+    const hh = Math.floor(localMins / 60) % 24;
+    const mm = Math.floor(localMins % 60);
+    const pad = (n) => String(n).padStart(2, '0');
+
+    return {
+      localMins: Math.round(localMins),
+      clockHHMM: `${pad(hh)}:${pad(mm)}`,
+      elevDeg: Math.round(elevDeg * 10) / 10,
+      azimDeg: Math.round(azimDeg * 10) / 10,
+      sunDir: [Math.round(sx * 1000) / 1000, Math.round(sy * 1000) / 1000, Math.round(sz * 1000) / 1000],
+      daylightFactor: Math.round(daylightFactor * 1000) / 1000,
+      twilightFactor: Math.round(twilightFactor * 1000) / 1000,
+      nightFactor: Math.round(nightFactor * 1000) / 1000
     };
   }
 
@@ -2919,7 +2971,7 @@ html, body {
   // ============================================================================
   // SIMULATION WORLD INSTANCE
   // ============================================================================
-  function createSimulationWorld(initialOpts = {}) {
+  function createSimulationWorld() {
     let simSpeed = 1.0;
     let simPaused = false;
     let nextAcSeq = 10;
@@ -2935,7 +2987,9 @@ html, body {
     // Admin/Instructor Permissions for 3D Tower POV (locked by default until admin enables from Radar!)
     const towerPermissions = {
       allowPovHeight: false,
-      allowBirdsEye: false
+      allowBirdsEye: false,
+      allowZoom: true,
+      allowLabels: true
     };
 
     // Shared Digital Strip Holder Board (3 Columns: 0=Left, 1=Middle, 2=Right)
@@ -2973,30 +3027,48 @@ html, body {
       visibility: 9999
     };
 
-    const weather = {
-      precip: 'NONE',
-      wetGround: false,
-      reflectionsOn: true,
-      cloudCover: 'SCT',
-      fogLevel: 'NONE',
-      birds: 'NONE',
-      birdDensity: 'MED'
+    const weather = { precip: 'NONE', wetGround: false, reflectionsOn: true, snowAccum: 0 };
+    const environment = {
+      timeMode: 'REALTIME',
+      manualTimeMin: 795,
+      lightingMode: 'AUTO',
+      cloudCover: 0.35,
+      birdsSeagull: false,
+      birdsStork: false,
+      birdIntensity: 2,
+      soundEnabled: true,
+      soundVolume: 0.48
     };
-    const initTimeMode = (initialOpts && initialOpts.timeMode === 'CUSTOM') ? 'CUSTOM' : 'REALTIME';
-    const initHour = (initialOpts && typeof initialOpts.customHour === 'number' && !Number.isNaN(initialOpts.customHour))
-      ? Math.max(0, Math.min(23.98, initialOpts.customHour))
-      : 13.5;
-    const initLight = (initialOpts && ['AUTO', 'DAY', 'DAWN', 'DUSK', 'NIGHT'].includes(String(initialOpts.lightingMode || '').toUpperCase()))
-      ? String(initialOpts.lightingMode).toUpperCase()
-      : 'AUTO';
-    const timeEnv = { timeMode: initTimeMode, customHour: initHour, lightingMode: initLight };
+    function computeCurrentClockSecOfDay() {
+      if (environment.timeMode === 'MANUAL') {
+        return ((environment.manualTimeMin || 0) * 60) % 86400;
+      }
+      const d = new Date();
+      return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    }
+    let simStartClockSec = computeCurrentClockSecOfDay();
+    // Load optional pre-launch Time / Lighting preference saved from Contro Hub (index.html)
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const savedRaw = localStorage.getItem('contro_launch_env');
+        if (savedRaw) {
+          const parsed = JSON.parse(savedRaw);
+          if (parsed && typeof parsed === 'object') {
+            if (['REALTIME', 'MANUAL'].includes(parsed.timeMode)) environment.timeMode = parsed.timeMode;
+            if (typeof parsed.manualTimeMin === 'number') environment.manualTimeMin = Math.max(0, Math.min(1439, Math.round(parsed.manualTimeMin)));
+            if (['AUTO', 'DAY', 'SUNSET', 'NIGHT'].includes(parsed.lightingMode)) environment.lightingMode = parsed.lightingMode;
+            if (typeof parsed.cloudCover === 'number') environment.cloudCover = Math.max(0, Math.min(1, parsed.cloudCover));
+          }
+        }
+      }
+    } catch (_e) {}
+
+    const jetbridgeModes = { all: 'AUTO', perStand: {} };
+    const returningPushbacks = [];
+    let nextPbrSeq = 1;
     const puddles = [];
     const constructionZones = [];
     let nextConstrSeq = 1;
-    const departingCrew = [];
-    let nextCrewSeq = 1;
-    const returningTugs = [];
-    let nextTugSeq = 1;
     const aircraftMap = new Map();
 
     function stepLiveWind(realDt) {
@@ -3247,19 +3319,17 @@ html, body {
         smokeOn: !!cfg.smokeOn,
         fireOn: !!cfg.fireOn,
         crashed: false,
+        damageState: 'INTACT',
+        pullbackActive: false,
+        foamActive: false,
+        foamTarget: null,
         taxiYielding: false,
         yieldToCallsign: '',
         isLandingPhase: false,
         pushbackActive: false,
         tugPos: null,
         walkerPos: null,
-        wingWalkerPos: null,
         pbWalkDist: 0,
-        gsePhase: (!isVeh && !isAirSpawn && wp && wp.category === 'stand') ? 'APPROACHING' : 'NONE',
-        gseProgress: 0,
-        gseCleared: false,
-        gseSeed: (nextAcSeq * 1.732) % 100,
-        isRefueling: typeof cfg.isRefueling === 'boolean' ? cfg.isRefueling : (!isVeh && (nextAcSeq % 2 === 1)),
         heliHoverTaxiMode: false,
 
         activeCommand: cfg.activeCommand || (isAirSpawn ? 'FLY' : 'IDLE'),
@@ -3353,18 +3423,9 @@ html, body {
       ac.lineupFinalHeading = null;
       ac.taxiYielding = false;
       ac.yieldToCallsign = '';
-      ac.pushbackActive = false;
+      ac.pushbackActive = false; ac.pullbackActive = false;
       ac.tugPos = null;
       ac.walkerPos = null;
-      ac.wingWalkerPos = null;
-      ac.gseCleared = false;
-      if (!env.isVehicle && targetWp.type === 'ground' && targetWp.category === 'stand') {
-        ac.gsePhase = 'APPROACHING';
-        ac.gseProgress = 0;
-      } else {
-        ac.gsePhase = 'NONE';
-        ac.gseProgress = 0;
-      }
       if (ac.crashed) {
         ac.crashed = false;
         ac.fireOn = false;
@@ -3473,7 +3534,7 @@ html, body {
         return teleportAndResumeAircraft(ac, waypointInputs);
       }
 
-      if (ac.crashed) {
+      if (ac.crashed && cmd !== 'PULLBACK') {
         return {
           ok: false,
           error: `${ac.callsign} kaza-kırım geçirdi ve hareket edemez! Kaldırmak için KILL veya kurtarmak için IŞINLA kullanın.`
@@ -3497,20 +3558,11 @@ html, body {
         };
       }
 
-      // Any non-pushback command detaches pushback tug & crew cleanly
+      // Any non-pushback command detaches pushback tug & headset technician cleanly
       if (cmd !== 'PUSHBACK') {
         ac.pushbackActive = false;
         ac.tugPos = null;
         ac.walkerPos = null;
-        ac.wingWalkerPos = null;
-      }
-      if (cmd === 'TAXI' || cmd === 'LINEUP' || cmd === 'FLY' || cmd === 'PUSHBACK') {
-        if (ac.gseProgress > 0.01) {
-          ac.gsePhase = 'DEPARTING';
-        } else {
-          ac.gsePhase = 'CLEARED';
-        }
-        ac.gseCleared = true;
       }
 
       // --- HELICOPTER VERTICAL TAKEOFF (LOW 30m HOVER-TAXI & NORMAL 120m) & VERTICAL LANDING ---
@@ -3552,6 +3604,43 @@ html, body {
       }
 
       // --- REALISTIC PUSHBACK WITH AUTOMATIC PUSHBACK TUG ---
+      // --- PULLBACK (ÖNDEN İLERİ ÇEKME — Kaza/Kırım veya Söndürülmüş Uçağı Hangara Çekme) ---
+      if (cmd === 'PULLBACK') {
+        if (env.isHeli) return { ok: false, error: 'Helikopterler pull-back yapmaz.' };
+        if (isCurrentlyAirborne) return { ok: false, error: 'Havadaki uçağa PULL-BACK verilemez!' };
+        if (validWaypoints.length === 0) return { ok: false, error: 'PULL-BACK için haritadan en az 1 yer/excursion/hangar noktası seçin!' };
+        if (validWaypoints.some((w) => w.type === 'air')) return { ok: false, error: 'PULL-BACK rotasında mavi hava noktası kullanılamaz!' };
+        const resolvedRoute = validWaypoints.map((w) => ({
+          id: w.id, label: w.label, x: w.x, y: w.y, z: 0, type: 'ground', category: w.category || 'taxi'
+        }));
+        const pullEnv = { ...env, taxiFilletRadiusM: 18 };
+        const spline = buildFilletPath({ x: ac.x, y: ac.y }, resolvedRoute, true, pullEnv);
+        const typeMeta = AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType] || { lengthM: 36 };
+        const noseDist = typeMeta.lengthM * 0.54 + 5.2;
+        const leftX = Math.sin(ac.headingRad);
+        const leftY = -Math.cos(ac.headingRad);
+        ac.activeCommand = 'PULLBACK';
+        ac.pullbackActive = true;
+        ac.pushbackActive = false;
+        ac.pbWalkDist = 0;
+        ac.spline = spline;
+        ac.splineS = 0;
+        ac.routePoints = resolvedRoute;
+        ac.routeIndex = 0;
+        ac.tugPos = {
+          x: Math.round((ac.x + Math.cos(ac.headingRad) * noseDist) * 10) / 10,
+          y: Math.round((ac.y + Math.sin(ac.headingRad) * noseDist) * 10) / 10,
+          headingRad: ac.headingRad
+        };
+        ac.walkerPos = {
+          x: Math.round((ac.x + Math.cos(ac.headingRad) * (noseDist - 1.5) + leftX * 4.8) * 10) / 10,
+          y: Math.round((ac.y + Math.sin(ac.headingRad) * (noseDist - 1.5) + leftY * 4.8) * 10) / 10,
+          headingRad: ac.headingRad,
+          walkPhase: 0
+        };
+        return { ok: true, label: `🚜 PULL-BACK (${resolvedRoute.map((r) => r.label).join(' → ')})` };
+      }
+
       if (cmd === 'PUSHBACK') {
         if (env.isHeli) {
           return { ok: false, error: 'Helikopterler pushback yapmaz; V-TO AZ (30m) ile hover taksi yapabilirsiniz.' };
@@ -3608,28 +3697,33 @@ html, body {
         const noseDist = typeMeta.lengthM * 0.54 + 4.8;
         const leftX = Math.sin(ac.headingRad);
         const leftY = -Math.cos(ac.headingRad);
+        // Find nearest stand so Pushback Tug & Technician can drive safely back to that stand's GSE box after disconnecting!
         let originStand = null;
-        let bestOriginD = 48;
+        let minStD = 55;
         for (const wp of AIRPORT.WAYPOINTS) {
           if (wp.category === 'stand') {
-            const d = Math.hypot(wp.x - ac.x, wp.y - ac.y);
-            if (d < bestOriginD) { bestOriginD = d; originStand = wp; }
+            const sd = Math.hypot(wp.x - ac.x, wp.y - ac.y);
+            if (sd < minStD) { minStD = sd; originStand = wp; }
           }
         }
-        const stAng = originStand && typeof originStand.standNoseAngleRad === 'number' ? originStand.standNoseAngleRad : ac.headingRad;
-        const stFx = Math.cos(stAng), stFy = Math.sin(stAng);
-        const stRx = -stFy, stRy = stFx;
-        const baseSx = originStand ? originStand.x : ac.x;
-        const baseSy = originStand ? originStand.y : ac.y;
-        ac.pbOriginSafe = {
-          tugX: Math.round(baseSx + stFx * 13.5 + stRx * 14.2),
-          tugY: Math.round(baseSy + stFy * 13.5 + stRy * 14.2),
-          tugHdg: normalizeAngle(stAng + Math.PI),
-          crewX: Math.round(baseSx + stFx * 11.5 + stRx * 17.5),
-          crewY: Math.round(baseSy + stFy * 11.5 + stRy * 17.5),
-          standX: baseSx,
-          standY: baseSy
-        };
+        if (originStand) {
+          const nAng = typeof originStand.standNoseAngleRad === 'number' ? originStand.standNoseAngleRad : ac.headingRad;
+          const fx = Math.cos(nAng), fy = Math.sin(nAng);
+          const rx = -fy, ry = fx; // Starboard GSE safe box (13m forward, 14.5m starboard)
+          ac.pbReturnTarget = {
+            standId: originStand.id,
+            x: Math.round((originStand.x + fx * 13.0 + rx * 14.2) * 10) / 10,
+            y: Math.round((originStand.y + fy * 13.0 + ry * 14.2) * 10) / 10,
+            headingRad: normalizeAngle(nAng + Math.PI)
+          };
+        } else {
+          ac.pbReturnTarget = {
+            standId: null,
+            x: Math.round((ac.x + Math.cos(ac.headingRad) * (noseDist + 6) - leftX * 12) * 10) / 10,
+            y: Math.round((ac.y + Math.sin(ac.headingRad) * (noseDist + 6) - leftY * 12) * 10) / 10,
+            headingRad: normalizeAngle(ac.headingRad + Math.PI)
+          };
+        }
         ac.activeCommand = 'PUSHBACK';
         ac.pushbackActive = true;
         ac.pbWalkDist = 0;
@@ -3643,16 +3737,6 @@ html, body {
           y: Math.round((ac.y + Math.sin(ac.headingRad) * (noseDist + 1.4) + leftY * 4.6) * 10) / 10,
           headingRad: normalizeAngle(ac.headingRad + Math.PI - 0.35),
           walkPhase: 0
-        };
-        // Engine-clearance safety controller positioned ahead of starboard/pushback-side engine intake!
-        const engFwd = typeMeta.lengthM * 0.16;
-        const engOut = Math.max(9.5, (typeMeta.spanM || 35) * 0.30);
-        ac.wingWalkerPos = {
-          x: Math.round((ac.x + Math.cos(ac.headingRad) * engFwd - leftX * engOut) * 10) / 10,
-          y: Math.round((ac.y + Math.sin(ac.headingRad) * engFwd - leftY * engOut) * 10) / 10,
-          headingRad: normalizeAngle(ac.headingRad + Math.PI + 0.25),
-          walkPhase: 0,
-          side: 1
         };
         ac.activeRoute = resolvedRoute;
         ac.routeIndex = 0;
@@ -4320,15 +4404,87 @@ html, body {
       const env = getEnvelope(ac);
       const prevZ = ac.z;
 
-      // 0. CRASHED (Stopped dead and burning)
-      if (ac.crashed || ac.activeCommand === 'CRASHED') {
+      // 0. CRASHED (Stopped dead unless towed via PULLBACK; respects manual fire extinguish!)
+      if ((ac.crashed || ac.activeCommand === 'CRASHED') && ac.activeCommand !== 'PULLBACK') {
         ac.speedKt = 0;
         ac.z = 0;
         ac.vzMps = 0;
         ac.pitchDeg = 0;
         ac.bankDeg = 0;
-        ac.fireOn = true;
-        ac.smokeOn = true;
+        finalizeMetrics(ac, prevZ, dt);
+        return;
+      }
+
+      // 0a. REALISTIC PULL-BACK (Forward nose-first towing by Pushback Tug — works for salvage/hangar tow!)
+      if (ac.activeCommand === 'PULLBACK' && ac.spline && ac.splineS < ac.spline.totalLen) {
+        const sp = ac.spline;
+        const remTotal = sp.totalLen - ac.splineS;
+        const cur2D = evalSpline2D(sp.pieces, sp.totalLen, ac.splineS);
+        const isTightCurve = Number.isFinite(cur2D.radius) && cur2D.radius < 45;
+        let desiredKt = isTightCurve ? 3.8 : 5.6;
+        if (remTotal < 18) desiredKt = Math.max(1.8, desiredKt * (remTotal / 18));
+        if (ac.customSpeedKt !== null) desiredKt = Math.max(0, Math.min(12, ac.customSpeedKt));
+        if (ac.speedKt < desiredKt) ac.speedKt = Math.min(desiredKt, ac.speedKt + 3.4 * dt);
+        else ac.speedKt = Math.max(desiredKt, ac.speedKt - 6.0 * dt);
+
+        const stepM = ac.speedKt * KT_TO_MPS * dt;
+        const nextS = Math.min(sp.totalLen, ac.splineS + stepM);
+        const next2D = evalSpline2D(sp.pieces, sp.totalLen, nextS);
+
+        ac.splineS = nextS;
+        ac.x = next2D.x;
+        ac.y = next2D.y;
+        ac.z = 0;
+        ac.vzMps = 0;
+        ac.pitchDeg = 0;
+        ac.bankDeg = 0;
+        ac.headingRad = normalizeAngle(ac.headingRad + Math.max(-0.55 * dt, Math.min(0.55 * dt, angleDiff(next2D.headingRad, ac.headingRad))));
+
+        const typeMeta = AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType] || { lengthM: 36 };
+        const noseDist = typeMeta.lengthM * 0.54 + 5.2;
+        const leftX = Math.sin(ac.headingRad);
+        const leftY = -Math.cos(ac.headingRad);
+        ac.pbWalkDist = (ac.pbWalkDist || 0) + stepM;
+        ac.pullbackActive = true;
+        ac.tugPos = {
+          x: Math.round((ac.x + Math.cos(ac.headingRad) * noseDist) * 10) / 10,
+          y: Math.round((ac.y + Math.sin(ac.headingRad) * noseDist) * 10) / 10,
+          headingRad: ac.headingRad
+        };
+        ac.walkerPos = {
+          x: Math.round((ac.x + Math.cos(ac.headingRad) * (noseDist - 1.5) + leftX * 4.8) * 10) / 10,
+          y: Math.round((ac.y + Math.sin(ac.headingRad) * (noseDist - 1.5) + leftY * 4.8) * 10) / 10,
+          headingRad: ac.headingRad,
+          walkPhase: Math.round(ac.pbWalkDist * 2.1 * 100) / 100
+        };
+
+        if (ac.splineS >= sp.totalLen - 0.35) {
+          ac.speedKt = 0;
+          ac.pullbackActive = false;
+          ac.spline = null;
+          ac.routePoints = [];
+          ac.activeCommand = ac.crashed ? 'CRASHED' : 'IDLE';
+          if (ac.tugPos) {
+            if (returningPushbacks.length >= 12) returningPushbacks.shift();
+            returningPushbacks.push({
+              id: `PBR_${nextPbrSeq++}`,
+              standId: null,
+              x: ac.tugPos.x,
+              y: ac.tugPos.y,
+              headingRad: ac.tugPos.headingRad,
+              walkerX: ac.walkerPos ? ac.walkerPos.x : ac.tugPos.x + 3.5,
+              walkerY: ac.walkerPos ? ac.walkerPos.y : ac.tugPos.y + 3.5,
+              walkerHdg: ac.walkerPos ? ac.walkerPos.headingRad : ac.tugPos.headingRad,
+              targetX: ac.tugPos.x + Math.cos(ac.headingRad + 1.15) * 28,
+              targetY: ac.tugPos.y + Math.sin(ac.headingRad + 1.15) * 28,
+              targetHdg: normalizeAngle(ac.headingRad + Math.PI),
+              walkPhase: ac.walkerPos ? ac.walkerPos.walkPhase : 0,
+              parkedTimer: 0
+            });
+          }
+          ac.tugPos = null;
+          ac.walkerPos = null;
+        }
         finalizeMetrics(ac, prevZ, dt);
         return;
       }
@@ -4392,18 +4548,6 @@ html, body {
           walkPhase: Math.round(ac.pbWalkDist * 100) / 100
         };
 
-        // Engine-clearance safety controller walks strictly ahead of engine intake, aligned with pushback direction!
-        const engFwd = typeMeta.lengthM * 0.16;
-        const engOut = Math.max(9.5, (typeMeta.spanM || 35) * 0.30);
-        const turnBias = Math.abs(hDiff) > 0.04 ? (hDiff > 0 ? 1 : -1) : 1;
-        ac.wingWalkerPos = {
-          x: Math.round((ac.x + Math.cos(ac.headingRad) * engFwd - leftX * engOut * turnBias) * 10) / 10,
-          y: Math.round((ac.y + Math.sin(ac.headingRad) * engFwd - leftY * engOut * turnBias) * 10) / 10,
-          headingRad: normalizeAngle(next2D.heading),
-          walkPhase: Math.round((ac.pbWalkDist * 1.05 + 0.9) * 100) / 100,
-          side: turnBias
-        };
-
         let passedIdx = 0;
         for (const st of sp.stations) {
           if (st.wpIndex >= 0 && ac.splineS >= st.s - 12) passedIdx = st.wpIndex + 1;
@@ -4411,55 +4555,34 @@ html, body {
         ac.routeIndex = Math.min(ac.activeRoute.length, passedIdx);
 
         if (ac.splineS >= sp.totalLen - 0.5) {
-          const fx = Math.cos(ac.headingRad);
-          const fy = Math.sin(ac.headingRad);
-          const sx = -fy;
-          const sy = fx;
-          const fallbackTugX = Math.round(ac.x + fx * 14 + sx * 24);
-          const fallbackTugY = Math.round(ac.y + fy * 14 + sy * 24);
-          const origSafe = ac.pbOriginSafe || {
-            tugX: fallbackTugX, tugY: fallbackTugY,
-            tugHdg: normalizeAngle(ac.headingRad + Math.PI),
-            crewX: Math.round(fallbackTugX + sx * 3.5),
-            crewY: Math.round(fallbackTugY + sy * 3.5),
-            standX: ac.x, standY: ac.y
-          };
-          const clearWpX = Math.round((ac.tugPos ? ac.tugPos.x : ac.x) + fx * 10 + sx * 12);
-          const clearWpY = Math.round((ac.tugPos ? ac.tugPos.y : ac.y) + fy * 10 + sy * 12);
-          if (ac.tugPos) {
-            returningTugs.push({
-              id: `RTUG_${nextTugSeq++}`,
-              x: ac.tugPos.x, y: ac.tugPos.y, headingRad: ac.tugPos.headingRad,
-              midX: clearWpX, midY: clearWpY,
-              targetX: origSafe.tugX, targetY: origSafe.tugY, parkHdg: origSafe.tugHdg,
-              speedMps: 0, wheelSpin: 0, state: 'UNHOOKING', waitSec: 0
-            });
-            while (returningTugs.length > 16) returningTugs.shift();
-          }
-          if (ac.walkerPos) {
-            departingCrew.push({
-              id: `CRW_${nextCrewSeq++}`, role: 'HEADSET',
-              x: ac.walkerPos.x, y: ac.walkerPos.y,
-              midX: clearWpX, midY: clearWpY,
-              targetX: origSafe.crewX, targetY: origSafe.crewY,
-              faceX: origSafe.standX, faceY: origSafe.standY,
-              headingRad: ac.walkerPos.headingRad, walkPhase: ac.walkerPos.walkPhase || 0,
-              state: 'WALKING_AWAY', stayParked: true, waitAgeSec: 0
+          // Detach tug & walking technician and send them safely driving/walking back to the stand's safe GSE parking box!
+          if (ac.tugPos && ac.pbReturnTarget) {
+            // Remove any previous parked tug already sitting in the exact same stand GSE box
+            if (ac.pbReturnTarget.standId) {
+              for (let ri = returningPushbacks.length - 1; ri >= 0; ri--) {
+                if (returningPushbacks[ri].standId === ac.pbReturnTarget.standId) {
+                  returningPushbacks.splice(ri, 1);
+                }
+              }
+            }
+            if (returningPushbacks.length >= 12) returningPushbacks.shift();
+            returningPushbacks.push({
+              id: `PBR_${nextPbrSeq++}`,
+              standId: ac.pbReturnTarget.standId || null,
+              x: ac.tugPos.x,
+              y: ac.tugPos.y,
+              headingRad: ac.tugPos.headingRad,
+              walkerX: ac.walkerPos ? ac.walkerPos.x : ac.tugPos.x + 3.5,
+              walkerY: ac.walkerPos ? ac.walkerPos.y : ac.tugPos.y + 3.5,
+              walkerHdg: ac.walkerPos ? ac.walkerPos.headingRad : ac.tugPos.headingRad,
+              targetX: ac.pbReturnTarget.x,
+              targetY: ac.pbReturnTarget.y,
+              targetHdg: ac.pbReturnTarget.headingRad,
+              walkPhase: ac.pbWalkDist || 0,
+              speedMps: 0,
+              phase: 'RETURNING'
             });
           }
-          if (ac.wingWalkerPos) {
-            departingCrew.push({
-              id: `CRW_${nextCrewSeq++}`, role: 'ENGINE_WATCH',
-              x: ac.wingWalkerPos.x, y: ac.wingWalkerPos.y,
-              targetX: Math.round(origSafe.crewX - sx * 3.5),
-              targetY: Math.round(origSafe.crewY - sy * 3.5),
-              faceX: ac.x, faceY: ac.y,
-              headingRad: ac.wingWalkerPos.headingRad, walkPhase: ac.wingWalkerPos.walkPhase || 0,
-              state: 'WALKING_AWAY', stayParked: false, waitAgeSec: 0
-            });
-          }
-          while (departingCrew.length > 28) departingCrew.shift();
-
           ac.spline = null;
           ac.splineS = 0;
           ac.activeRoute = [];
@@ -4469,7 +4592,7 @@ html, body {
           ac.pushbackActive = false;
           ac.tugPos = null;
           ac.walkerPos = null;
-          ac.wingWalkerPos = null;
+          ac.pbReturnTarget = null;
           ac.activeCommand = 'IDLE';
         }
         finalizeMetrics(ac, prevZ, dt);
@@ -5140,143 +5263,6 @@ html, body {
       }
     }
 
-    function findNearestStandForAc(ac) {
-      if (!ac || isGroundVehicleUnit(ac.unitType) || isHelicopterUnit(ac) || ac.z > 2.5) return null;
-      let best = null;
-      let bestD = 24;
-      for (let i = 0; i < AIRPORT.WAYPOINTS.length; i++) {
-        const wp = AIRPORT.WAYPOINTS[i];
-        if (wp.category !== 'stand') continue;
-        const d = Math.hypot(ac.x - wp.x, ac.y - wp.y);
-        if (d < bestD) {
-          bestD = d;
-          best = wp;
-        }
-      }
-      return best;
-    }
-
-    function stepAircraftGseLifecycle(ac, dt) {
-      if (isGroundVehicleUnit(ac.unitType) || isHelicopterUnit(ac)) {
-        ac.gsePhase = 'NONE';
-        ac.gseProgress = 0;
-        return;
-      }
-      const isParkedIdle = !ac.crashed && !ac.pushbackActive && ac.activeCommand === 'IDLE' && ac.speedKt < 0.4 && ac.z < 0.5;
-      const nearStand = isParkedIdle ? findNearestStandForAc(ac) : null;
-
-      if (!nearStand || ac.gseCleared) {
-        if (ac.gseProgress > 0.001) {
-          ac.gsePhase = 'DEPARTING';
-          ac.gseProgress = Math.max(0, ac.gseProgress - dt * 0.24);
-          if (ac.gseProgress <= 0.001) {
-            ac.gseProgress = 0;
-            ac.gsePhase = ac.gseCleared ? 'CLEARED' : 'NONE';
-          }
-        } else {
-          ac.gseProgress = 0;
-          ac.gsePhase = ac.gseCleared ? 'CLEARED' : 'NONE';
-        }
-        // Reset gseCleared once aircraft actually leaves the stand (so arriving at a new stand later calls GSE naturally!)
-        if (!nearStand && ac.speedKt > 4.0) {
-          ac.gseCleared = false;
-        }
-        return;
-      }
-
-      // Parked IDLE at a stand and not cleared -> smoothly drive/walk GSE in from afar (~6.5s) then service!
-      if (ac.gsePhase === 'NONE' || ac.gsePhase === 'DEPARTING') {
-        ac.gsePhase = 'APPROACHING';
-      }
-      if (ac.gsePhase === 'APPROACHING') {
-        ac.gseProgress = Math.min(1, (ac.gseProgress || 0) + dt * 0.155);
-        if (ac.gseProgress >= 0.999) {
-          ac.gseProgress = 1;
-          ac.gsePhase = 'SERVICING';
-        }
-      } else {
-        ac.gseProgress = 1;
-        ac.gsePhase = 'SERVICING';
-      }
-    }
-
-    function stepDepartingCrew(dt) {
-      const walkSpdMps = 1.75;
-      for (let i = departingCrew.length - 1; i >= 0; i--) {
-        const c = departingCrew[i];
-        if (c.state === 'WALKING_AWAY') {
-          const gx = typeof c.midX === 'number' ? c.midX : c.targetX;
-          const gy = typeof c.midY === 'number' ? c.midY : c.targetY;
-          const dx = gx - c.x;
-          const dy = gy - c.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist <= 1.2) {
-            if (typeof c.midX === 'number') {
-              c.midX = null;
-              c.midY = null;
-            } else {
-              c.x = c.targetX;
-              c.y = c.targetY;
-              c.state = 'WAITING_SAFE';
-              c.headingRad = Math.atan2(c.faceY - c.y, c.faceX - c.x);
-              c.waitAgeSec = 0;
-            }
-          } else {
-            const step = Math.min(dist, walkSpdMps * dt);
-            c.headingRad = Math.atan2(dy, dx);
-            c.x += (dx / dist) * step;
-            c.y += (dy / dist) * step;
-            c.walkPhase = (c.walkPhase || 0) + step;
-          }
-        } else {
-          c.waitAgeSec = (c.waitAgeSec || 0) + dt;
-          if (!c.stayParked && c.waitAgeSec > 80) {
-            departingCrew.splice(i, 1);
-          }
-        }
-      }
-    }
-
-    function stepReturningTugs(dt) {
-      for (let i = 0; i < returningTugs.length; i++) {
-        const t = returningTugs[i];
-        if (t.state === 'UNHOOKING') {
-          t.speedMps = 0;
-          t.waitSec = (t.waitSec || 0) + dt;
-          if (t.waitSec >= 1.6) { t.state = 'CLEARING'; t.waitSec = 0; }
-          continue;
-        }
-        if (t.state === 'CLEARING' || t.state === 'RETURNING') {
-          const gx = t.state === 'CLEARING' ? t.midX : t.targetX;
-          const gy = t.state === 'CLEARING' ? t.midY : t.targetY;
-          const dx = gx - t.x;
-          const dy = gy - t.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist <= 1.5) {
-            if (t.state === 'CLEARING') {
-              t.state = 'RETURNING';
-            } else {
-              t.x = t.targetX; t.y = t.targetY; t.headingRad = t.parkHdg;
-              t.speedMps = 0; t.state = 'PARKED';
-            }
-            continue;
-          }
-          const targetSpd = t.state === 'CLEARING' ? 3.2 : Math.min(5.2, Math.max(1.8, dist * 0.45));
-          t.speedMps += (targetSpd - (t.speedMps || 0)) * Math.min(1, dt * 3.5);
-          const wantHdg = Math.atan2(dy, dx);
-          const dH = angleDiff(wantHdg, t.headingRad);
-          const maxTurn = 1.45 * dt;
-          t.headingRad = normalizeAngle(t.headingRad + (Math.abs(dH) <= maxTurn ? dH : Math.sign(dH) * maxTurn));
-          const step = Math.min(dist, t.speedMps * dt);
-          t.x += Math.cos(t.headingRad) * step;
-          t.y += Math.sin(t.headingRad) * step;
-          t.wheelSpin = (t.wheelSpin || 0) + step / 0.52;
-        } else {
-          t.speedMps = 0;
-        }
-      }
-    }
-
     function loadDefaultScenario() {
       aircraftMap.clear();
       usedCallsigns.clear();
@@ -5296,8 +5282,7 @@ html, body {
         assignedLevel: '8500 FT',
         star: 'SID-03R',
         departureRunway: '03R',
-        waypointId: 'S104',
-        isRefueling: true
+        waypointId: 'S104'
       });
 
       createAircraft({
@@ -5422,31 +5407,19 @@ html, body {
         }
 
         case 'SET_WEATHER': {
-          if (['NONE', 'RAIN', 'SNOW'].includes(msg.precip)) weather.precip = msg.precip;
-          if (typeof msg.wetGround === 'boolean') weather.wetGround = msg.wetGround;
-          if (typeof msg.reflectionsOn === 'boolean') weather.reflectionsOn = msg.reflectionsOn;
-          if (['CLEAR', 'FEW', 'SCT', 'BKN', 'OVC'].includes(msg.cloudCover)) weather.cloudCover = msg.cloudCover;
-          if (['NONE', 'MIST', 'FOG', 'DENSE'].includes(msg.fogLevel)) {
-            weather.fogLevel = msg.fogLevel;
-            if (msg.syncVis !== false) {
-              if (msg.fogLevel === 'NONE') atis.visibility = 9999;
-              else if (msg.fogLevel === 'MIST') atis.visibility = 3200;
-              else if (msg.fogLevel === 'FOG') atis.visibility = 900;
-              else if (msg.fogLevel === 'DENSE') atis.visibility = 350;
-            }
+          if (['NONE', 'RAIN', 'SNOW'].includes(msg.precip)) {
+            weather.precip = msg.precip;
+            if (msg.precip === 'SNOW' && (weather.snowAccum || 0) < 0.35) weather.snowAccum = 0.65;
+            if (msg.precip === 'NONE' || msg.precip === 'RAIN') weather.snowAccum = 0;
           }
-          if (['NONE', 'GULL', 'STORK', 'MIXED'].includes(msg.birds)) weather.birds = msg.birds;
-          if (['LOW', 'MED', 'HIGH'].includes(msg.birdDensity)) weather.birdDensity = msg.birdDensity;
-          return { ok: true };
-        }
-
-        case 'SET_TIME_ENV': {
-          if (msg.timeMode === 'REALTIME' || msg.timeMode === 'CUSTOM') timeEnv.timeMode = msg.timeMode;
-          if (typeof msg.customHour === 'number' && !Number.isNaN(msg.customHour)) {
-            timeEnv.customHour = Math.max(0, Math.min(23.98, msg.customHour));
+          if (typeof msg.snowAccum === 'number' && !Number.isNaN(msg.snowAccum)) {
+            weather.snowAccum = Math.max(0, Math.min(1, msg.snowAccum));
           }
-          if (['AUTO', 'DAY', 'DAWN', 'DUSK', 'NIGHT'].includes(String(msg.lightingMode || '').toUpperCase())) {
-            timeEnv.lightingMode = String(msg.lightingMode).toUpperCase();
+          if (typeof msg.wetGround === 'boolean') {
+            weather.wetGround = msg.wetGround;
+          }
+          if (typeof msg.reflectionsOn === 'boolean') {
+            weather.reflectionsOn = msg.reflectionsOn;
           }
           return { ok: true };
         }
@@ -5480,6 +5453,44 @@ html, body {
           return { ok: true };
         }
 
+        case 'SET_ENVIRONMENT': {
+          const d = msg.data || msg;
+          if (['REALTIME', 'MANUAL'].includes(d.timeMode)) environment.timeMode = d.timeMode;
+          if (typeof d.manualTimeMin === 'number' && !Number.isNaN(d.manualTimeMin)) {
+            environment.manualTimeMin = Math.max(0, Math.min(1439, Math.round(d.manualTimeMin)));
+          }
+          if (['AUTO', 'DAY', 'SUNSET', 'NIGHT'].includes(d.lightingMode)) environment.lightingMode = d.lightingMode;
+          if (typeof d.cloudCover === 'number' && !Number.isNaN(d.cloudCover)) {
+            environment.cloudCover = Math.max(0, Math.min(1, d.cloudCover));
+          }
+          if (typeof d.birdsSeagull === 'boolean') environment.birdsSeagull = d.birdsSeagull;
+          if (typeof d.birdsStork === 'boolean') environment.birdsStork = d.birdsStork;
+          if (typeof d.birdIntensity === 'number' && !Number.isNaN(d.birdIntensity)) {
+            environment.birdIntensity = Math.max(1, Math.min(5, Math.round(d.birdIntensity)));
+          }
+          if (typeof d.soundEnabled === 'boolean') environment.soundEnabled = d.soundEnabled;
+          if (typeof d.soundVolume === 'number' && !Number.isNaN(d.soundVolume)) {
+            environment.soundVolume = Math.max(0, Math.min(1, d.soundVolume));
+          }
+          if (simElapsedSec < 2.0) {
+            simStartClockSec = computeCurrentClockSecOfDay();
+          }
+          return { ok: true };
+        }
+
+        case 'SET_JETBRIDGE': {
+          const mode = String(msg.mode || 'AUTO').toUpperCase();
+          if (!['AUTO', 'EXTEND', 'RETRACT'].includes(mode)) return { ok: false };
+          if (msg.standId) {
+            if (mode === 'AUTO') delete jetbridgeModes.perStand[msg.standId];
+            else jetbridgeModes.perStand[msg.standId] = mode;
+          } else {
+            jetbridgeModes.all = mode;
+            jetbridgeModes.perStand = {};
+          }
+          return { ok: true };
+        }
+
         case 'ADD_PUDDLE': {
           if (typeof msg.x === 'number' && typeof msg.y === 'number') {
             if (puddles.length >= 60) puddles.shift();
@@ -5487,7 +5498,7 @@ html, body {
               id: `PDL_${++nextPuddleSeq}`,
               x: Math.round(msg.x),
               y: Math.round(msg.y),
-              radius: Math.max(10, Math.min(85, Number(msg.radius) || 28))
+              radius: Math.max(3, Math.min(60, Number(msg.radius) || 11))
             });
           }
           return { ok: true };
@@ -5598,37 +5609,31 @@ html, body {
           return { ok: true };
         }
 
-        case 'CLEAR_GROUND_OPS': {
-          const ac = aircraftMap.get(msg.id);
-          if (!ac) return { ok: false };
-          const wantRecall = !!msg.recall;
-          if (wantRecall) {
-            ac.gseCleared = false;
-            ac.gsePhase = 'APPROACHING';
-            return {
-              ok: true,
-              reply: { type: 'COMMAND_APPLIED', id: ac.id, command: 'RECALL_GROUND_OPS', targetLabel: ac.callsign }
-            };
-          }
-          ac.gseCleared = true;
-          ac.gsePhase = ac.gseProgress > 0.01 ? 'DEPARTING' : 'CLEARED';
-          // Also clear any waiting departing crew right next to this aircraft
-          for (let i = departingCrew.length - 1; i >= 0; i--) {
-            if (Math.hypot(departingCrew[i].x - ac.x, departingCrew[i].y - ac.y) < 55) {
-              departingCrew.splice(i, 1);
-            }
-          }
-          return {
-            ok: true,
-            reply: { type: 'COMMAND_APPLIED', id: ac.id, command: 'CLEAR_GROUND_OPS', targetLabel: ac.callsign }
-          };
-        }
-
         case 'TOGGLE_UNIT_EFFECT': {
           const ac = aircraftMap.get(msg.id);
           if (!ac) return { ok: false };
           if (typeof msg.smokeOn === 'boolean') ac.smokeOn = msg.smokeOn;
           if (typeof msg.fireOn === 'boolean') ac.fireOn = msg.fireOn;
+          if (typeof msg.foamActive === 'boolean') ac.foamActive = msg.foamActive;
+          if (['INTACT', 'SPLIT_2', 'SPLIT_3'].includes(msg.damageState)) {
+            ac.damageState = msg.damageState;
+            if (msg.damageState !== 'INTACT') {
+              ac.crashed = true;
+              ac.speedKt = 0;
+              ac.smokeOn = true;
+              ac.activeCommand = 'CRASHED';
+            } else if (ac.crashed) {
+              ac.crashed = false;
+              ac.activeCommand = 'IDLE';
+            }
+          }
+          if (typeof msg.crashed === 'boolean') {
+            ac.crashed = msg.crashed;
+            if (!msg.crashed && ac.activeCommand === 'CRASHED') {
+              ac.activeCommand = 'IDLE';
+              ac.damageState = 'INTACT';
+            }
+          }
           return { ok: true };
         }
 
@@ -5772,12 +5777,10 @@ html, body {
         }
 
         case 'SET_TOWER_PERMISSIONS': {
-          if (typeof msg.allowPovHeight === 'boolean') {
-            towerPermissions.allowPovHeight = msg.allowPovHeight;
-          }
-          if (typeof msg.allowBirdsEye === 'boolean') {
-            towerPermissions.allowBirdsEye = msg.allowBirdsEye;
-          }
+          if (typeof msg.allowPovHeight === 'boolean') towerPermissions.allowPovHeight = msg.allowPovHeight;
+          if (typeof msg.allowBirdsEye === 'boolean') towerPermissions.allowBirdsEye = msg.allowBirdsEye;
+          if (typeof msg.allowZoom === 'boolean') towerPermissions.allowZoom = msg.allowZoom;
+          if (typeof msg.allowLabels === 'boolean') towerPermissions.allowLabels = msg.allowLabels;
           return { ok: true };
         }
 
@@ -5792,14 +5795,10 @@ html, body {
             autoTaxiYield = msg.autoTaxiYield;
           }
           if (msg.action === 'RESET_SCENARIO') {
-            departingCrew.length = 0;
-            returningTugs.length = 0;
             loadDefaultScenario();
             resetHistoryTimeline();
           } else if (msg.action === 'CLEAR_ALL') {
             aircraftMap.clear();
-            departingCrew.length = 0;
-            returningTugs.length = 0;
             lastCrashEvent = null;
             resetHistoryTimeline();
           }
@@ -5917,11 +5916,11 @@ html, body {
         nextAcSeq,
         atis: { ...atis },
         weather: { ...weather },
-        timeEnv: { ...timeEnv },
+        environment: { ...environment },
+        jetbridgeModes: deepClone(jetbridgeModes),
+        returningPushbacks: deepClone(returningPushbacks),
         puddles: deepClone(puddles),
         constructionZones: deepClone(constructionZones),
-        departingCrew: deepClone(departingCrew),
-        returningTugs: deepClone(returningTugs),
         lastCrashEvent: lastCrashEvent ? { ...lastCrashEvent } : null,
         aircraft: acList
       };
@@ -5938,6 +5937,7 @@ html, body {
     }
 
     function resetHistoryTimeline() {
+      simStartClockSec = computeCurrentClockSecOfDay();
       historyFrames = [];
       simElapsedSec = 0;
       lastRecordedSimSec = -999;
@@ -5970,15 +5970,17 @@ html, body {
       nextAcSeq = kf.nextAcSeq || nextAcSeq;
       Object.assign(atis, kf.atis);
       Object.assign(weather, kf.weather);
-      if (kf.timeEnv) Object.assign(timeEnv, kf.timeEnv);
+      if (kf.environment) Object.assign(environment, kf.environment);
+      if (kf.jetbridgeModes) {
+        jetbridgeModes.all = kf.jetbridgeModes.all || 'AUTO';
+        jetbridgeModes.perStand = deepClone(kf.jetbridgeModes.perStand || {});
+      }
+      returningPushbacks.length = 0;
+      (kf.returningPushbacks || []).forEach((r) => returningPushbacks.push({ ...r }));
       puddles.length = 0;
       (kf.puddles || []).forEach((p) => puddles.push({ ...p }));
       constructionZones.length = 0;
       (kf.constructionZones || []).forEach((cz) => constructionZones.push({ ...cz }));
-      departingCrew.length = 0;
-      (kf.departingCrew || []).forEach((c) => departingCrew.push({ ...c }));
-      returningTugs.length = 0;
-      (kf.returningTugs || []).forEach((t) => returningTugs.push({ ...t }));
       lastCrashEvent = kf.lastCrashEvent ? { ...kf.lastCrashEvent } : null;
 
       aircraftMap.clear();
@@ -6020,12 +6022,66 @@ html, body {
         }
         for (const ac of aircraftMap.values()) {
           stepAircraft(ac, dt);
-          stepAircraftGseLifecycle(ac, dt);
         }
-        stepDepartingCrew(dt);
-        stepReturningTugs(dt);
+        // Step detached Pushback Trucks & Headset Technicians safely back to their stand GSE staging boxes!
+        for (let ri = 0; ri < returningPushbacks.length; ri++) {
+          const pbr = returningPushbacks[ri];
+          if (pbr.phase === 'PARKED') {
+            pbr.speedMps = 0;
+            continue;
+          }
+          const dx = pbr.targetX - pbr.x;
+          const dy = pbr.targetY - pbr.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 1.8) {
+            pbr.x = pbr.targetX;
+            pbr.y = pbr.targetY;
+            pbr.headingRad = pbr.targetHdg;
+            pbr.speedMps = 0;
+            const lx = Math.sin(pbr.headingRad), ly = -Math.cos(pbr.headingRad);
+            pbr.walkerX = Math.round((pbr.x + lx * 3.0) * 10) / 10;
+            pbr.walkerY = Math.round((pbr.y + ly * 3.0) * 10) / 10;
+            pbr.walkerHdg = pbr.headingRad;
+            pbr.phase = 'PARKED';
+          } else {
+            const targetAng = Math.atan2(dy, dx);
+            const hDiff = angleDiff(targetAng, pbr.headingRad);
+            const maxTurn = 1.45 * dt;
+            pbr.headingRad = normalizeAngle(pbr.headingRad + (Math.abs(hDiff) <= maxTurn ? hDiff : Math.sign(hDiff) * maxTurn));
+            const desiredSpd = Math.abs(hDiff) > 0.7 ? 1.8 : Math.min(4.2, Math.max(1.4, dist * 0.45));
+            pbr.speedMps += (desiredSpd - pbr.speedMps) * Math.min(1, 3.5 * dt);
+            const stepM = Math.min(dist, pbr.speedMps * dt);
+            pbr.x = Math.round((pbr.x + Math.cos(pbr.headingRad) * stepM) * 10) / 10;
+            pbr.y = Math.round((pbr.y + Math.sin(pbr.headingRad) * stepM) * 10) / 10;
+            pbr.walkPhase = Math.round(((pbr.walkPhase || 0) + stepM) * 100) / 100;
+            const lx = Math.sin(pbr.headingRad), ly = -Math.cos(pbr.headingRad);
+            pbr.walkerX = Math.round((pbr.x - Math.cos(pbr.headingRad) * 1.2 + lx * 3.3) * 10) / 10;
+            pbr.walkerY = Math.round((pbr.y - Math.sin(pbr.headingRad) * 1.2 + ly * 3.3) * 10) / 10;
+            pbr.walkerHdg = pbr.headingRad;
+          }
+        }
         checkAllCollisions(prevPos);
-        recordKeyframe(false);
+        if (weather.precip === 'SNOW') {
+        weather.snowAccum = Math.min(1.0, (weather.snowAccum || 0) + simDt * 0.015);
+      }
+      for (const ft of aircraftMap.values()) {
+        if (ft.unitType !== 'FIRE_TRUCK' && ft.unitType !== 'FIRE') continue;
+        let bestBurn = null;
+        let bestDist = 78;
+        for (const cand of aircraftMap.values()) {
+          if (cand.id === ft.id || (!cand.fireOn && !cand.smokeOn)) continue;
+          const d = Math.hypot(cand.x - ft.x, cand.y - ft.y);
+          if (d < bestDist && cand.z < 12) { bestDist = d; bestBurn = cand; }
+        }
+        if (bestBurn && (ft.foamActive || (bestBurn.fireOn && ft.speedKt < 14))) {
+          ft.foamTarget = { x: Math.round(bestBurn.x * 10) / 10, y: Math.round(bestBurn.y * 10) / 10, z: Math.round((bestBurn.z + 2.2) * 10) / 10, targetId: bestBurn.id };
+        } else if (ft.foamActive) {
+          ft.foamTarget = { x: Math.round((ft.x + Math.cos(ft.headingRad) * 28) * 10) / 10, y: Math.round((ft.y + Math.sin(ft.headingRad) * 28) * 10) / 10, z: 1.5, targetId: null };
+        } else {
+          ft.foamTarget = null;
+        }
+      }
+      recordKeyframe(false);
       }
     }
 
@@ -6066,17 +6122,15 @@ html, body {
         smokeOn: !!ac.smokeOn,
         fireOn: !!ac.fireOn,
         crashed: !!ac.crashed,
+        damageState: ac.damageState || 'INTACT',
+        pullbackActive: !!ac.pullbackActive,
+        foamActive: !!ac.foamActive,
+        foamTarget: ac.foamTarget ? { ...ac.foamTarget } : null,
         taxiYielding: !!ac.taxiYielding,
         yieldToCallsign: ac.yieldToCallsign || '',
         pushbackActive: !!ac.pushbackActive,
         tugPos: ac.tugPos ? { ...ac.tugPos } : null,
         walkerPos: ac.walkerPos ? { ...ac.walkerPos } : null,
-        wingWalkerPos: ac.wingWalkerPos ? { ...ac.wingWalkerPos } : null,
-        gsePhase: ac.gsePhase || 'NONE',
-        gseProgress: Math.round((ac.gseProgress || 0) * 1000) / 1000,
-        gseCleared: !!ac.gseCleared,
-        gseSeed: ac.gseSeed || 0,
-        isRefueling: !!ac.isRefueling,
         isHeli: isHelicopterUnit(ac),
         targetAirZ: Math.round((ac.targetAirZ || ac.z || 0) * 10) / 10,
         hasLastAction: !!(ac.lastActionState || (ac.activeCommand && ac.activeCommand !== 'IDLE' && ac.activeCommand !== 'CRASHED')),
@@ -6135,11 +6189,12 @@ html, body {
         digitalStrips,
         atis: { ...kfA.atis, liveWindDir: atis.liveWindDir, liveWindSpeed: atis.liveWindSpeed },
         weather: { ...kfA.weather },
-        timeEnv: kfA.timeEnv ? { ...kfA.timeEnv } : { ...timeEnv },
+        environment: { ...(kfA.environment || environment) },
+        sunState: computeLTACSunState(kfA.environment || environment),
+        jetbridgeModes: deepClone(kfA.jetbridgeModes || jetbridgeModes),
+        returningPushbacks: deepClone(kfA.returningPushbacks || []),
         puddles: (kfA.puddles || []).slice(),
         constructionZones: (kfA.constructionZones || []).slice(),
-        departingCrew: (kfA.departingCrew || []).slice(),
-        returningTugs: (kfA.returningTugs || []).slice(),
         aircraft: interpList,
         lastCrashEvent: kfA.lastCrashEvent,
         replay: {
@@ -6147,6 +6202,7 @@ html, body {
           playing: replayPlaying,
           currentTimeSec: Math.round(replayTimeSec * 10) / 10,
           totalDurationSec: Math.round(totalDur * 10) / 10,
+          simStartClockSec,
           replaySpeed,
           frameCount: historyFrames.length
         },
@@ -6176,23 +6232,12 @@ html, body {
         digitalStrips,
         atis: { ...atis },
         weather: { ...weather },
-        timeEnv: { ...timeEnv },
+        environment: { ...environment },
+        sunState: computeLTACSunState(environment),
+        jetbridgeModes: deepClone(jetbridgeModes),
+        returningPushbacks: deepClone(returningPushbacks),
         puddles: puddles.slice(),
         constructionZones: constructionZones.slice(),
-        departingCrew: departingCrew.map((c) => ({
-          id: c.id, role: c.role,
-          x: Math.round(c.x * 10) / 10, y: Math.round(c.y * 10) / 10,
-          headingRad: Math.round(c.headingRad * 1000) / 1000,
-          walkPhase: Math.round((c.walkPhase || 0) * 100) / 100,
-          state: c.state
-        })),
-        returningTugs: returningTugs.map((t) => ({
-          id: t.id, x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10,
-          headingRad: Math.round(t.headingRad * 1000) / 1000,
-          speedMps: Math.round((t.speedMps || 0) * 10) / 10,
-          wheelSpin: Math.round((t.wheelSpin || 0) * 100) / 100,
-          state: t.state
-        })),
         aircraft: list,
         lastCrashEvent,
         replay: {
@@ -6200,6 +6245,7 @@ html, body {
           playing: false,
           currentTimeSec: Math.round(simElapsedSec * 10) / 10,
           totalDurationSec: Math.round(totalDur * 10) / 10,
+          simStartClockSec,
           replaySpeed,
           frameCount: historyFrames.length
         },
@@ -6237,6 +6283,7 @@ html, body {
     getCrashRadiusM,
     getLineupPlan,
     computeZTime,
+    computeLTACSunState,
     getEnvelope,
     buildFilletPath,
     evalSpline2D,
@@ -6278,7 +6325,7 @@ html, body {
   }
 
   function roomToPeerId(roomCode) {
-    return `contro-ltac-v12-${roomCode.toLowerCase()}`;
+    return `ltac-atc-sim-v2-${roomCode.toLowerCase()}`;
   }
 
   function loadPeerJsScript() {
@@ -6325,12 +6372,6 @@ html, body {
     const roomCode = sanitizeRoomCode(params.get('room'));
     const wantsHost = params.get('host') === '1';
 
-    const initEnvOpts = {
-      timeMode: params.get('timeMode') === 'CUSTOM' ? 'CUSTOM' : 'REALTIME',
-      customHour: params.get('hour') !== null ? Number(params.get('hour')) : undefined,
-      lightingMode: params.get('light') || 'AUTO'
-    };
-
     let sendFn = () => {};
 
     // ========================================================================
@@ -6353,7 +6394,7 @@ html, body {
         });
 
       function startWebRtcHost(code) {
-        const world = root.SIM_ENGINE.createSimulationWorld(initEnvOpts);
+        const world = root.SIM_ENGINE.createSimulationWorld();
         const remoteConns = new Map(); // conn -> { role }
         const peerId = roomToPeerId(code);
 
@@ -6584,7 +6625,7 @@ html, body {
     // MODE 3: SERVERLESS BROWSER ENGINE + BROADCASTCHANNEL (GitHub Pages Solo/Dual)
     // ========================================================================
     function startLocalBrowserEngine() {
-      const chan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('contro_ltac_local_bus') : null;
+      const chan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('ltac_atc_local_bus') : null;
       let isLeader = true;
       let leaderSeenAt = 0;
       let world = null;
@@ -6620,7 +6661,7 @@ html, body {
       setTimeout(() => {
         if (Date.now() - leaderSeenAt > 160) {
           isLeader = true;
-          world = root.SIM_ENGINE.createSimulationWorld(initEnvOpts);
+          world = root.SIM_ENGINE.createSimulationWorld();
           let lastTick = performance.now();
           createSteadyTicker(40, () => {
             if (!isLeader) return;
@@ -6664,6 +6705,7 @@ html, body {
     sanitizeRoomCode
   };
 })(typeof self !== 'undefined' ? self : this);
+
 </script>
   <script>
 (function () {
@@ -7403,6 +7445,6 @@ html, body {
     }
   });
 })();
-</script>
+  </script>
 </body>
 </html>
