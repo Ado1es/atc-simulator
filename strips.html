@@ -3614,7 +3614,7 @@ html, body {
           id: w.id, label: w.label, x: w.x, y: w.y, z: 0, type: 'ground', category: w.category || 'taxi'
         }));
         const pullEnv = { ...env, taxiFilletRadiusM: 18 };
-        const spline = buildFilletPath({ x: ac.x, y: ac.y }, resolvedRoute, true, pullEnv);
+        const spline = buildFilletPath({ x: ac.x, y: ac.y, z: 0, type: 'ground' }, resolvedRoute, true, pullEnv);
         const typeMeta = AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType] || { lengthM: 36 };
         const noseDist = typeMeta.lengthM * 0.54 + 5.2;
         const leftX = Math.sin(ac.headingRad);
@@ -3625,7 +3625,7 @@ html, body {
         ac.pbWalkDist = 0;
         ac.spline = spline;
         ac.splineS = 0;
-        ac.routePoints = resolvedRoute;
+        ac.activeRoute = resolvedRoute;
         ac.routeIndex = 0;
         ac.tugPos = {
           x: Math.round((ac.x + Math.cos(ac.headingRad) * noseDist) * 10) / 10,
@@ -4438,7 +4438,7 @@ html, body {
         ac.vzMps = 0;
         ac.pitchDeg = 0;
         ac.bankDeg = 0;
-        ac.headingRad = normalizeAngle(ac.headingRad + Math.max(-0.55 * dt, Math.min(0.55 * dt, angleDiff(next2D.headingRad, ac.headingRad))));
+        ac.headingRad = normalizeAngle(ac.headingRad + Math.max(-0.55 * dt, Math.min(0.55 * dt, angleDiff(next2D.heading, ac.headingRad))));
 
         const typeMeta = AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType] || { lengthM: 36 };
         const noseDist = typeMeta.lengthM * 0.54 + 5.2;
@@ -4462,7 +4462,7 @@ html, body {
           ac.speedKt = 0;
           ac.pullbackActive = false;
           ac.spline = null;
-          ac.routePoints = [];
+          ac.activeRoute = [];
           ac.activeCommand = ac.crashed ? 'CRASHED' : 'IDLE';
           if (ac.tugPos) {
             if (returningPushbacks.length >= 12) returningPushbacks.shift();
@@ -6062,7 +6062,7 @@ html, body {
         }
         checkAllCollisions(prevPos);
         if (weather.precip === 'SNOW') {
-        weather.snowAccum = Math.min(1.0, (weather.snowAccum || 0) + simDt * 0.015);
+        weather.snowAccum = Math.min(1.0, (weather.snowAccum || 0) + dt * 0.015);
       }
       for (const ft of aircraftMap.values()) {
         if (ft.unitType !== 'FIRE_TRUCK' && ft.unitType !== 'FIRE') continue;
