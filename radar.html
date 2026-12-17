@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Contro v12 — Ground & Area Radar (LTAC)</title>
+  <title>Contro v14.1 — Ground & Area Radar (LTAC)</title>
   <style>
 * {
   box-sizing: border-box;
@@ -38,78 +38,28 @@ html, body {
   touch-action: none;
 }
 
-.radar-topbar-shell {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-  min-height: 48px;
-  background: #0c1620;
-  border-bottom: 1px solid var(--border-slate);
-  z-index: 30;
-}
-
-.topbar-scroll-arrow {
-  flex-shrink: 0;
-  width: 26px;
-  background: #0f1d2b;
-  color: #7dd3fc;
-  border: none;
-  border-right: 1px solid #1e3346;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.12s ease, opacity 0.15s ease;
-}
-.topbar-scroll-arrow.right {
-  border-right: none;
-  border-left: 1px solid #1e3346;
-}
-.topbar-scroll-arrow:hover {
-  background: #18364d;
-  color: #ffffff;
-}
-.topbar-scroll-arrow.dimmed {
-  opacity: 0.28;
-  cursor: default;
-}
-
 .radar-topbar {
-  flex: 1;
-  min-width: 0;
   min-height: 46px;
   background: #0c1620;
+  border-bottom: 1px solid var(--border-slate);
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  padding: 4px 10px 6px;
+  justify-content: space-between;
+  padding: 4px 10px;
   gap: 8px;
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
   scrollbar-width: thin;
-  scrollbar-color: #2c4c68 #09121a;
-  scroll-behavior: auto;
+  scrollbar-color: #2c4a66 transparent;
   cursor: grab;
+  z-index: 30;
 }
-.radar-topbar.dragging-bar {
-  cursor: grabbing;
-}
-.radar-topbar::-webkit-scrollbar {
-  height: 5px;
-}
-.radar-topbar::-webkit-scrollbar-track {
-  background: #09121a;
-}
-.radar-topbar::-webkit-scrollbar-thumb {
-  background: #2c4c68;
-  border-radius: 4px;
-}
-.radar-topbar::-webkit-scrollbar-thumb:hover {
-  background: #38bdf8;
-}
+.radar-topbar:active { cursor: grabbing; }
+.radar-topbar * { touch-action: pan-x; }
+.radar-topbar::-webkit-scrollbar { display: none; }
 
 .topbar-left, .topbar-center, .topbar-right {
   display: flex;
@@ -238,7 +188,7 @@ html, body {
 .radar-stage {
   position: relative;
   width: 100%;
-  height: calc(100% - 48px);
+  height: calc(100% - 46px);
   overflow: hidden;
 }
 
@@ -1128,9 +1078,7 @@ html, body {
 </style>
 </head>
 <body>
-  <div class="radar-topbar-shell">
-    <button type="button" class="topbar-scroll-arrow left" id="btnTopbarLeft" title="Üst Menüyü Sola Kaydır">◀</button>
-    <header class="radar-topbar" id="radarTopbar">
+  <header class="radar-topbar">
     <div class="topbar-left">
       <a href="./index.html" id="btnBackHub" class="hub-back-btn" title="Ana Başlatıcıya Dön">⌂ MENÜ</a>
       <div class="radar-brand">
@@ -1162,6 +1110,8 @@ html, body {
       <label class="layer-toggle"><input type="checkbox" id="chkShowAir" checked /> Hava</label>
       <div class="divider-v"></div>
       <button type="button" class="drawer-toggle-btn active" id="btnToggleOverlap" title="Trafik etiketlerinin üst üste binmesini otomatik engelle (Etiketleri sürükleyip taşıyabilirsiniz)">🏷 Çakışma Önle</button>
+      <button type="button" class="drawer-toggle-btn active" id="btnTopCollision" title="Taksi & Pist çarpışma hasarını aç/kapat">💥 Çarpışma: AÇIK</button>
+      <button type="button" class="drawer-toggle-btn" id="btnTopAutoStop" title="Arka arkaya taksi yapan uçaklarda öndeki durunca arkadaki otomatik dursun">🛑 Oto Dur: Kapalı</button>
     </div>
 
     <div class="topbar-right">
@@ -1182,9 +1132,7 @@ html, body {
       <a href="./strips.html" id="linkOpenStrips" target="_blank" class="open-tower-link" style="background:rgba(56,189,248,0.14);color:#7dd3fc;border-color:rgba(56,189,248,0.45);" title="Dijital Strip Holder Ekranını Aç">📋 STRİP ↗</a>
       <a href="./tower.html" id="linkOpenTower" target="_blank" class="open-tower-link" title="Kule POV Ekranını Aç">🗼 KULE ↗</a>
     </div>
-    </header>
-    <button type="button" class="topbar-scroll-arrow right" id="btnTopbarRight" title="Üst Menüyü Sağa Kaydır">▶</button>
-  </div>
+  </header>
 
   <main class="radar-stage">
     <canvas id="radarCanvas"></canvas>
@@ -1384,6 +1332,23 @@ html, body {
         <button type="button" class="cmd-btn cmd-orbit-l" data-cmd="ORBIT_L" title="Sola (Saat yönü tersine) 360° Orbit">↺ SOL ORB</button>
         <button type="button" class="cmd-btn cmd-orbit-r" data-cmd="ORBIT_R" title="Sağa (Saat yönünde) 360° Orbit">↻ SAĞ ORB</button>
         <button type="button" class="cmd-btn cmd-hold" data-cmd="HOLD">HOLD</button>
+        <div id="excursionControlsBox" style="grid-column:span 3;background:rgba(154,52,18,0.22);border:1px solid rgba(251,146,60,0.48);border-radius:6px;padding:6px 7px;margin-top:3px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;gap:6px;">
+            <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;color:#fdba74;">⚠ RUNWAY EXCURSION (PİSTTEN ÇIKMA)</span>
+            <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:#fed7aa;">
+              <label style="display:flex;align-items:center;gap:3px;cursor:pointer;"><input type="checkbox" id="chkExSmoke" checked /> 💨Duman</label>
+              <label style="display:flex;align-items:center;gap:3px;cursor:pointer;"><input type="checkbox" id="chkExFire" /> 🔥Alev</label>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;">
+            <button type="button" class="cmd-btn ex-btn" data-exmode="RIGHT_1" style="background:#9a3412;border-color:#fb923c;color:#ffedd5;padding:6px 2px;font-size:10px;">↗ SAĞ 1</button>
+            <button type="button" class="cmd-btn ex-btn" data-exmode="RIGHT_2" style="background:#7c2d12;border-color:#f97316;color:#ffedd5;padding:6px 2px;font-size:10px;">⤴ SAĞ 2 (S)</button>
+            <button type="button" class="cmd-btn ex-btn" data-exmode="OVER_1" style="background:#854d0e;border-color:#facc15;color:#fef9c3;padding:6px 2px;font-size:10px;">➡ PİST SONU 1</button>
+            <button type="button" class="cmd-btn ex-btn" data-exmode="LEFT_1" style="background:#9a3412;border-color:#fb923c;color:#ffedd5;padding:6px 2px;font-size:10px;">↖ SOL 1</button>
+            <button type="button" class="cmd-btn ex-btn" data-exmode="LEFT_2" style="background:#7c2d12;border-color:#f97316;color:#ffedd5;padding:6px 2px;font-size:10px;">⤵ SOL 2 (S)</button>
+            <button type="button" class="cmd-btn ex-btn" data-exmode="OVER_2" style="background:#854d0e;border-color:#facc15;color:#fef9c3;padding:6px 2px;font-size:10px;">↪ PİST SONU 2</button>
+          </div>
+        </div>
         <button type="button" class="cmd-btn cmd-kill" id="btnKillAc" style="grid-column: span 3;">✕ KILL (SİMÜLASYONDAN KALDIR)</button>
       </div>
     </section>
@@ -1486,11 +1451,29 @@ html, body {
         <button type="button" class="wx-btn" data-jball="RETRACT">◀ Geri Çek</button>
       </div>
 
-      <div class="drawer-sub-title">🪞 Islak Zemin & Fiziksel Yansıma (Kule 3D)</div>
+      <div class="drawer-sub-title">💥 Taksi Takip & Çarpışma Seçenekleri</div>
+      <div class="puddle-box" style="margin-bottom:8px;">
+        <div class="puddle-row">
+          <button type="button" class="wx-btn active" style="flex:1" id="btnDrawerCollision">💥 Çarpışma: AÇIK</button>
+          <button type="button" class="wx-btn" style="flex:1" id="btnDrawerAutoStop">🛑 Oto Dur: Kapalı</button>
+        </div>
+        <div class="puddle-row" style="margin-top:3px;">
+          <button type="button" class="wx-btn active" style="flex:1;padding:5px 2px;font-size:10.5px;" id="btnColFxSmoke">💨 Duman: AÇIK</button>
+          <button type="button" class="wx-btn active" style="flex:1;padding:5px 2px;font-size:10.5px;" id="btnColFxFire">🔥 Yangın: AÇIK</button>
+          <button type="button" class="wx-btn" style="flex:1;padding:5px 2px;font-size:10.5px;" id="btnColFxBreak">💥 Kırım: Kapalı</button>
+        </div>
+      </div>
+
+      <div class="drawer-sub-title">🪞 Islak Zemin & Yansıma Şiddeti (Kule 3D)</div>
       <div class="puddle-box" style="margin-bottom:8px;">
         <div class="puddle-row">
           <button type="button" class="wx-btn" style="flex:1" id="btnToggleWetGround">☀ Yer Islak: Kapalı</button>
           <button type="button" class="wx-btn active" style="flex:1" id="btnToggleReflections">✨ Yansıma: AÇIK</button>
+        </div>
+        <div class="puddle-row" style="align-items:center;margin-top:4px;">
+          <span style="font-size:10px;color:#94a3b8;white-space:nowrap;">Yansıma Şiddeti:</span>
+          <input type="range" id="inpReflIntensity" min="0" max="100" step="2" value="62" style="flex:1;accent-color:#38bdf8;cursor:pointer;" />
+          <b id="lblReflIntensity" style="min-width:34px;text-align:right;font-size:10.5px;color:#7dd3fc;">%62</b>
         </div>
       </div>
 
@@ -1770,6 +1753,8 @@ html, body {
     { code: 'WIZZAIR', name: 'Wizz Air', title: 'WIZZ', textCol: '#c026d3', tailBg: '#c026d3', tailAccent: '#312e81', stripe: '#db2777', prefixes: ["WZZ", "W6"] },
     { code: 'IBERIA', name: 'Iberia', title: 'IBERIA', textCol: '#b91c1c', tailBg: '#dc2626', tailAccent: '#facc15', stripe: '#dc2626', prefixes: ["IBE", "IB"] },
     { code: 'SWISS', name: 'SWISS', title: 'SWISS', textCol: '#b91c1c', tailBg: '#dc2626', tailAccent: '#ffffff', stripe: '#dc2626', prefixes: ["SWR", "LX"] },
+    { code: 'SWISSAIR', name: 'Swissair (Classic)', title: 'swissair', textCol: '#dc2626', tailBg: '#dc2626', tailAccent: '#ffffff', stripe: '#dc2626', prefixes: ["SWR", "SR"] },
+    { code: 'ALITALIA', name: 'Alitalia', title: 'Alitalia', textCol: '#15803d', tailBg: '#15803d', tailAccent: '#dc2626', stripe: '#15803d', prefixes: ["AZA", "AZ"] },
     { code: 'AUSTRIAN', name: 'Austrian Airlines', title: 'Austrian', textCol: '#dc2626', tailBg: '#dc2626', tailAccent: '#ffffff', stripe: '#ef4444', prefixes: ["AUA", "OS"] },
     { code: 'SAS', name: 'SAS Scandinavian', title: 'SAS', textCol: '#1e3a8a', tailBg: '#1e3a8a', tailAccent: '#93c5fd', stripe: '#3b82f6', prefixes: ["SAS", "SK"] },
     { code: 'FINNAIR', name: 'Finnair', title: 'FINNAIR', textCol: '#0f2b5b', tailBg: '#ffffff', tailAccent: '#0f2b5b', stripe: '#1e3a8a', prefixes: ["FIN", "AY"] },
@@ -2050,7 +2035,27 @@ html, body {
   addJunctionFilletsAndArcs(1800, -210, 1, 22.5, 12, 30, true, true, false);   // A1 -> 21R
   addJunctionFilletsAndArcs(1800, -210, -1, 22.5, 10, 26, true, true, false);  // N5 -> 21R
 
-  // High-speed diagonal exits on 03L/21R (D, C, B, F)
+  // Helper to place Hold-Short Bar strictly ON a taxiway segment at exact distFromRwy from runway centerline!
+  function addExactHoldBarOnSegment(x1, y1, x2, y2, rwyY, distFromRwy, halfBarW = 12) {
+    const dy = y2 - y1;
+    if (Math.abs(dy) < 0.1) return;
+    const targetY = rwyY + Math.sign(dy) * distFromRwy;
+    const t = (targetY - y1) / dy;
+    if (t <= 0.02 || t >= 0.98) return;
+    const hx = x1 + (x2 - x1) * t;
+    const hy = targetY;
+    const len = Math.max(0.1, Math.hypot(x2 - x1, y2 - y1));
+    const px = -(y2 - y1) / len;
+    const py = (x2 - x1) / len;
+    HOLD_SHORT_BARS.push({
+      x1: Math.round((hx - px * halfBarW) * 10) / 10,
+      y1: Math.round((hy - py * halfBarW) * 10) / 10,
+      x2: Math.round((hx + px * halfBarW) * 10) / 10,
+      y2: Math.round((hy + py * halfBarW) * 10) / 10
+    });
+  }
+
+  // High-speed diagonal exits on 03L/21R (D, C, B, F) — Hold bars placed strictly ON diagonal asphalt!
   [
     { x: -450, tx: -560, ty: -145 },
     { x: 120, tx: -30, ty: -135 },
@@ -2058,13 +2063,14 @@ html, body {
     { x: 980, tx: 1120, ty: -145 }
   ].forEach((hs) => {
     const signX = hs.tx < hs.x ? -1 : 1;
-    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, -210, hs.x - signX * 75, -210, 8));
-    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, -210, hs.x + signX * 55, -210, 7));
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, -210, hs.x - signX * 78, -210, 8));
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, -210, hs.x + signX * 62, -210, 8));
     TAXIWAY_FILLETS.push([
       [hs.x - 42, -187.5], [hs.x + 42, -187.5],
       [(hs.x + hs.tx) * 0.5 + 16, (hs.ty - 210) * 0.45 - 210],
       [(hs.x + hs.tx) * 0.5 - 16, (hs.ty - 210) * 0.45 - 210]
     ]);
+    addExactHoldBarOnSegment(hs.x, -210, hs.tx, hs.ty, -210, 46, 12);
   });
 
   // 2. Runway 03R/21L (y = 0) Junctions (Both North side dirY=-1 and South side dirY=+1!)
@@ -2077,25 +2083,24 @@ html, body {
   addJunctionFilletsAndArcs(1800, 0, -1, 22.5, 12, 28, true, true, false);   // A1 N -> 21L
   addJunctionFilletsAndArcs(1800, 0, 1, 22.5, 12, 28, true, true, false);    // A1 S -> 21L
 
-  // Diagonal junctions on 03R/21L (D, C/C1, B/B1, F)
+  // Diagonal junctions on 03R/21L (D, C/C1, B/B1, F) — Exact hold-short bars strictly ON diagonal taxiway asphalt!
   [
     { x: -760, tx: -560, ty: -145 },
     { x: -230, tx: -30, ty: -135 },
-    { x: -230, tx: -140, ty: 120 },
+    { x: -230, tx: -80, ty: 210 },
     { x: 940, tx: 670, ty: -140 },
     { x: 940, tx: 1005, ty: 65 },
     { x: 1360, tx: 1120, ty: -145 }
   ].forEach((hs) => {
-    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, 0, hs.x - 70, 0, 8));
-    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, 0, hs.x + 70, 0, 8));
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, 0, hs.x - 72, 0, 8));
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, 0, hs.x + 72, 0, 8));
     const edgeY = hs.ty < 0 ? -22.5 : 22.5;
     TAXIWAY_FILLETS.push([
       [hs.x - 42, edgeY], [hs.x + 42, edgeY],
       [(hs.x + hs.tx) * 0.5 + 16, hs.ty * 0.42],
       [(hs.x + hs.tx) * 0.5 - 16, hs.ty * 0.42]
     ]);
-    const dirSign = hs.ty < 0 ? -1 : 1;
-    HOLD_SHORT_BARS.push({ x1: hs.x - 14, y1: dirSign * 46, x2: hs.x + 14, y2: dirSign * 46 });
+    addExactHoldBarOnSegment(hs.x, 0, hs.tx, hs.ty, 0, 46, 12);
   });
 
   // 3. Main Parallel Taxiway A (y = 210) Intersection Fillets & Curved Turn Centerlines!
@@ -2109,10 +2114,42 @@ html, body {
   addJunctionFilletsAndArcs(320, 210, 1, 12, 11, 22, false, true, true);
   addJunctionFilletsAndArcs(600, 210, 1, 12, 11, 22, false, true, true);
 
-  // Diagonal C1 & B1 fillets on Taxiway A
-  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-155, 105, -80, 210, -150, 210, 7));
-  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-155, 105, -80, 210, -10, 210, 7));
-  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(965, 175, 880, 210, 810, 210, 7));
+  // Comprehensive Curved Yellow Junction Centerline Fillets at EVERY Taxiway & Apron Intersection!
+  // C1 <-> Taxiway A (both directions + into Apron 1)
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-120, 154, -80, 210, -148, 210, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-120, 154, -80, 210, -12, 210, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-148, 210, -80, 210, -34, 264, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-12, 210, -80, 210, -34, 264, 8));
+  // B1 <-> Taxiway A & AP3_E
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(942, 185, 880, 210, 810, 210, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(942, 185, 880, 210, 955, 210, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(810, 210, 880, 210, 845, 270, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(950, 210, 880, 210, 845, 270, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(845, 270, 810, 330, 745, 330, 8));
+  // K2 <-> B2 <-> Apron 1 & K2/K1 <-> Apron 3 taxilane
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(320, 232, 320, 265, 265, 290, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(320, 305, 320, 265, 265, 290, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(320, 292, 320, 330, 368, 330, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(600, 292, 600, 330, 552, 330, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(600, 292, 600, 330, 648, 330, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(120, 353, 65, 378, 28, 336, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(120, 353, 65, 378, 102, 422, 8));
+  // Apron 4 Connectors (A3, E2, D2) into Apron 4 Taxilane (both directions!)
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-1800, 285, -1800, 325, -1755, 325, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-1180, 285, -1180, 325, -1225, 325, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-1180, 285, -1180, 325, -1132, 328, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-890, 285, -890, 330, -935, 330, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-890, 285, -890, 330, -845, 330, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-890, 315, -890, 355, -855, 376, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-890, 315, -890, 355, -922, 376, 8));
+  // Apron 1 <-> Apron 2 Corner Smooth Curve
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(185, 518, 225, 565, 175, 604, 8));
+  // North Apron 5 Taxiway N curves
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(1800, -340, 1790, -395, 1695, -405, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(1310, -415, 1235, -445, 1220, -490, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(1220, -460, 1220, -490, 1175, -490, 8));
+  // Taxiway A -> A1 East Curve
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(1640, 210, 1800, 210, 1800, 85, 10));
 
   // ============================================================================
   // REALISTIC APRON POLYGONS, JETBRIDGES, FLOODLIGHT MASTS & STAND DETAILS
@@ -2132,7 +2169,7 @@ html, body {
       polygon: [
         [-1870, 285], [-870, 285],
         [-760, 232], [-375, 578],
-        [-645, 785], [-815, 635], [-995, 510], [-1165, 444], [-1870, 444]
+        [-618, 822], [-790, 672], [-975, 548], [-1155, 480], [-1870, 480]
       ]
     },
     {
@@ -2154,7 +2191,7 @@ html, body {
       name: 'APRON 3',
       labelPos: [565, 362],
       taxilanePts: [[320, 330], [390, 330], [460, 330], [530, 330], [600, 330], [670, 330], [740, 330], [810, 330]],
-      polygon: [[280, 298], [852, 298], [852, 432], [280, 432]]
+      polygon: [[280, 298], [852, 298], [852, 468], [280, 468]]
     },
     {
       id: 'APRON_5',
@@ -2167,24 +2204,24 @@ html, body {
 
   // Passenger Boarding Jetbridges (Apron 4: 103..120, Apron 1 & Apron 2 cleanly aligned!)
   const JETBRIDGES = [
-    { x1: -1676, y1: 444, x2: -1676, y2: 414 },
-    { x1: -1604, y1: 444, x2: -1604, y2: 414 },
-    { x1: -1532, y1: 444, x2: -1532, y2: 414 },
-    { x1: -1460, y1: 444, x2: -1460, y2: 414 },
-    { x1: -1388, y1: 444, x2: -1388, y2: 414 },
-    { x1: -1316, y1: 444, x2: -1316, y2: 414 },
-    { x1: -1244, y1: 444, x2: -1244, y2: 414 },
-    { x1: -1172, y1: 444, x2: -1172, y2: 414 },
-    { x1: -1115, y1: 452, x2: -1106, y2: 425 },
-    { x1: -1056, y1: 472, x2: -1045, y2: 446 },
-    { x1: -998,  y1: 498, x2: -986,  y2: 474 },
-    { x1: -942,  y1: 528, x2: -928,  y2: 506 },
-    { x1: -886,  y1: 564, x2: -872,  y2: 542 },
-    { x1: -834,  y1: 602, x2: -818,  y2: 580 },
-    { x1: -784,  y1: 642, x2: -768,  y2: 620 },
-    { x1: -738,  y1: 682, x2: -722,  y2: 660 },
-    { x1: -694,  y1: 720, x2: -678,  y2: 698 },
-    { x1: -654,  y1: 754, x2: -638,  y2: 734 },
+    { x1: -1676, y1: 480, x2: -1676, y2: 416 },
+    { x1: -1604, y1: 480, x2: -1604, y2: 416 },
+    { x1: -1532, y1: 480, x2: -1532, y2: 416 },
+    { x1: -1460, y1: 480, x2: -1460, y2: 416 },
+    { x1: -1388, y1: 480, x2: -1388, y2: 416 },
+    { x1: -1316, y1: 480, x2: -1316, y2: 416 },
+    { x1: -1244, y1: 480, x2: -1244, y2: 416 },
+    { x1: -1172, y1: 480, x2: -1172, y2: 416 },
+    { x1: -1122, y1: 488, x2: -1106, y2: 426 },
+    { x1: -1066, y1: 508, x2: -1045, y2: 447 },
+    { x1: -1010, y1: 534, x2: -986,  y2: 475 },
+    { x1: -956,  y1: 564, x2: -928,  y2: 507 },
+    { x1: -902,  y1: 600, x2: -872,  y2: 543 },
+    { x1: -852,  y1: 638, x2: -818,  y2: 581 },
+    { x1: -804,  y1: 678, x2: -768,  y2: 621 },
+    { x1: -758,  y1: 718, x2: -722,  y2: 661 },
+    { x1: -714,  y1: 756, x2: -678,  y2: 699 },
+    { x1: -674,  y1: 790, x2: -638,  y2: 735 },
     // Apron 1 Jetbridges
     { x1: -128, y1: 318, x2: -102, y2: 298 },
     { x1: -94,  y1: 358, x2: -68,  y2: 338 },
@@ -2215,17 +2252,17 @@ html, body {
   const SERVICE_ROADS = [
     {
       id: 'SVC_AP4_RING',
-      name: 'APRON 4 RİNG SERVİS YOLU (TERMİNAL ARKASI DÂHİL)',
+      name: 'APRON 4 RİNG SERVİS YOLU (GENİŞ GÖVDE EMNİYET MESAFELİ)',
       width: 9.0,
       closedLoop: true,
       points: [
-        // Front apron service lane under jetbridges (West -> SE)
-        [-1840, 424], [-1676, 424], [-1460, 424], [-1162, 424],
-        [-1084, 434], [-1020, 456], [-960, 482], [-902, 514], [-846, 550],
-        [-792, 588], [-742, 628], [-694, 668], [-648, 706], [-604, 742],
-        // SE turnaround looping smoothly BEHIND Terminal building & parking areas!
-        [-622, 822], [-725, 845], [-915, 695], [-1065, 595], [-1210, 542],
-        [-1460, 542], [-1715, 542], [-1845, 510], [-1858, 462], [-1840, 424]
+        // Front apron service lane pushed well ahead of heavy widebody nose tips (under jetbridge tunnels!)
+        [-1850, 456], [-1676, 456], [-1460, 456], [-1162, 456],
+        [-1095, 468], [-1032, 490], [-974, 518], [-918, 550], [-864, 586],
+        [-812, 624], [-764, 664], [-718, 704], [-674, 742], [-632, 778],
+        // Smooth turnaround looping cleanly BEHIND Terminal building!
+        [-644, 862], [-745, 888], [-935, 738], [-1085, 638], [-1225, 584],
+        [-1460, 584], [-1725, 584], [-1858, 548], [-1868, 498], [-1850, 456]
       ]
     },
     {
@@ -2234,11 +2271,11 @@ html, body {
       width: 8.5,
       closedLoop: true,
       points: [
-        [-154, 294], [-115, 314], [-80, 354], [-45, 394], [-10, 434],
-        [24, 474], [58, 514], [66, 550], [50, 588], [18, 616],
-        [-36, 658], [-90, 700], [-144, 742], [-198, 784], [-252, 826], [-294, 860],
+        [-174, 308], [-134, 330], [-98, 370], [-63, 410], [-28, 450],
+        [6, 490], [40, 530], [46, 566], [30, 602], [-2, 630],
+        [-56, 672], [-110, 714], [-164, 756], [-218, 798], [-272, 840], [-314, 874],
         // Loop behind VIP/OPS terminal building back to Apron 1
-        [-355, 865], [-435, 645], [-495, 455], [-495, 365], [-290, 355], [-154, 294]
+        [-375, 885], [-458, 665], [-515, 468], [-515, 372], [-305, 360], [-174, 308]
       ]
     },
     {
@@ -2247,8 +2284,8 @@ html, body {
       width: 8.0,
       closedLoop: true,
       points: [
-        [275, 420], [560, 420], [855, 420], [870, 458], [855, 498],
-        [560, 498], [275, 498], [262, 458], [275, 420]
+        [275, 452], [560, 452], [855, 452], [872, 492], [855, 534],
+        [560, 534], [275, 534], [260, 492], [275, 452]
       ]
     }
   ];
@@ -2260,8 +2297,8 @@ html, body {
       height: 15,
       color: '#162c3f',
       polygon: [
-        [-1700, 444], [-1160, 444], [-975, 495], [-810, 595], [-645, 745],
-        [-725, 815], [-895, 665], [-1045, 565], [-1195, 515], [-1700, 515]
+        [-1700, 480], [-1160, 480], [-985, 532], [-825, 632], [-665, 782],
+        [-745, 852], [-915, 702], [-1060, 602], [-1205, 552], [-1700, 552]
       ]
     },
     {
@@ -2270,8 +2307,8 @@ html, body {
       height: 11,
       color: '#15293b',
       polygon: [
-        [-470, 385], [-240, 385], [-130, 505], [-330, 685], [-410, 610],
-        [-275, 495], [-345, 435], [-470, 435]
+        [-485, 392], [-255, 392], [-148, 512], [-348, 692], [-428, 618],
+        [-292, 502], [-360, 442], [-485, 442]
       ]
     },
     {
@@ -2279,7 +2316,7 @@ html, body {
       name: 'TEKNIK / KARGO',
       height: 14,
       color: '#15293b',
-      polygon: [[290, 436], [842, 436], [842, 480], [290, 480]]
+      polygon: [[290, 472], [842, 472], [842, 516], [290, 516]]
     },
     {
       id: 'BLDG_AP5_A',
@@ -2420,6 +2457,12 @@ html, body {
       apronId
     });
     YELLOW_TAXI_ARCS.push([[Math.round(pbx), Math.round(pby)], [Math.round(sx), Math.round(sy)]]);
+    // Curved left & right lead-in fillet arcs from taxilane into stand!
+    const _sdx = sx - pbx, _sdy = sy - pby, _slen = Math.max(1, Math.hypot(_sdx, _sdy));
+    const _tx = -_sdy / _slen, _ty = _sdx / _slen; // Tangent along taxilane
+    const _mx = pbx + _sdx * 0.34, _my = pby + _sdy * 0.34;
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(pbx - _tx * 22, pby - _ty * 22, pbx, pby, _mx, _my, 6));
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(pbx + _tx * 22, pby + _ty * 22, pbx, pby, _mx, _my, 6));
   }
 
   // --- APRON 4: STANDS 101–120 (South/West Terminal Curve) + PUSHBACK POINTS PB101–PB120 ---
@@ -2579,67 +2622,10 @@ html, body {
   addAir('S_5NM', 'DOĞU 5 NM', 0, D_5NM, 1350, 'outer_nm');
   addAir('S_10NM', 'DOĞU 10 NM', 0, D_10NM, 2600, 'outer_nm');
 
-  // ============================================================================
-  // RUNWAY EXCURSION (PİSTTEN ÇIKMA — SİLİK TURUNCU, SADECE RADAR) & HANGAR ÇEKİM
-  // Symmetric off-runway points from BOTH 03 and 21 ends (left & right) of BOTH runways
-  // ============================================================================
-  // 03R/21L (y=0) — 03R end Left (North grass) & Right (South grass)
-  addGround('EX_03R_L1', 'EX 03R-L1', -1440, -34, 'excursion');
-  addGround('EX_03R_L2', 'EX 03R-L2', -1310, -68, 'excursion');
-  addGround('EX_03R_L3', 'EX 03R-L3', -1170, -96, 'excursion');
-  addGround('EX_03R_L4', 'EX 03R-L4', -1030, -110, 'excursion');
-  addGround('EX_03R_R1', 'EX 03R-R1', -1440, 36, 'excursion');
-  addGround('EX_03R_R2', 'EX 03R-R2', -1310, 74, 'excursion');
-  addGround('EX_03R_R3', 'EX 03R-R3', -1170, 108, 'excursion');
-  addGround('EX_03R_R4', 'EX 03R-R4', -1030, 128, 'excursion');
-  // 03R/21L — Mid-runway excursion pockets
-  addGround('EX_03R_ML1', 'EX 03R-ML', -120, -62, 'excursion');
-  addGround('EX_03R_MR1', 'EX 03R-MR', -120, 68, 'excursion');
-  addGround('EX_21L_ML1', 'EX 21L-ML', 560, 68, 'excursion');
-  addGround('EX_21L_MR1', 'EX 21L-MR', 560, -62, 'excursion');
-  // 03R/21L — 21L end Left (South grass) & Right (North grass)
-  addGround('EX_21L_R1', 'EX 21L-R1', 1440, -34, 'excursion');
-  addGround('EX_21L_R2', 'EX 21L-R2', 1310, -68, 'excursion');
-  addGround('EX_21L_R3', 'EX 21L-R3', 1170, -96, 'excursion');
-  addGround('EX_21L_R4', 'EX 21L-R4', 1030, -110, 'excursion');
-  addGround('EX_21L_L1', 'EX 21L-L1', 1440, 36, 'excursion');
-  addGround('EX_21L_L2', 'EX 21L-L2', 1310, 74, 'excursion');
-  addGround('EX_21L_L3', 'EX 21L-L3', 1170, 108, 'excursion');
-  addGround('EX_21L_L4', 'EX 21L-L4', 1030, 128, 'excursion');
-  // 03R/21L Overrun excursion points
-  addGround('EX_03R_OVR1', 'EX 03R OVR1', -1955, 0, 'excursion');
-  addGround('EX_03R_OVR2', 'EX 03R OVR2', -2060, 26, 'excursion');
-  addGround('EX_21L_OVR1', 'EX 21L OVR1', 1955, 0, 'excursion');
-  addGround('EX_21L_OVR2', 'EX 21L OVR2', 2060, -26, 'excursion');
-
-  // 03L/21R (y=-210) — 03L end Left (North grass) & Right (Median grass)
-  addGround('EX_03L_L1', 'EX 03L-L1', -1440, -246, 'excursion');
-  addGround('EX_03L_L2', 'EX 03L-L2', -1310, -284, 'excursion');
-  addGround('EX_03L_L3', 'EX 03L-L3', -1170, -318, 'excursion');
-  addGround('EX_03L_L4', 'EX 03L-L4', -1030, -345, 'excursion');
-  addGround('EX_03L_R1', 'EX 03L-R1', -1440, -174, 'excursion');
-  addGround('EX_03L_R2', 'EX 03L-R2', -1310, -142, 'excursion');
-  addGround('EX_03L_R3', 'EX 03L-R3', -1170, -118, 'excursion');
-  // 03L/21R — 21R end Right (North grass) & Left (Median grass)
-  addGround('EX_21R_R1', 'EX 21R-R1', 1440, -246, 'excursion');
-  addGround('EX_21R_R2', 'EX 21R-R2', 1310, -284, 'excursion');
-  addGround('EX_21R_R3', 'EX 21R-R3', 1170, -318, 'excursion');
-  addGround('EX_21R_R4', 'EX 21R-R4', 1030, -345, 'excursion');
-  addGround('EX_21R_L1', 'EX 21R-L1', 1440, -174, 'excursion');
-  addGround('EX_21R_L2', 'EX 21R-L2', 1310, -142, 'excursion');
-  addGround('EX_21R_L3', 'EX 21R-L3', 1170, -118, 'excursion');
-  // 03L/21R Overrun excursion points
-  addGround('EX_03L_OVR1', 'EX 03L OVR1', -1955, -210, 'excursion');
-  addGround('EX_03L_OVR2', 'EX 03L OVR2', -2060, -236, 'excursion');
-  addGround('EX_21R_OVR1', 'EX 21R OVR1', 1955, -210, 'excursion');
-  addGround('EX_21R_OVR2', 'EX 21R OVR2', 2060, -236, 'excursion');
-
-  // Technical Hangar & Salvage Tow-In Waypoints (Pull-Back destination points)
-  addGround('HGR_5A_APR', 'HANGAR 5A ÖNÜ', 965, -525, 'excursion');
-  addGround('HGR_5A_IN', 'HANGAR 5A İÇİ', 965, -560, 'excursion');
-  addGround('HGR_5B_APR', 'HANGAR 5B ÖNÜ', 1190, -525, 'excursion');
-  addGround('HGR_5B_IN', 'HANGAR 5B İÇİ', 1190, -560, 'excursion');
-  addGround('TEKNIK_TOW', 'TEKNİK HANGAR', 560, 412, 'excursion');
+  // Technical Hangar & Salvage Tow-In Apron Waypoints (for Pull-Back to Hangar)
+  addGround('HGR_5A_APR', 'HANGAR 5A ÖNÜ', 965, -525, 'apron');
+  addGround('HGR_5B_APR', 'HANGAR 5B ÖNÜ', 1190, -525, 'apron');
+  addGround('TEKNIK_TOW', 'TEKNİK HANGAR', 560, 425, 'apron');
 
   // ============================================================================
   // INNER PATTERN SPARSE PALE-BLUE AIR WAYPOINTS (SADECE RADARDA — HELİ/TRAFİK)
@@ -3977,6 +3963,8 @@ html, body {
 
     // Ground taxi collision mode: false = taxiing units obey clearances & collide on wrong instructions!
     let autoTaxiYield = false;
+    let collisionsEnabled = true;
+    const collisionEffects = { smoke: true, fire: true, breakup: false };
 
     // Admin/Instructor Permissions for 3D Tower POV (locked by default until admin enables from Radar!)
     const towerPermissions = {
@@ -4021,7 +4009,7 @@ html, body {
       visibility: 9999
     };
 
-    const weather = { precip: 'NONE', wetGround: false, reflectionsOn: true, snowAccum: 0 };
+    const weather = { precip: 'NONE', wetGround: false, reflectionsOn: true, reflectionIntensity: 0.62, snowAccum: 0 };
     const environment = {
       timeMode: 'REALTIME',
       manualTimeMin: 795,
@@ -4417,7 +4405,7 @@ html, body {
       ac.lineupFinalHeading = null;
       ac.taxiYielding = false;
       ac.yieldToCallsign = '';
-      ac.pushbackActive = false; ac.pullbackActive = false;
+      ac.pushbackActive = false; ac.pullbackActive = false; ac.excursionState = null;
       ac.tugPos = null;
       ac.walkerPos = null;
       if (ac.crashed) {
@@ -4519,7 +4507,7 @@ html, body {
       };
     }
 
-    function assignCommand(ac, command, waypointInputs) {
+    function assignCommand(ac, command, waypointInputs, extraOpts = null) {
       const cmd = String(command || '').toUpperCase();
       if (cmd === 'TELEPORT') {
         return teleportAircraft(ac, waypointInputs, true);
@@ -4598,6 +4586,85 @@ html, body {
       }
 
       // --- REALISTIC PUSHBACK WITH AUTOMATIC PUSHBACK TUG ---
+      // --- RUNWAY EXCURSION (TEK TIKLA PİSTTEN KAYARAK ÇIKMA — SAĞ 1/2, SOL 1/2, PİST SONU 1/2) ---
+      if (cmd === 'EXCURSION') {
+        if (env.isHeli || env.isVehicle) {
+          return { ok: false, error: 'Runway Excursion yalnızca sabit kanatlı uçaklar içindir!' };
+        }
+        if (isCurrentlyAirborne) {
+          return { ok: false, error: 'Havadaki uçak piste inmeden excursion yapamaz!' };
+        }
+        const opts = extraOpts || {};
+        const mode = String(opts.excursionMode || 'RIGHT_1').toUpperCase();
+        const fx = Math.cos(ac.headingRad);
+        const fy = Math.sin(ac.headingRad);
+        const rx = -fy; // Aircraft starboard (+right)
+        const ry = fx;
+        const ptLocal = (fwd, rgt) => ({
+          id: `EX_PT_${Math.round(fwd)}_${Math.round(rgt)}`,
+          label: 'EXCURSION',
+          x: Math.round((ac.x + fx * fwd + rx * rgt) * 10) / 10,
+          y: Math.round((ac.y + fy * fwd + ry * rgt) * 10) / 10,
+          z: 0,
+          type: 'ground'
+        });
+
+        let pts = [];
+        let spinTotalRad = 0;
+        let tiltBank = 0;
+        let tiltPitch = -2.2;
+        let modeLbl = 'SAĞ 1';
+
+        if (mode === 'RIGHT_1') {
+          pts = [ptLocal(55, 8), ptLocal(125, 34), ptLocal(185, 66), ptLocal(235, 92)];
+          spinTotalRad = 0.85; tiltBank = 5.5; tiltPitch = -2.5; modeLbl = 'SAĞ 1 (Yumuşak Kayma)';
+        } else if (mode === 'RIGHT_2') {
+          // Realistic S-swerve fishtail spinning nearly opposite direction!
+          pts = [ptLocal(48, -10), ptLocal(115, 22), ptLocal(195, 76), ptLocal(265, 118), ptLocal(295, 134)];
+          spinTotalRad = 2.65; tiltBank = -6.5; tiltPitch = -3.2; modeLbl = 'SAĞ 2 (S-Kayma & Savrulma)';
+        } else if (mode === 'LEFT_1') {
+          pts = [ptLocal(55, -8), ptLocal(125, -34), ptLocal(185, -66), ptLocal(235, -92)];
+          spinTotalRad = -0.85; tiltBank = -5.5; tiltPitch = -2.5; modeLbl = 'SOL 1 (Yumuşak Kayma)';
+        } else if (mode === 'LEFT_2') {
+          pts = [ptLocal(48, 10), ptLocal(115, -22), ptLocal(195, -76), ptLocal(265, -118), ptLocal(295, -134)];
+          spinTotalRad = -2.65; tiltBank = 6.5; tiltPitch = -3.2; modeLbl = 'SOL 2 (S-Kayma & Savrulma)';
+        } else if (mode === 'OVER_1') {
+          // Runway end overrun veering slightly right onto overrun grass
+          pts = [ptLocal(90, 4), ptLocal(175, 18), ptLocal(245, 36), ptLocal(295, 48)];
+          spinTotalRad = 0.55; tiltBank = 4.2; tiltPitch = -3.6; modeLbl = 'PİST SONU 1 (Aşım Sağ)';
+        } else {
+          // OVER_2: Runway end overrun S-skid veering left and spinning sideways
+          pts = [ptLocal(85, 10), ptLocal(165, -16), ptLocal(240, -52), ptLocal(300, -78)];
+          spinTotalRad = -2.25; tiltBank = -5.8; tiltPitch = -3.8; modeLbl = 'PİST SONU 2 (Aşım Sol Savrulma)';
+        }
+
+        const exEnv = { ...env, taxiFilletRadiusM: 28 };
+        const spline = buildFilletPath({ x: ac.x, y: ac.y, z: 0, type: 'ground' }, pts, true, exEnv);
+        if (!spline) return { ok: false, error: 'Excursion yolu oluşturulamadı.' };
+
+        ac.activeCommand = 'EXCURSION';
+        ac.spline = spline;
+        ac.splineS = 0;
+        ac.activeRoute = pts;
+        ac.routeIndex = 0;
+        ac.speedKt = Math.max(ac.speedKt || 0, 56);
+        ac.excursionState = {
+          mode,
+          startHeading: ac.headingRad,
+          spinTotalRad,
+          tiltBank,
+          tiltPitch,
+          startSpeedKt: ac.speedKt
+        };
+        if (opts.excursionSmoke) ac.smokeOn = true;
+        if (opts.excursionFire) { ac.fireOn = true; ac.smokeOn = true; }
+        ac.pushbackActive = false;
+        ac.pullbackActive = false;
+        ac.tugPos = null;
+        ac.walkerPos = null;
+        return { ok: true, targetLabel: `EXCURSION: ${modeLbl}` };
+      }
+
       // --- PULLBACK (ÖNDEN İLERİ ÇEKME — Kaza/Kırım veya Söndürülmüş Uçağı Hangara Çekme) ---
       if (cmd === 'PULLBACK') {
         if (env.isHeli) return { ok: false, error: 'Helikopterler pull-back yapmaz.' };
@@ -4608,7 +4675,7 @@ html, body {
           id: w.id, label: w.label, x: w.x, y: w.y, z: 0, type: 'ground', category: w.category || 'taxi'
         }));
         const pullEnv = { ...env, taxiFilletRadiusM: 18 };
-        const spline = buildFilletPath({ x: ac.x, y: ac.y, z: 0, type: 'ground' }, resolvedRoute, true, pullEnv);
+        const spline = buildFilletPath({ x: ac.x, y: ac.y }, resolvedRoute, true, pullEnv);
         const typeMeta = AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType] || { lengthM: 36 };
         const noseDist = typeMeta.lengthM * 0.54 + 5.2;
         const leftX = Math.sin(ac.headingRad);
@@ -4619,19 +4686,14 @@ html, body {
         ac.pbWalkDist = 0;
         ac.spline = spline;
         ac.splineS = 0;
-        ac.activeRoute = resolvedRoute;
+        ac.routePoints = resolvedRoute;
         ac.routeIndex = 0;
         ac.tugPos = {
           x: Math.round((ac.x + Math.cos(ac.headingRad) * noseDist) * 10) / 10,
           y: Math.round((ac.y + Math.sin(ac.headingRad) * noseDist) * 10) / 10,
           headingRad: ac.headingRad
         };
-        ac.walkerPos = {
-          x: Math.round((ac.x + Math.cos(ac.headingRad) * (noseDist - 1.5) + leftX * 4.8) * 10) / 10,
-          y: Math.round((ac.y + Math.sin(ac.headingRad) * (noseDist - 1.5) + leftY * 4.8) * 10) / 10,
-          headingRad: ac.headingRad,
-          walkPhase: 0
-        };
+        ac.walkerPos = null;
         return { ok: true, label: `🚜 PULL-BACK (${resolvedRoute.map((r) => r.label).join(' → ')})` };
       }
 
@@ -5321,11 +5383,15 @@ html, body {
       unit.linedUpRunway = null;
       unit.taxiYielding = false;
       unit.yieldToCallsign = '';
-      unit.fireOn = true;
-      unit.smokeOn = true;
+      unit.fireOn = !!collisionEffects.fire;
+      unit.smokeOn = !!collisionEffects.smoke;
+      if (collisionEffects.breakup && !isGroundVehicleUnit(unit.unitType)) {
+        unit.damageState = 'SPLIT_2';
+      }
     }
 
     function checkAllCollisions(prevPos) {
+      if (!collisionsEnabled) return;
       const units = Array.from(aircraftMap.values());
       for (let i = 0; i < units.length; i++) {
         const ac = units[i];
@@ -5409,6 +5475,47 @@ html, body {
         return;
       }
 
+      // 0a-ex. REALISTIC RUNWAY EXCURSION (220–300m Skid/S-Curve Off Runway with Fishtail Yaw & Grass Tilt!)
+      if (ac.activeCommand === 'EXCURSION' && ac.spline && ac.splineS < ac.spline.totalLen) {
+        const sp = ac.spline;
+        const ex = ac.excursionState || { startHeading: ac.headingRad, spinTotalRad: 0.9, tiltBank: 5, tiltPitch: -2.5, startSpeedKt: 58 };
+        const prog = Math.max(0, Math.min(1, ac.splineS / Math.max(1, sp.totalLen)));
+        // Smooth deceleration from entry speed down to 0 in soft grass
+        const targetKt = Math.max(4.5, ex.startSpeedKt * Math.pow(1 - prog, 0.72));
+        ac.speedKt += (targetKt - ac.speedKt) * Math.min(1, 5.5 * dt);
+
+        const stepM = ac.speedKt * KT_TO_MPS * dt;
+        const nextS = Math.min(sp.totalLen, ac.splineS + stepM);
+        const next2D = evalSpline2D(sp.pieces, sp.totalLen, nextS);
+
+        ac.splineS = nextS;
+        ac.x = next2D.x;
+        ac.y = next2D.y;
+        ac.z = 0;
+        ac.vzMps = 0;
+
+        // Smooth S-curve yaw + fishtail skid spin relative to path!
+        const easeSpin = prog * prog * (3 - 2 * prog);
+        const wobble = Math.sin(prog * Math.PI * 2.0) * 0.18 * (1 - prog * 0.5);
+        ac.headingRad = normalizeAngle(next2D.heading + ex.spinTotalRad * easeSpin + wobble);
+        // Subtle bank & nose-down dip as landing gear sinks into off-runway terrain
+        ac.bankDeg = ex.tiltBank * easeSpin + Math.sin(prog * Math.PI * 3) * 1.8 * (1 - prog);
+        ac.pitchDeg = ex.tiltPitch * easeSpin;
+
+        if (ac.splineS >= sp.totalLen - 0.5) {
+          ac.speedKt = 0;
+          ac.spline = null;
+          ac.splineS = 0;
+          ac.activeRoute = [];
+          ac.routeIndex = 0;
+          ac.activeCommand = 'IDLE';
+          ac.bankDeg = ex.tiltBank;
+          ac.pitchDeg = ex.tiltPitch;
+        }
+        finalizeMetrics(ac, prevZ, dt);
+        return;
+      }
+
       // 0a. REALISTIC PULL-BACK (Forward nose-first towing by Pushback Tug — works for salvage/hangar tow!)
       if (ac.activeCommand === 'PULLBACK' && ac.spline && ac.splineS < ac.spline.totalLen) {
         const sp = ac.spline;
@@ -5432,7 +5539,7 @@ html, body {
         ac.vzMps = 0;
         ac.pitchDeg = 0;
         ac.bankDeg = 0;
-        ac.headingRad = normalizeAngle(ac.headingRad + Math.max(-0.55 * dt, Math.min(0.55 * dt, angleDiff(next2D.heading, ac.headingRad))));
+        ac.headingRad = normalizeAngle(ac.headingRad + Math.max(-0.55 * dt, Math.min(0.55 * dt, angleDiff(next2D.headingRad, ac.headingRad))));
 
         const typeMeta = AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType] || { lengthM: 36 };
         const noseDist = typeMeta.lengthM * 0.54 + 5.2;
@@ -5445,18 +5552,13 @@ html, body {
           y: Math.round((ac.y + Math.sin(ac.headingRad) * noseDist) * 10) / 10,
           headingRad: ac.headingRad
         };
-        ac.walkerPos = {
-          x: Math.round((ac.x + Math.cos(ac.headingRad) * (noseDist - 1.5) + leftX * 4.8) * 10) / 10,
-          y: Math.round((ac.y + Math.sin(ac.headingRad) * (noseDist - 1.5) + leftY * 4.8) * 10) / 10,
-          headingRad: ac.headingRad,
-          walkPhase: Math.round(ac.pbWalkDist * 2.1 * 100) / 100
-        };
+        ac.walkerPos = null;
 
         if (ac.splineS >= sp.totalLen - 0.35) {
           ac.speedKt = 0;
           ac.pullbackActive = false;
           ac.spline = null;
-          ac.activeRoute = [];
+          ac.routePoints = [];
           ac.activeCommand = ac.crashed ? 'CRASHED' : 'IDLE';
           if (ac.tugPos) {
             if (returningPushbacks.length >= 12) returningPushbacks.shift();
@@ -5466,9 +5568,10 @@ html, body {
               x: ac.tugPos.x,
               y: ac.tugPos.y,
               headingRad: ac.tugPos.headingRad,
-              walkerX: ac.walkerPos ? ac.walkerPos.x : ac.tugPos.x + 3.5,
-              walkerY: ac.walkerPos ? ac.walkerPos.y : ac.tugPos.y + 3.5,
-              walkerHdg: ac.walkerPos ? ac.walkerPos.headingRad : ac.tugPos.headingRad,
+              hasWalker: false,
+              walkerX: null,
+              walkerY: null,
+              walkerHdg: 0,
               targetX: ac.tugPos.x + Math.cos(ac.headingRad + 1.15) * 28,
               targetY: ac.tugPos.y + Math.sin(ac.headingRad + 1.15) * 28,
               targetHdg: normalizeAngle(ac.headingRad + Math.PI),
@@ -5706,8 +5809,10 @@ html, body {
         ac.taxiYielding = false;
         ac.yieldToCallsign = '';
         ac.isLandingPhase = false;
-        ac.pitchDeg += (0 - ac.pitchDeg) * Math.min(1, 5 * dt);
-        ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 5 * dt);
+        if (!ac.excursionState) {
+          ac.pitchDeg += (0 - ac.pitchDeg) * Math.min(1, 5 * dt);
+          ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 5 * dt);
+        }
         if (ac.speedKt > 0.1) {
           const stepM = ac.speedKt * KT_TO_MPS * dt;
           ac.x += Math.cos(ac.headingRad) * stepM;
@@ -6414,6 +6519,12 @@ html, body {
           }
           if (typeof msg.reflectionsOn === 'boolean') {
             weather.reflectionsOn = msg.reflectionsOn;
+            if (!msg.reflectionsOn) weather.reflectionIntensity = 0;
+            else if ((weather.reflectionIntensity || 0) <= 0.02) weather.reflectionIntensity = 0.62;
+          }
+          if (typeof msg.reflectionIntensity === 'number' && !Number.isNaN(msg.reflectionIntensity)) {
+            weather.reflectionIntensity = Math.max(0, Math.min(1, msg.reflectionIntensity));
+            weather.reflectionsOn = weather.reflectionIntensity > 0.01;
           }
           return { ok: true };
         }
@@ -6635,7 +6746,7 @@ html, body {
           const ac = aircraftMap.get(msg.id);
           if (!ac) return { ok: false, error: 'Unsur bulunamadı.' };
           const rawCmd = String(msg.command || '').toUpperCase();
-          const res = assignCommand(ac, rawCmd, msg.route);
+          const res = assignCommand(ac, rawCmd, msg.route, msg);
           if (!res.ok) return { ok: false, reply: { type: 'COMMAND_ERROR', id: ac.id, message: res.error } };
           if (rawCmd !== 'TELEPORT' && rawCmd !== 'TELEPORT_RESUME') {
             const snapAct = captureActionState(ac);
@@ -6787,6 +6898,14 @@ html, body {
           }
           if (typeof msg.autoTaxiYield === 'boolean') {
             autoTaxiYield = msg.autoTaxiYield;
+          }
+          if (typeof msg.collisionsEnabled === 'boolean') {
+            collisionsEnabled = msg.collisionsEnabled;
+          }
+          if (msg.collisionEffects && typeof msg.collisionEffects === 'object') {
+            if (typeof msg.collisionEffects.smoke === 'boolean') collisionEffects.smoke = msg.collisionEffects.smoke;
+            if (typeof msg.collisionEffects.fire === 'boolean') collisionEffects.fire = msg.collisionEffects.fire;
+            if (typeof msg.collisionEffects.breakup === 'boolean') collisionEffects.breakup = msg.collisionEffects.breakup;
           }
           if (msg.action === 'RESET_SCENARIO') {
             loadDefaultScenario();
@@ -7178,6 +7297,8 @@ html, body {
         simSpeed,
         simPaused,
         autoTaxiYield,
+        collisionsEnabled,
+        collisionEffects: { ...collisionEffects },
         towerPermissions: { ...towerPermissions },
         digitalStripsVersion,
         digitalStrips,
@@ -7221,6 +7342,8 @@ html, body {
         simSpeed,
         simPaused,
         autoTaxiYield,
+        collisionsEnabled,
+        collisionEffects: { ...collisionEffects },
         towerPermissions: { ...towerPermissions },
         digitalStripsVersion,
         digitalStrips,
@@ -7287,51 +7410,59 @@ html, body {
 </script>
   <script>
 /**
- * Unified Network Adapter for Contro ATC Simulator (v12.1)
- * Supports 4 seamless operating modes:
- *   1. ONLINE / MOBILE-DATA / SAME-HOTSPOT / SAME-WIFI ROOM (?room=KOD&host=1 or ?room=KOD):
- *      - Primary: Zero-dependency pure-JS MQTT 3.1.1 over TLS WebSocket (WSS) Cloud Relay.
- *        Completely bypasses 4.5G/5G Carrier-Grade NAT (CGNAT), Symmetric NAT, and Mobile Hotspot
- *        P2P isolation — works effortlessly when 2 devices share the same mobile hotspot or Wi-Fi!
- *      - Automatic Fallback: PeerJS WebRTC with TURN relay servers (port 80/443 TCP+UDP) + STUN.
- *   2. LOCAL LAN NODE SERVER MODE (node server.js):
- *      Connects over local Wi-Fi/LAN WebSocket (ws://) with ~1ms latency & zero internet needed.
+ * Unified Network Adapter for ATC Simulator
+ * Automatically supports 3 seamless operating modes:
+ *   1. ONLINE P2P ROOM MODE (?room=KOD&host=1 or ?room=KOD):
+ *      Serverless WebRTC DataChannel multiplayer via PeerJS — works directly from GitHub Pages
+ *      and mobile browsers (iOS/Android 4G/5G/Wi-Fi) across distant cities with ZERO backend PC!
+ *   2. LOCAL NODE SERVER MODE (Baslat_ATC_Simulator.bat / node server.js):
+ *      Connects over LAN/localhost WebSocket when local server is detected.
  *   3. SERVERLESS SOLO / MULTI-TAB MODE (GitHub Pages without room code):
  *      Runs SIM_ENGINE directly in-browser and syncs tabs via BroadcastChannel!
  */
 (function (root) {
-  const WSS_BROKERS = [
-    'wss://broker.emqx.io:8084/mqtt',
-    'wss://broker.hivemq.com:8884/mqtt',
-    'wss://test.mosquitto.org:8081/mqtt'
-  ];
-
   const PEERJS_CDNS = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
     'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
   ];
 
-  // Full STUN + OpenRelay TURN (TCP/UDP/TLS on ports 80 & 443) for strict mobile NAT fallback
+  // STUN + Public TURN Relay (UDP & TCP/443) for stable Local Wi-Fi, Mobile Hotspot & 4G/5G CGNAT connections
   const ICE_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:openrelay.metered.ca:80' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.relay.metered.ca:80' },
     {
-      urls: 'turn:openrelay.metered.ca:80',
-      username: 'openrelayproject',
-      credential: 'openrelayproject'
+      urls: 'turn:global.relay.metered.ca:80',
+      username: 'e8dd65b92aad6b843955a264',
+      credential: '3V5y3K2N0j4J8x1P'
     },
     {
-      urls: 'turn:openrelay.metered.ca:443',
-      username: 'openrelayproject',
-      credential: 'openrelayproject'
+      urls: 'turn:global.relay.metered.ca:80?transport=tcp',
+      username: 'e8dd65b92aad6b843955a264',
+      credential: '3V5y3K2N0j4J8x1P'
     },
     {
-      urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-      username: 'openrelayproject',
-      credential: 'openrelayproject'
+      urls: 'turn:global.relay.metered.ca:443',
+      username: 'e8dd65b92aad6b843955a264',
+      credential: '3V5y3K2N0j4J8x1P'
+    },
+    {
+      urls: 'turns:global.relay.metered.ca:443?transport=tcp',
+      username: 'e8dd65b92aad6b843955a264',
+      credential: '3V5y3K2N0j4J8x1P'
     }
   ];
+
+  const PEER_OPTS = {
+    debug: 0,
+    pingInterval: 5000,
+    config: {
+      iceServers: ICE_SERVERS,
+      iceCandidatePoolSize: 6,
+      iceTransportPolicy: 'all'
+    }
+  };
 
   function sanitizeRoomCode(raw) {
     if (!raw) return '';
@@ -7343,7 +7474,7 @@ html, body {
   }
 
   function roomToPeerId(roomCode) {
-    return `ltac-atc-sim-v12-${roomCode.toLowerCase()}`;
+    return `ltac-atc-sim-v2-${roomCode.toLowerCase()}`;
   }
 
   function loadPeerJsScript() {
@@ -7352,7 +7483,7 @@ html, body {
       let idx = 0;
       function tryNext() {
         if (idx >= PEERJS_CDNS.length) {
-          reject(new Error('PeerJS yüklenemedi.'));
+          reject(new Error('PeerJS kütüphanesi yüklenemedi (İnternet bağlantınızı kontrol edin).'));
           return;
         }
         const s = document.createElement('script');
@@ -7366,7 +7497,7 @@ html, body {
     });
   }
 
-  // Unthrottled background ticker using inline Web Worker (prevents mobile/tab sleep throttling)
+  // Unthrottled 25Hz background ticker using inline Web Worker (prevents mobile/tab sleep throttling)
   function createSteadyTicker(intervalMs, callback) {
     try {
       const blob = new Blob(
@@ -7382,246 +7513,6 @@ html, body {
     }
   }
 
-  // ==========================================================================
-  // PURE-JS MQTT 3.1.1 OVER WEBSOCKET (WSS) CLIENT — ZERO EXTERNAL DEPENDENCIES
-  // ==========================================================================
-  const textEnc = new TextEncoder();
-  const textDec = new TextDecoder();
-
-  function mqttEncodeVarInt(len) {
-    const out = [];
-    let x = len;
-    do {
-      let b = x % 128;
-      x = Math.floor(x / 128);
-      if (x > 0) b |= 128;
-      out.push(b);
-    } while (x > 0);
-    return out;
-  }
-
-  function mqttEncodeStr(str) {
-    const bytes = textEnc.encode(str);
-    const out = new Uint8Array(2 + bytes.length);
-    out[0] = (bytes.length >> 8) & 0xff;
-    out[1] = bytes.length & 0xff;
-    out.set(bytes, 2);
-    return out;
-  }
-
-  function mqttBuildPacket(headerByte, parts) {
-    let bodyLen = 0;
-    for (let i = 0; i < parts.length; i++) bodyLen += parts[i].length;
-    const remBytes = mqttEncodeVarInt(bodyLen);
-    const pkt = new Uint8Array(1 + remBytes.length + bodyLen);
-    pkt[0] = headerByte;
-    for (let i = 0; i < remBytes.length; i++) pkt[1 + i] = remBytes[i];
-    let offset = 1 + remBytes.length;
-    for (let i = 0; i < parts.length; i++) {
-      pkt.set(parts[i], offset);
-      offset += parts[i].length;
-    }
-    return pkt;
-  }
-
-  function mqttPacketConnect(clientId) {
-    const vh = new Uint8Array([0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, 0x04, 0x02, 0x00, 0x3c]);
-    return mqttBuildPacket(0x10, [vh, mqttEncodeStr(clientId)]);
-  }
-
-  function mqttPacketSubscribe(pktId, topics) {
-    const parts = [new Uint8Array([(pktId >> 8) & 0xff, pktId & 0xff])];
-    for (let i = 0; i < topics.length; i++) {
-      parts.push(mqttEncodeStr(topics[i]));
-      parts.push(new Uint8Array([0x00]));
-    }
-    return mqttBuildPacket(0x82, parts);
-  }
-
-  function mqttPacketPublish(topic, payloadStr) {
-    return mqttBuildPacket(0x30, [mqttEncodeStr(topic), textEnc.encode(payloadStr)]);
-  }
-
-  function createMqttWssClient(opts) {
-    const clientId = opts.clientId;
-    const topics = opts.topics || [];
-    const onConnect = opts.onConnect || (() => {});
-    const onMessage = opts.onMessage || (() => {});
-    const onDisconnect = opts.onDisconnect || (() => {});
-    const onAllFailed = opts.onAllFailed || (() => {});
-
-    let ws = null;
-    let brokerIdx = 0;
-    let failCount = 0;
-    let destroyed = false;
-    let connected = false;
-    let pingTimer = null;
-    let connectTimer = null;
-    let retryTimer = null;
-    let rxBuf = new Uint8Array(0);
-    let subSeq = 1;
-
-    function appendBuf(chunk) {
-      if (rxBuf.length === 0) {
-        rxBuf = chunk;
-        return;
-      }
-      const next = new Uint8Array(rxBuf.length + chunk.length);
-      next.set(rxBuf, 0);
-      next.set(chunk, rxBuf.length);
-      rxBuf = next;
-    }
-
-    function processRxBuffer() {
-      while (rxBuf.length >= 2) {
-        const type = rxBuf[0] & 0xf0;
-        let mult = 1;
-        let remLen = 0;
-        let idx = 1;
-        let completeVar = false;
-        while (idx < rxBuf.length && idx <= 4) {
-          const b = rxBuf[idx++];
-          remLen += (b & 0x7f) * mult;
-          if ((b & 0x80) === 0) {
-            completeVar = true;
-            break;
-          }
-          mult *= 128;
-        }
-        if (!completeVar) return;
-        const totalLen = idx + remLen;
-        if (rxBuf.length < totalLen) return;
-
-        const body = rxBuf.subarray(idx, totalLen);
-        const hdr = rxBuf[0];
-        rxBuf = rxBuf.slice(totalLen);
-
-        if (type === 0x20) {
-          // CONNACK
-          if (body.length >= 2 && body[1] === 0x00) {
-            connected = true;
-            failCount = 0;
-            clearTimeout(connectTimer);
-            if (topics.length > 0 && ws && ws.readyState === WebSocket.OPEN) {
-              ws.send(mqttPacketSubscribe(subSeq++, topics));
-            }
-            clearInterval(pingTimer);
-            pingTimer = setInterval(() => {
-              if (ws && ws.readyState === WebSocket.OPEN) {
-                try { ws.send(new Uint8Array([0xc0, 0x00])); } catch (_e) {}
-              }
-            }, 22000);
-            onConnect(WSS_BROKERS[brokerIdx]);
-          }
-        } else if (type === 0x30) {
-          // PUBLISH
-          if (body.length >= 2) {
-            const tLen = (body[0] << 8) | body[1];
-            const topic = textDec.decode(body.subarray(2, 2 + tLen));
-            const qos = (hdr >> 1) & 0x03;
-            const pStart = 2 + tLen + (qos > 0 ? 2 : 0);
-            const payloadStr = textDec.decode(body.subarray(pStart));
-            onMessage(topic, payloadStr);
-          }
-        }
-      }
-    }
-
-    function connectNow() {
-      if (destroyed) return;
-      clearTimeout(connectTimer);
-      clearInterval(pingTimer);
-      rxBuf = new Uint8Array(0);
-      connected = false;
-
-      const url = WSS_BROKERS[brokerIdx];
-      try {
-        ws = new WebSocket(url, ['mqtt']);
-        ws.binaryType = 'arraybuffer';
-      } catch (_e) {
-        handleFail();
-        return;
-      }
-
-      connectTimer = setTimeout(() => {
-        if (!connected && ws) {
-          try { ws.close(); } catch (_e) {}
-        }
-      }, 4500);
-
-      ws.onopen = () => {
-        if (destroyed) return;
-        try {
-          ws.send(mqttPacketConnect(clientId));
-        } catch (_e) {}
-      };
-
-      ws.onmessage = (ev) => {
-        if (destroyed) return;
-        if (ev.data instanceof ArrayBuffer) {
-          appendBuf(new Uint8Array(ev.data));
-          processRxBuffer();
-        }
-      };
-
-      ws.onclose = () => {
-        clearTimeout(connectTimer);
-        clearInterval(pingTimer);
-        if (destroyed) return;
-        const wasConn = connected;
-        connected = false;
-        if (wasConn) {
-          onDisconnect();
-          retryTimer = setTimeout(connectNow, 1500);
-        } else {
-          handleFail();
-        }
-      };
-
-      ws.onerror = () => {
-        // onclose will fire next
-      };
-    }
-
-    function handleFail() {
-      if (destroyed) return;
-      failCount++;
-      brokerIdx = (brokerIdx + 1) % WSS_BROKERS.length;
-      if (failCount >= WSS_BROKERS.length * 2) {
-        onAllFailed();
-      } else {
-        retryTimer = setTimeout(connectNow, 700);
-      }
-    }
-
-    connectNow();
-
-    return {
-      isConnected: () => connected && ws && ws.readyState === WebSocket.OPEN,
-      publish(topic, obj) {
-        if (!connected || !ws || ws.readyState !== WebSocket.OPEN) return false;
-        try {
-          ws.send(mqttPacketPublish(topic, JSON.stringify(obj)));
-          return true;
-        } catch (_e) {
-          return false;
-        }
-      },
-      destroy() {
-        destroyed = true;
-        clearTimeout(connectTimer);
-        clearTimeout(retryTimer);
-        clearInterval(pingTimer);
-        if (ws) {
-          try { ws.close(); } catch (_e) {}
-        }
-      }
-    };
-  }
-
-  // ==========================================================================
-  // MAIN NETWORK ADAPTER
-  // ==========================================================================
   function createATCNetwork(role, callbacks) {
     const onMessage = callbacks.onMessage || (() => {});
     const onStatus = callbacks.onStatus || (() => {});
@@ -7633,84 +7524,66 @@ html, body {
     let sendFn = () => {};
 
     // ========================================================================
-    // MODE 1: MULTI-DEVICE ONLINE ROOM (Mobile Data 4.5G/5G + Same Hotspot + Same Wi-Fi!)
+    // MODE 1: ONLINE MULTIPLAYER ROOM (WebRTC P2P — GitHub Pages & Mobile Ready)
     // ========================================================================
     if (roomCode) {
-      const clientId = `ctr_${role.slice(0, 3)}_${Math.random().toString(36).slice(2, 9)}`;
-      const baseTopic = `contro_atc_v12/${roomCode.toLowerCase()}`;
-      const topicState = `${baseTopic}/state`;
-      const topicAct = `${baseTopic}/act`;
-      const topicReply = `${baseTopic}/reply`;
+      onStatus({ connected: false, mode: 'webrtc', roomCode, label: `ODA BAĞLANIYOR: ${roomCode}...` });
 
-      onStatus({
-        connected: false,
-        mode: 'wss-relay',
-        roomCode,
-        label: `ODA BAĞLANIYOR: ${roomCode}...`
-      });
+      loadPeerJsScript()
+        .then(() => {
+          if (wantsHost) {
+            startWebRtcHost(roomCode);
+          } else {
+            startWebRtcGuest(roomCode);
+          }
+        })
+        .catch((err) => {
+          onStatus({ connected: false, mode: 'error', roomCode, label: err.message });
+          onMessage({ type: 'COMMAND_ERROR', message: err.message });
+        });
 
-      if (wantsHost) {
-        startWssHost(roomCode);
-      } else {
-        startWssGuest(roomCode);
-      }
-
-      function startWssHost(code) {
+      function startWebRtcHost(code) {
         const world = root.SIM_ENGINE.createSimulationWorld();
-        const remotePeers = new Map(); // senderId -> { role, lastSeen }
-        let lastPubMs = 0;
+        const remoteConns = new Map(); // conn -> { role }
+        const peerId = roomToPeerId(code);
+
+        const peer = new root.Peer(peerId, PEER_OPTS);
 
         function getCounts() {
-          const now = Date.now();
           let tower = role === 'tower' ? 1 : 0;
           let radar = role === 'radar' ? 1 : 0;
           let strips = role === 'strips' ? 1 : 0;
-          for (const [sid, info] of remotePeers.entries()) {
-            if (now - info.lastSeen > 14000) {
-              remotePeers.delete(sid);
-              continue;
-            }
+          for (const info of remoteConns.values()) {
             if (info.role === 'tower') tower++;
             else if (info.role === 'radar') radar++;
             else if (info.role === 'strips') strips++;
           }
-          return { total: 1 + remotePeers.size, tower, radar, strips };
+          return { total: 1 + remoteConns.size, tower, radar, strips };
         }
 
-        let mqtt = null;
-        let fellBackToWebRtc = false;
-
-        function broadcastSnapshot(forceRelay = false) {
+        function broadcastSnapshot() {
           const snap = world.serializeSnapshot(getCounts());
           onMessage(snap);
-          const now = Date.now();
-          if (mqtt && mqtt.isConnected() && (forceRelay || now - lastPubMs >= 80)) {
-            lastPubMs = now;
-            mqtt.publish(topicState, snap);
+          for (const conn of remoteConns.keys()) {
+            if (conn.open) {
+              try { conn.send(snap); } catch (_e) {}
+            }
           }
         }
 
-        function handleAction(msg, fromClientId) {
-          if (!msg || typeof msg !== 'object') return;
-          if (msg.type === 'REGISTER_ROLE' || msg.type === 'HEARTBEAT') {
-            if (fromClientId && fromClientId !== clientId) {
-              remotePeers.set(fromClientId, { role: msg.role || 'unknown', lastSeen: Date.now() });
-              if (msg.type === 'REGISTER_ROLE') broadcastSnapshot(true);
-            }
-            return;
-          }
+        function handleActionFromAnyClient(msg, replyCallback) {
+          if (msg.type === 'REGISTER_ROLE') return;
           const res = world.applyAction(msg);
-          if (res && res.reply) {
-            if (!fromClientId || fromClientId === clientId) {
-              onMessage(res.reply);
-            } else if (mqtt && mqtt.isConnected()) {
-              mqtt.publish(topicReply, { _to: fromClientId, reply: res.reply });
-            }
+          if (res && res.reply && replyCallback) {
+            replyCallback(res.reply);
           }
-          broadcastSnapshot(true);
+          broadcastSnapshot();
         }
 
-        sendFn = (msg) => handleAction(msg, clientId);
+        // Local host actions go straight to in-browser SIM_ENGINE
+        sendFn = (msg) => {
+          handleActionFromAnyClient(msg, (reply) => onMessage(reply));
+        };
 
         let lastTick = performance.now();
         const stopTicker = createSteadyTicker(40, () => {
@@ -7718,207 +7591,180 @@ html, body {
           const dt = Math.min(0.1, (now - lastTick) / 1000);
           lastTick = now;
           world.tick(dt);
-          broadcastSnapshot(false);
+          broadcastSnapshot();
         });
 
-        mqtt = createMqttWssClient({
-          clientId,
-          topics: [topicAct],
-          onConnect() {
+        peer.on('disconnected', () => {
+          if (!peer.destroyed) {
+            setTimeout(() => { try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (_e) {} }, 1200);
+          }
+        });
+        window.addEventListener('online', () => {
+          try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (_e) {}
+        });
+
+        peer.on('open', () => {
+          onStatus({
+            connected: true,
+            mode: 'webrtc-host',
+            roomCode: code,
+            label: `ONLINE ODA (KURUCU): ${code}`
+          });
+          broadcastSnapshot();
+        });
+
+        peer.on('connection', (conn) => {
+          remoteConns.set(conn, { role: 'unknown' });
+
+          conn.on('open', () => {
+            try { conn.send(world.serializeSnapshot(getCounts())); } catch (_e) {}
+          });
+
+          conn.on('data', (data) => {
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'PING') {
+              if (conn.open) { try { conn.send({ type: 'PONG', t: data.t }); } catch (_e) {} }
+              return;
+            }
+            if (data.type === 'REGISTER_ROLE') {
+              remoteConns.set(conn, { role: data.role || 'unknown' });
+              broadcastSnapshot();
+              return;
+            }
+            handleActionFromAnyClient(data, (reply) => {
+              if (conn.open) conn.send(reply);
+            });
+          });
+
+          const cleanup = () => {
+            remoteConns.delete(conn);
+            broadcastSnapshot();
+          };
+          conn.on('close', cleanup);
+          conn.on('error', cleanup);
+        });
+
+        peer.on('error', (err) => {
+          // If Host opened a second tab on same device (e.g. Dual view or new tab), seamlessly join existing Host!
+          if (err && err.type === 'unavailable-id') {
+            stopTicker();
+            try { peer.destroy(); } catch (_e) {}
+            startWebRtcGuest(code);
+          } else {
             onStatus({
               connected: true,
-              mode: 'wss-host',
+              mode: 'webrtc-host',
               roomCode: code,
-              label: `ONLINE ODA (KURUCU): ${code}`
+              label: `ODA AKTİF (${code})`
             });
-            broadcastSnapshot(true);
-          },
-          onMessage(topic, payloadStr) {
-            if (topic !== topicAct) return;
-            try {
-              const pkt = JSON.parse(payloadStr);
-              if (pkt && pkt.msg) {
-                handleAction(pkt.msg, pkt.from);
-              }
-            } catch (_e) {}
-          },
-          onDisconnect() {
-            onStatus({
-              connected: false,
-              mode: 'wss-host',
-              roomCode: code,
-              label: `YENİDEN BAĞLANILIYOR (${code})...`
-            });
-          },
-          onAllFailed() {
-            if (fellBackToWebRtc) return;
-            fellBackToWebRtc = true;
-            mqtt.destroy();
-            stopTicker();
-            startWebRtcFallback(code, true, world);
           }
         });
       }
 
-      function startWssGuest(code) {
-        let hostSeen = false;
-        let hbTimer = null;
-        let mqtt = null;
-        let fellBackToWebRtc = false;
+      function startWebRtcGuest(code) {
+        const peer = new root.Peer(PEER_OPTS);
+        let activeConn = null;
+        let retryTimer = null;
+        let connectTimeout = null;
+        let lastRxTime = Date.now();
 
-        function sendRegister() {
-          if (mqtt && mqtt.isConnected()) {
-            mqtt.publish(topicAct, { from: clientId, msg: { type: 'REGISTER_ROLE', role } });
-          }
+        function scheduleRetry() {
+          clearTimeout(connectTimeout);
+          onStatus({
+            connected: false,
+            mode: 'webrtc-guest',
+            roomCode: code,
+            label: `YENİDEN BAĞLANILIYOR (${code})...`
+          });
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(() => {
+            if (peer.destroyed) return;
+            if (peer.disconnected) {
+              try { peer.reconnect(); } catch (_e) {}
+            }
+            connectToHost();
+          }, 1800);
         }
 
+        function connectToHost() {
+          if (peer.destroyed || peer.disconnected) return;
+          if (activeConn) {
+            try { activeConn.close(); } catch (_e) {}
+          }
+          clearTimeout(connectTimeout);
+          const conn = peer.connect(roomToPeerId(code), { reliable: true });
+          activeConn = conn;
+
+          // If mobile CGNAT/ICE stalls during handshake, retry cleanly after 7s
+          connectTimeout = setTimeout(() => {
+            if (activeConn === conn && !conn.open) {
+              scheduleRetry();
+            }
+          }, 7000);
+
+          conn.on('open', () => {
+            clearTimeout(connectTimeout);
+            lastRxTime = Date.now();
+            onStatus({
+              connected: true,
+              mode: 'webrtc-guest',
+              roomCode: code,
+              label: `ONLINE ODA: ${code}`
+            });
+            conn.send({ type: 'REGISTER_ROLE', role });
+          });
+
+          conn.on('data', (msg) => {
+            lastRxTime = Date.now();
+            if (msg && typeof msg === 'object') {
+              if (msg.type === 'PONG') return;
+              onMessage(msg);
+            }
+          });
+
+          conn.on('close', () => { if (activeConn === conn) scheduleRetry(); });
+          conn.on('error', () => { if (activeConn === conn) scheduleRetry(); });
+        }
+
+        // Keep mobile data / NAT mapping alive with 4s PING & detect silent drops (>11s)
+        setInterval(() => {
+          if (peer.destroyed) return;
+          if (activeConn && activeConn.open) {
+            if (Date.now() - lastRxTime > 11000) {
+              scheduleRetry();
+            } else {
+              try { activeConn.send({ type: 'PING', t: Date.now() }); } catch (_e) {}
+            }
+          }
+        }, 4000);
+
+        peer.on('disconnected', () => {
+          if (!peer.destroyed) {
+            setTimeout(() => { try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (_e) {} }, 1200);
+          }
+        });
+
+        const recoverNetwork = () => {
+          if (peer.destroyed) return;
+          if (peer.disconnected) { try { peer.reconnect(); } catch (_e) {} }
+          if (!activeConn || !activeConn.open) connectToHost();
+        };
+        window.addEventListener('online', recoverNetwork);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') recoverNetwork();
+        });
+
         sendFn = (msg) => {
-          if (mqtt && mqtt.isConnected()) {
-            mqtt.publish(topicAct, { from: clientId, msg });
+          if (activeConn && activeConn.open) {
+            try { activeConn.send(msg); } catch (_e) {}
           }
         };
 
-        mqtt = createMqttWssClient({
-          clientId,
-          topics: [topicState, topicReply],
-          onConnect() {
-            sendRegister();
-            clearInterval(hbTimer);
-            hbTimer = setInterval(() => {
-              if (mqtt && mqtt.isConnected()) {
-                mqtt.publish(topicAct, { from: clientId, msg: { type: 'HEARTBEAT', role } });
-              }
-            }, 4000);
-            onStatus({
-              connected: true,
-              mode: 'wss-guest',
-              roomCode: code,
-              label: hostSeen ? `ONLINE ODA: ${code}` : `ODA BAĞLI — KURUCU BEKLENİYOR (${code})`
-            });
-          },
-          onMessage(topic, payloadStr) {
-            try {
-              const data = JSON.parse(payloadStr);
-              if (topic === topicState && data && data.type === 'STATE_UPDATE') {
-                if (!hostSeen) {
-                  hostSeen = true;
-                  onStatus({
-                    connected: true,
-                    mode: 'wss-guest',
-                    roomCode: code,
-                    label: `ONLINE ODA: ${code}`
-                  });
-                }
-                onMessage(data);
-              } else if (topic === topicReply && data && data._to === clientId && data.reply) {
-                onMessage(data.reply);
-              }
-            } catch (_e) {}
-          },
-          onDisconnect() {
-            onStatus({
-              connected: false,
-              mode: 'wss-guest',
-              roomCode: code,
-              label: `YENİDEN BAĞLANILIYOR (${code})...`
-            });
-          },
-          onAllFailed() {
-            if (fellBackToWebRtc) return;
-            fellBackToWebRtc = true;
-            clearInterval(hbTimer);
-            mqtt.destroy();
-            startWebRtcFallback(code, false, null);
-          }
+        peer.on('open', connectToHost);
+        peer.on('error', () => {
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(connectToHost, 2000);
         });
-      }
-
-      // Secondary Fallback: PeerJS WebRTC WITH TURN Relay Servers
-      function startWebRtcFallback(code, asHost, existingWorld) {
-        onStatus({ connected: false, mode: 'webrtc', roomCode: code, label: `YEDEK BAĞLANTI (TURN): ${code}...` });
-        loadPeerJsScript()
-          .then(() => {
-            if (asHost) {
-              const world = existingWorld || root.SIM_ENGINE.createSimulationWorld();
-              const remoteConns = new Map();
-              const peer = new root.Peer(roomToPeerId(code), {
-                config: { iceServers: ICE_SERVERS, iceCandidatePoolSize: 8 }
-              });
-              const getCounts = () => {
-                let tower = role === 'tower' ? 1 : 0;
-                let radar = role === 'radar' ? 1 : 0;
-                let strips = role === 'strips' ? 1 : 0;
-                for (const info of remoteConns.values()) {
-                  if (info.role === 'tower') tower++;
-                  else if (info.role === 'radar') radar++;
-                  else if (info.role === 'strips') strips++;
-                }
-                return { total: 1 + remoteConns.size, tower, radar, strips };
-              };
-              const broadcast = () => {
-                const snap = world.serializeSnapshot(getCounts());
-                onMessage(snap);
-                for (const conn of remoteConns.keys()) {
-                  if (conn.open) {
-                    try { conn.send(snap); } catch (_e) {}
-                  }
-                }
-              };
-              const handleAct = (msg, replyCb) => {
-                if (msg.type === 'REGISTER_ROLE') return;
-                const res = world.applyAction(msg);
-                if (res && res.reply && replyCb) replyCb(res.reply);
-                broadcast();
-              };
-              sendFn = (msg) => handleAct(msg, (r) => onMessage(r));
-              let lastTick = performance.now();
-              createSteadyTicker(40, () => {
-                const now = performance.now();
-                const dt = Math.min(0.1, (now - lastTick) / 1000);
-                lastTick = now;
-                world.tick(dt);
-                broadcast();
-              });
-              peer.on('open', () => {
-                onStatus({ connected: true, mode: 'webrtc-host', roomCode: code, label: `ODA (TURN KURUCU): ${code}` });
-                broadcast();
-              });
-              peer.on('connection', (conn) => {
-                remoteConns.set(conn, { role: 'unknown' });
-                conn.on('open', () => { try { conn.send(world.serializeSnapshot(getCounts())); } catch (_e) {} });
-                conn.on('data', (d) => {
-                  if (!d || typeof d !== 'object') return;
-                  if (d.type === 'REGISTER_ROLE') { remoteConns.set(conn, { role: d.role || 'unknown' }); broadcast(); return; }
-                  handleAct(d, (r) => { if (conn.open) conn.send(r); });
-                });
-                const clean = () => { remoteConns.delete(conn); broadcast(); };
-                conn.on('close', clean);
-                conn.on('error', clean);
-              });
-            } else {
-              const peer = new root.Peer({ config: { iceServers: ICE_SERVERS, iceCandidatePoolSize: 8 } });
-              let activeConn = null;
-              let retryT = null;
-              function connectHost() {
-                if (peer.destroyed) return;
-                const conn = peer.connect(roomToPeerId(code), { reliable: true });
-                activeConn = conn;
-                conn.on('open', () => {
-                  onStatus({ connected: true, mode: 'webrtc-guest', roomCode: code, label: `ODA (TURN): ${code}` });
-                  conn.send({ type: 'REGISTER_ROLE', role });
-                });
-                conn.on('data', (m) => { if (m && typeof m === 'object') onMessage(m); });
-                const retry = () => { clearTimeout(retryT); retryT = setTimeout(connectHost, 2000); };
-                conn.on('close', retry);
-                conn.on('error', retry);
-              }
-              sendFn = (msg) => { if (activeConn && activeConn.open) activeConn.send(msg); };
-              peer.on('open', connectHost);
-            }
-          })
-          .catch((err) => {
-            onStatus({ connected: false, mode: 'error', roomCode: code, label: err.message });
-          });
       }
 
       return {
@@ -7953,7 +7799,7 @@ html, body {
     }
 
     // ========================================================================
-    // MODE 2: LOCAL NODE.JS WEBSOCKET SERVER (Aynı Wi-Fi / LAN — İnternetsiz)
+    // MODE 2: LOCAL NODE.JS WEBSOCKET SERVER (LAN / Desktop .bat)
     // ========================================================================
     function startLocalWebSocket() {
       let ws = null;
@@ -7962,7 +7808,7 @@ html, body {
         ws = new WebSocket(`${proto}//${location.host}`);
 
         ws.addEventListener('open', () => {
-          onStatus({ connected: true, mode: 'ws', roomCode: '', label: 'YEREL AĞ (LAN) AKTİF' });
+          onStatus({ connected: true, mode: 'ws', roomCode: '', label: 'YEREL SUNUCU AKTİF' });
           ws.send(JSON.stringify({ type: 'REGISTER_ROLE', role }));
         });
 
@@ -7973,7 +7819,7 @@ html, body {
         });
 
         ws.addEventListener('close', () => {
-          onStatus({ connected: false, mode: 'ws', roomCode: '', label: 'YEREL SUNUCU BEKLENİYOR...' });
+          onStatus({ connected: false, mode: 'ws', roomCode: '', label: 'SUNUCU BEKLENİYOR...' });
           setTimeout(connect, 1500);
         });
       }
@@ -7986,13 +7832,16 @@ html, body {
     }
 
     // ========================================================================
-    // MODE 3: SERVERLESS BROWSER ENGINE + BROADCASTCHANNEL (Solo / Dual)
+    // MODE 3: SERVERLESS BROWSER ENGINE + BROADCASTCHANNEL (GitHub Pages Solo/Dual)
     // ========================================================================
     function startLocalBrowserEngine() {
       const chan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('ltac_atc_local_bus') : null;
       let isLeader = true;
       let leaderSeenAt = 0;
       let world = null;
+
+      // Quick leader election so if /dual opens /tower + /radar side-by-side on GitHub Pages,
+      // one iframe runs the physics engine and syncs the other at 25Hz!
       const myId = `${role}_${Math.random().toString(36).slice(2, 8)}`;
 
       if (chan) {
@@ -8001,7 +7850,9 @@ html, body {
           if (!m) return;
           if (m.type === 'STATE_UPDATE' && m._leaderId !== myId) {
             leaderSeenAt = Date.now();
-            if (!(isLeader && myId < m._leaderId)) {
+            if (isLeader && myId < m._leaderId) {
+              // Keep deterministic higher ID as leader
+            } else {
               isLeader = false;
             }
             onMessage(m);
@@ -8028,12 +7879,7 @@ html, body {
             const dt = Math.min(0.1, (now - lastTick) / 1000);
             lastTick = now;
             world.tick(dt);
-            const snap = world.serializeSnapshot({
-              total: 1,
-              tower: role === 'tower' ? 1 : 0,
-              radar: role === 'radar' ? 1 : 0,
-              strips: role === 'strips' ? 1 : 0
-            });
+            const snap = world.serializeSnapshot({ total: 1, tower: role === 'tower' ? 1 : 0, radar: role === 'radar' ? 1 : 0, strips: role === 'strips' ? 1 : 0 });
             snap._leaderId = myId;
             onMessage(snap);
             if (chan) chan.postMessage(snap);
@@ -8069,6 +7915,7 @@ html, body {
     sanitizeRoomCode
   };
 })(typeof self !== 'undefined' ? self : this);
+
 </script>
   <script>
 /**
@@ -8081,80 +7928,6 @@ html, body {
  */
 (function () {
   const AIRPORT = window.AIRPORT_DATA;
-
-  // ============================================================================
-  // DESKTOP HORIZONTAL SCROLLABLE RADAR TOPBAR (Mouse Wheel + Drag + ◀ / ▶)
-  // ============================================================================
-  (function initTopbarScroll() {
-    const bar = document.getElementById('radarTopbar');
-    const btnL = document.getElementById('btnTopbarLeft');
-    const btnR = document.getElementById('btnTopbarRight');
-    if (!bar) return;
-
-    function updateArrows() {
-      const maxScroll = Math.max(0, bar.scrollWidth - bar.clientWidth);
-      const canScroll = maxScroll > 4;
-      if (btnL) {
-        btnL.classList.toggle('hidden', !canScroll);
-        btnL.classList.toggle('dimmed', bar.scrollLeft <= 2);
-      }
-      if (btnR) {
-        btnR.classList.toggle('hidden', !canScroll);
-        btnR.classList.toggle('dimmed', bar.scrollLeft >= maxScroll - 2);
-      }
-    }
-
-    // 1. Mouse wheel scrolls topbar horizontally on PC
-    bar.addEventListener('wheel', (e) => {
-      if (bar.scrollWidth <= bar.clientWidth) return;
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (delta !== 0) {
-        e.preventDefault();
-        bar.scrollLeft += delta * 1.15;
-        updateArrows();
-      }
-    }, { passive: false });
-
-    // 2. Click-and-drag horizontal pan on PC (preserves normal button clicks)
-    let barDrag = null;
-    bar.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
-      if (e.target.closest('input, select')) return;
-      barDrag = { startX: e.clientX, startScroll: bar.scrollLeft, moved: false };
-    });
-    window.addEventListener('mousemove', (e) => {
-      if (!barDrag) return;
-      const dx = e.clientX - barDrag.startX;
-      if (Math.abs(dx) > 5) {
-        barDrag.moved = true;
-        bar.classList.add('dragging-bar');
-      }
-      if (barDrag.moved) {
-        bar.scrollLeft = barDrag.startScroll - dx;
-        updateArrows();
-      }
-    });
-    window.addEventListener('mouseup', () => {
-      if (!barDrag) return;
-      const wasDrag = barDrag.moved;
-      barDrag = null;
-      bar.classList.remove('dragging-bar');
-      if (wasDrag) {
-        // Suppress accidental click right after dragging
-        const killClick = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
-        bar.addEventListener('click', killClick, { capture: true, once: true });
-        setTimeout(() => bar.removeEventListener('click', killClick, { capture: true }), 80);
-      }
-    });
-
-    // 3. Left / Right arrow buttons
-    if (btnL) btnL.addEventListener('click', () => { bar.scrollBy({ left: -260, behavior: 'smooth' }); });
-    if (btnR) btnR.addEventListener('click', () => { bar.scrollBy({ left: 260, behavior: 'smooth' }); });
-    bar.addEventListener('scroll', updateArrows);
-    window.addEventListener('resize', updateArrows);
-    setTimeout(updateArrows, 120);
-  })();
-
   const SIM = window.SIM_ENGINE;
   const canvas = document.getElementById('radarCanvas');
   const ctx = canvas.getContext('2d');
@@ -8516,6 +8289,29 @@ html, body {
 
     syncReplayUi(msg.replay);
     syncTowerPermissionButtons(msg.towerPermissions);
+    // Sync v13 Collision / Auto-Stop / Collision Effects & Reflection Intensity UI
+    const colOn = msg.collisionsEnabled !== false;
+    const autoStp = !!msg.autoTaxiYield;
+    const cFx = msg.collisionEffects || { smoke: true, fire: true, breakup: false };
+    [btnTopCollision, btnDrawerCollision].forEach((b) => {
+      if (!b) return;
+      b.classList.toggle('active', colOn);
+      b.textContent = colOn ? '💥 Çarpışma: AÇIK' : '🛡 Çarpışma: Kapalı';
+    });
+    [btnTopAutoStop, btnDrawerAutoStop].forEach((b) => {
+      if (!b) return;
+      b.classList.toggle('active', autoStp);
+      b.textContent = autoStp ? '🛑 Oto Dur: AÇIK' : '🛑 Oto Dur: Kapalı';
+    });
+    if (btnColFxSmoke) { btnColFxSmoke.classList.toggle('active', !!cFx.smoke); btnColFxSmoke.textContent = `💨 Duman: ${cFx.smoke ? 'AÇIK' : 'Kapalı'}`; }
+    if (btnColFxFire) { btnColFxFire.classList.toggle('active', !!cFx.fire); btnColFxFire.textContent = `🔥 Yangın: ${cFx.fire ? 'AÇIK' : 'Kapalı'}`; }
+    if (btnColFxBreak) { btnColFxBreak.classList.toggle('active', !!cFx.breakup); btnColFxBreak.textContent = `💥 Kırım: ${cFx.breakup ? 'AÇIK' : 'Kapalı'}`; }
+    if (msg.weather && inpReflIntensity) {
+      const rInt = typeof msg.weather.reflectionIntensity === 'number' ? msg.weather.reflectionIntensity : (msg.weather.reflectionsOn ? 0.62 : 0);
+      const rPct = Math.round(rInt * 100);
+      if (document.activeElement !== inpReflIntensity) inpReflIntensity.value = String(rPct);
+      if (lblReflIntensity) lblReflIntensity.textContent = `%${rPct}`;
+    }
     if (msg.environment) {
       const sOn = msg.environment.soundEnabled !== false;
       const sPct = Math.round((typeof msg.environment.soundVolume === 'number' ? msg.environment.soundVolume : 0.48) * 100);
@@ -8536,6 +8332,107 @@ html, body {
   const btnPermPovHeight = document.getElementById('btnPermPovHeight');
   const btnPermBirdsEye = document.getElementById('btnPermBirdsEye');
 
+
+  // ============================================================================
+  // CONTRO v13 RADAR ENHANCEMENTS (Topbar Wheel Scroll, Collision Options, Refl Slider, Excursion Buttons)
+  // ============================================================================
+  const radarTopbarEl = document.querySelector('.radar-topbar');
+  if (radarTopbarEl) {
+    // PC Mouse Wheel Horizontal Scroll
+    radarTopbarEl.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+        e.preventDefault();
+        radarTopbarEl.scrollLeft += e.deltaY * 1.15;
+      }
+    }, { passive: false });
+
+    // PC Click-and-Drag Horizontal Scroll (with 6px threshold so buttons click cleanly!)
+    let tbDrag = null;
+    radarTopbarEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      tbDrag = { startX: e.clientX, startScroll: radarTopbarEl.scrollLeft, moved: false };
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!tbDrag) return;
+      const dx = e.clientX - tbDrag.startX;
+      if (Math.abs(dx) > 6) tbDrag.moved = true;
+      if (tbDrag.moved) {
+        radarTopbarEl.scrollLeft = tbDrag.startScroll - dx;
+      }
+    });
+    window.addEventListener('mouseup', () => {
+      if (tbDrag && tbDrag.moved) {
+        const blockClick = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+        radarTopbarEl.addEventListener('click', blockClick, { capture: true, once: true });
+        setTimeout(() => radarTopbarEl.removeEventListener('click', blockClick, { capture: true }), 80);
+      }
+      tbDrag = null;
+    });
+  }
+
+  const btnTopCollision = document.getElementById('btnTopCollision');
+  const btnTopAutoStop = document.getElementById('btnTopAutoStop');
+  const btnDrawerCollision = document.getElementById('btnDrawerCollision');
+  const btnDrawerAutoStop = document.getElementById('btnDrawerAutoStop');
+  const btnColFxSmoke = document.getElementById('btnColFxSmoke');
+  const btnColFxFire = document.getElementById('btnColFxFire');
+  const btnColFxBreak = document.getElementById('btnColFxBreak');
+  const inpReflIntensity = document.getElementById('inpReflIntensity');
+  const lblReflIntensity = document.getElementById('lblReflIntensity');
+
+  function toggleCollisionMode() {
+    const cur = serverState.collisionsEnabled !== false;
+    const next = !cur;
+    sendNet({ type: 'SIM_CONTROL', collisionsEnabled: next });
+    showToast(next ? '💥 Çarpışma algılama AÇILDI!' : '🛡 Çarpışma algılama KAPATILDI (Çarpışma yok).');
+  }
+  function toggleAutoStopMode() {
+    const cur = !!serverState.autoTaxiYield;
+    const next = !cur;
+    sendNet({ type: 'SIM_CONTROL', autoTaxiYield: next });
+    showToast(next ? '🛑 Öndeki durunca arkadaki otomatik duracak (AÇIK).' : '🛑 Otomatik takip duruşu KAPATILDI.');
+  }
+  if (btnTopCollision) btnTopCollision.addEventListener('click', toggleCollisionMode);
+  if (btnDrawerCollision) btnDrawerCollision.addEventListener('click', toggleCollisionMode);
+  if (btnTopAutoStop) btnTopAutoStop.addEventListener('click', toggleAutoStopMode);
+  if (btnDrawerAutoStop) btnDrawerAutoStop.addEventListener('click', toggleAutoStopMode);
+
+  function toggleColFx(key, label) {
+    const fx = serverState.collisionEffects || { smoke: true, fire: true, breakup: false };
+    const nextVal = !fx[key];
+    sendNet({ type: 'SIM_CONTROL', collisionEffects: { [key]: nextVal } });
+    showToast(`Çarpışma sonucu ${label}: ${nextVal ? 'AÇIK' : 'Kapalı'}`);
+  }
+  if (btnColFxSmoke) btnColFxSmoke.addEventListener('click', () => toggleColFx('smoke', 'Duman'));
+  if (btnColFxFire) btnColFxFire.addEventListener('click', () => toggleColFx('fire', 'Yangın'));
+  if (btnColFxBreak) btnColFxBreak.addEventListener('click', () => toggleColFx('breakup', 'Kırım'));
+
+  if (inpReflIntensity) {
+    inpReflIntensity.addEventListener('input', () => {
+      const pct = Number(inpReflIntensity.value) || 0;
+      if (lblReflIntensity) lblReflIntensity.textContent = `%${pct}`;
+      sendNet({ type: 'SET_WEATHER', reflectionIntensity: pct / 100 });
+    });
+  }
+
+  document.querySelectorAll('.ex-btn[data-exmode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!selectedAircraftId) return;
+      const mode = btn.dataset.exmode;
+      const exSmoke = !!(document.getElementById('chkExSmoke') && document.getElementById('chkExSmoke').checked);
+      const exFire = !!(document.getElementById('chkExFire') && document.getElementById('chkExFire').checked);
+      sendNet({
+        type: 'ASSIGN_COMMAND',
+        id: selectedAircraftId,
+        command: 'EXCURSION',
+        route: [],
+        excursionMode: mode,
+        excursionSmoke: exSmoke,
+        excursionFire: exFire
+      });
+    });
+  });
+
   const btnPermZoom = document.getElementById('btnPermZoom');
   const btnPermLabels = document.getElementById('btnPermLabels');
   const selDamageState = document.getElementById('selDamageState');
@@ -8545,7 +8442,6 @@ html, body {
   const btnToggleSound = document.getElementById('btnToggleSound');
   const inpSoundVol = document.getElementById('inpSoundVol');
   const lblSoundVol = document.getElementById('lblSoundVol');
-  const selPuddleRadius = document.getElementById('selPuddleRadius');
   const inpPuddleCustomR = document.getElementById('inpPuddleCustomR');
   const lblPuddleCustomR = document.getElementById('lblPuddleCustomR');
 
@@ -8845,7 +8741,24 @@ html, body {
   });
 
   // Delegated click handler on Strip List (in-place DOM updates preserve 100% click reliability!)
+  function focusOnAircraft(acId) {
+    const ac = renderAcMap.get(acId);
+    if (!ac) return;
+    selectAircraft(acId);
+    camera.x = ac.rx;
+    camera.y = ac.ry;
+    const isVeh = SIM.isGroundVehicleUnit(ac.unitType);
+    const desiredScale = (!isVeh && ac.z > 20) ? 0.28 : 0.58;
+    if (camera.scale < desiredScale * 0.78) {
+      camera.scale = Math.max(camera.minScale, Math.min(camera.maxScale, desiredScale));
+    }
+    showToast(`🎯 ${ac.callsign} ekran merkezine odaklandı!`);
+  }
+
   if (stripListContainer) {
+    let lastStripTapId = null;
+    let lastStripTapTime = 0;
+
     stripListContainer.addEventListener('click', (e) => {
       const rmBtn = e.target.closest('.fstrip-rm');
       if (rmBtn) {
@@ -8860,7 +8773,25 @@ html, body {
       }
       const card = e.target.closest('.flight-strip-card');
       if (card && card.dataset.acid) {
-        selectAircraft(card.dataset.acid);
+        const acid = card.dataset.acid;
+        const now = Date.now();
+        if (lastStripTapId === acid && (now - lastStripTapTime) < 380) {
+          lastStripTapId = null;
+          lastStripTapTime = 0;
+          focusOnAircraft(acid);
+        } else {
+          lastStripTapId = acid;
+          lastStripTapTime = now;
+          selectAircraft(acid);
+        }
+      }
+    });
+
+    stripListContainer.addEventListener('dblclick', (e) => {
+      if (e.target.closest('.fstrip-rm')) return;
+      const card = e.target.closest('.flight-strip-card');
+      if (card && card.dataset.acid) {
+        focusOnAircraft(card.dataset.acid);
       }
     });
   }
@@ -9097,6 +9028,8 @@ html, body {
         lblHeliAltMeters.textContent = `${Math.round(ac.z || 0)}m / Hedef: ${Math.round(ac.targetAirZ || 0)}m (${ac.altFt} FT)`;
       }
     }
+    const exBox = document.getElementById('excursionControlsBox');
+    if (exBox) exBox.classList.toggle('hidden', isVeh || isHeli);
     if (btnPushbackCmd) {
       const canPb = !isVeh && !isHeli && !ac.crashed && ac.z <= 2.5;
       btnPushbackCmd.disabled = !canPb;
@@ -9176,6 +9109,7 @@ html, body {
         ORBIT_R: 'AKTİF HAREKET: SAĞA ORBIT (↻ 360°)',
         ORBIT: 'AKTİF HAREKET: SAĞA ORBIT (↻ 360°)',
         HOLD: ac.z > 3 ? 'AKTİF HAREKET: HOLD (BEKLEME PATERNİ)' : 'AKTİF HAREKET: HOLD (DUR)',
+        EXCURSION: '⚠ RUNWAY EXCURSION (PİSTTEN KAYIYOR!)',
         CRASHED: '💥 KAZA-KIRIM (ÇARPIŞTI & YANIYOR)'
       };
       routeModeLabel.textContent = cmdLabels[ac.activeCommand] || `AKTİF: ${ac.activeCommand}`;
@@ -9758,7 +9692,7 @@ html, body {
     }
     if (placingPuddleMode) {
       const w = screenToWorld(mx, my);
-      const radius = Number(inpPuddleCustomR ? inpPuddleCustomR.value : (selPuddleRadius ? selPuddleRadius.value : 11)) || 11;
+      const radius = Number(document.getElementById('selPuddleRadius').value) || 32;
       sendNet({ type: 'ADD_PUDDLE', x: w.wx, y: w.wy, radius });
       showToast('💧 Su birikintisi eklendi.');
       return;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Contro v12 — 3D Kule POV (LTAC)</title>
+  <title>Contro v14.3 — 3D Kule POV (LTAC)</title>
   <style>
 * {
   box-sizing: border-box;
@@ -360,16 +360,7 @@ html, body {
 
 @media (max-width: 900px) {
   .tower-controls-hint { display: none; }
-  .tower-corner-controls {
-    left: 6px;
-    right: 6px;
-    top: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    justify-content: flex-start;
-  }
-  .tower-corner-controls::-webkit-scrollbar { display: none; }
-  .tower-top-hud { top: 44px; left: 8px; transform: none; }
+  .tower-top-hud { left: 10px; transform: none; }
 }
 
 @media (max-width: 640px) {
@@ -413,7 +404,10 @@ html, body {
     <button type="button" class="twr-mini-btn" id="btnResetPov" title="Bakışı Pist Merkezine Sıfırla (R)">🎯 Merkez</button>
     <button type="button" class="twr-mini-btn" id="btnTowerLightMode" title="Zaman / Aydınlatma Değiştir (Gerçek Zamanlı / Gündüz / Akşam / Gece)">⏱ Gerçek</button>
     <button type="button" class="twr-mini-btn" id="btnTowerWet" title="Zemini Islak / Kuru Yap">☀ Zemin: Kuru</button>
-    <button type="button" class="twr-mini-btn active" id="btnTowerRefl" title="Islak Zemin Fiziksel Yansımalarını Aç/Kapat">✨ Yansıma: Açık</button>
+    <div style="display:inline-flex;align-items:center;gap:4px;background:rgba(11,21,32,0.78);border:1px solid rgba(82,121,156,0.45);border-radius:5px;padding:2px 6px;" title="Islak Zemin Yansıma Şiddetini Ayarla (%0–%100)">
+      <button type="button" class="twr-mini-btn active" id="btnTowerRefl" style="border:none;background:transparent;padding:2px 3px;">✨ %62</button>
+      <input type="range" id="inpTowerReflInt" min="0" max="100" step="2" value="62" style="width:58px;accent-color:#38bdf8;cursor:pointer;" />
+    </div>
     <button type="button" class="twr-mini-btn" id="btnToggleTags" title="Görsel Çağrı Adı Etiketlerini Aç/Kapat (L)">🏷 Etiket: Kapalı</button>
     <span class="twr-conn-dot" id="twrWsDot" title="Bağlantı Durumu"></span>
   </div>
@@ -552,6 +546,8 @@ html, body {
     { code: 'WIZZAIR', name: 'Wizz Air', title: 'WIZZ', textCol: '#c026d3', tailBg: '#c026d3', tailAccent: '#312e81', stripe: '#db2777', prefixes: ["WZZ", "W6"] },
     { code: 'IBERIA', name: 'Iberia', title: 'IBERIA', textCol: '#b91c1c', tailBg: '#dc2626', tailAccent: '#facc15', stripe: '#dc2626', prefixes: ["IBE", "IB"] },
     { code: 'SWISS', name: 'SWISS', title: 'SWISS', textCol: '#b91c1c', tailBg: '#dc2626', tailAccent: '#ffffff', stripe: '#dc2626', prefixes: ["SWR", "LX"] },
+    { code: 'SWISSAIR', name: 'Swissair (Classic)', title: 'swissair', textCol: '#dc2626', tailBg: '#dc2626', tailAccent: '#ffffff', stripe: '#dc2626', prefixes: ["SWR", "SR"] },
+    { code: 'ALITALIA', name: 'Alitalia', title: 'Alitalia', textCol: '#15803d', tailBg: '#15803d', tailAccent: '#dc2626', stripe: '#15803d', prefixes: ["AZA", "AZ"] },
     { code: 'AUSTRIAN', name: 'Austrian Airlines', title: 'Austrian', textCol: '#dc2626', tailBg: '#dc2626', tailAccent: '#ffffff', stripe: '#ef4444', prefixes: ["AUA", "OS"] },
     { code: 'SAS', name: 'SAS Scandinavian', title: 'SAS', textCol: '#1e3a8a', tailBg: '#1e3a8a', tailAccent: '#93c5fd', stripe: '#3b82f6', prefixes: ["SAS", "SK"] },
     { code: 'FINNAIR', name: 'Finnair', title: 'FINNAIR', textCol: '#0f2b5b', tailBg: '#ffffff', tailAccent: '#0f2b5b', stripe: '#1e3a8a', prefixes: ["FIN", "AY"] },
@@ -832,7 +828,27 @@ html, body {
   addJunctionFilletsAndArcs(1800, -210, 1, 22.5, 12, 30, true, true, false);   // A1 -> 21R
   addJunctionFilletsAndArcs(1800, -210, -1, 22.5, 10, 26, true, true, false);  // N5 -> 21R
 
-  // High-speed diagonal exits on 03L/21R (D, C, B, F)
+  // Helper to place Hold-Short Bar strictly ON a taxiway segment at exact distFromRwy from runway centerline!
+  function addExactHoldBarOnSegment(x1, y1, x2, y2, rwyY, distFromRwy, halfBarW = 12) {
+    const dy = y2 - y1;
+    if (Math.abs(dy) < 0.1) return;
+    const targetY = rwyY + Math.sign(dy) * distFromRwy;
+    const t = (targetY - y1) / dy;
+    if (t <= 0.02 || t >= 0.98) return;
+    const hx = x1 + (x2 - x1) * t;
+    const hy = targetY;
+    const len = Math.max(0.1, Math.hypot(x2 - x1, y2 - y1));
+    const px = -(y2 - y1) / len;
+    const py = (x2 - x1) / len;
+    HOLD_SHORT_BARS.push({
+      x1: Math.round((hx - px * halfBarW) * 10) / 10,
+      y1: Math.round((hy - py * halfBarW) * 10) / 10,
+      x2: Math.round((hx + px * halfBarW) * 10) / 10,
+      y2: Math.round((hy + py * halfBarW) * 10) / 10
+    });
+  }
+
+  // High-speed diagonal exits on 03L/21R (D, C, B, F) — Hold bars placed strictly ON diagonal asphalt!
   [
     { x: -450, tx: -560, ty: -145 },
     { x: 120, tx: -30, ty: -135 },
@@ -840,13 +856,14 @@ html, body {
     { x: 980, tx: 1120, ty: -145 }
   ].forEach((hs) => {
     const signX = hs.tx < hs.x ? -1 : 1;
-    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, -210, hs.x - signX * 75, -210, 8));
-    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, -210, hs.x + signX * 55, -210, 7));
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, -210, hs.x - signX * 78, -210, 8));
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, -210, hs.x + signX * 62, -210, 8));
     TAXIWAY_FILLETS.push([
       [hs.x - 42, -187.5], [hs.x + 42, -187.5],
       [(hs.x + hs.tx) * 0.5 + 16, (hs.ty - 210) * 0.45 - 210],
       [(hs.x + hs.tx) * 0.5 - 16, (hs.ty - 210) * 0.45 - 210]
     ]);
+    addExactHoldBarOnSegment(hs.x, -210, hs.tx, hs.ty, -210, 46, 12);
   });
 
   // 2. Runway 03R/21L (y = 0) Junctions (Both North side dirY=-1 and South side dirY=+1!)
@@ -859,25 +876,24 @@ html, body {
   addJunctionFilletsAndArcs(1800, 0, -1, 22.5, 12, 28, true, true, false);   // A1 N -> 21L
   addJunctionFilletsAndArcs(1800, 0, 1, 22.5, 12, 28, true, true, false);    // A1 S -> 21L
 
-  // Diagonal junctions on 03R/21L (D, C/C1, B/B1, F)
+  // Diagonal junctions on 03R/21L (D, C/C1, B/B1, F) — Exact hold-short bars strictly ON diagonal taxiway asphalt!
   [
     { x: -760, tx: -560, ty: -145 },
     { x: -230, tx: -30, ty: -135 },
-    { x: -230, tx: -140, ty: 120 },
+    { x: -230, tx: -80, ty: 210 },
     { x: 940, tx: 670, ty: -140 },
     { x: 940, tx: 1005, ty: 65 },
     { x: 1360, tx: 1120, ty: -145 }
   ].forEach((hs) => {
-    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, 0, hs.x - 70, 0, 8));
-    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, 0, hs.x + 70, 0, 8));
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, 0, hs.x - 72, 0, 8));
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(hs.tx, hs.ty, hs.x, 0, hs.x + 72, 0, 8));
     const edgeY = hs.ty < 0 ? -22.5 : 22.5;
     TAXIWAY_FILLETS.push([
       [hs.x - 42, edgeY], [hs.x + 42, edgeY],
       [(hs.x + hs.tx) * 0.5 + 16, hs.ty * 0.42],
       [(hs.x + hs.tx) * 0.5 - 16, hs.ty * 0.42]
     ]);
-    const dirSign = hs.ty < 0 ? -1 : 1;
-    HOLD_SHORT_BARS.push({ x1: hs.x - 14, y1: dirSign * 46, x2: hs.x + 14, y2: dirSign * 46 });
+    addExactHoldBarOnSegment(hs.x, 0, hs.tx, hs.ty, 0, 46, 12);
   });
 
   // 3. Main Parallel Taxiway A (y = 210) Intersection Fillets & Curved Turn Centerlines!
@@ -891,10 +907,42 @@ html, body {
   addJunctionFilletsAndArcs(320, 210, 1, 12, 11, 22, false, true, true);
   addJunctionFilletsAndArcs(600, 210, 1, 12, 11, 22, false, true, true);
 
-  // Diagonal C1 & B1 fillets on Taxiway A
-  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-155, 105, -80, 210, -150, 210, 7));
-  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-155, 105, -80, 210, -10, 210, 7));
-  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(965, 175, 880, 210, 810, 210, 7));
+  // Comprehensive Curved Yellow Junction Centerline Fillets at EVERY Taxiway & Apron Intersection!
+  // C1 <-> Taxiway A (both directions + into Apron 1)
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-120, 154, -80, 210, -148, 210, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-120, 154, -80, 210, -12, 210, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-148, 210, -80, 210, -34, 264, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-12, 210, -80, 210, -34, 264, 8));
+  // B1 <-> Taxiway A & AP3_E
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(942, 185, 880, 210, 810, 210, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(942, 185, 880, 210, 955, 210, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(810, 210, 880, 210, 845, 270, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(950, 210, 880, 210, 845, 270, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(845, 270, 810, 330, 745, 330, 8));
+  // K2 <-> B2 <-> Apron 1 & K2/K1 <-> Apron 3 taxilane
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(320, 232, 320, 265, 265, 290, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(320, 305, 320, 265, 265, 290, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(320, 292, 320, 330, 368, 330, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(600, 292, 600, 330, 552, 330, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(600, 292, 600, 330, 648, 330, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(120, 353, 65, 378, 28, 336, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(120, 353, 65, 378, 102, 422, 8));
+  // Apron 4 Connectors (A3, E2, D2) into Apron 4 Taxilane (both directions!)
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-1800, 285, -1800, 325, -1755, 325, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-1180, 285, -1180, 325, -1225, 325, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-1180, 285, -1180, 325, -1132, 328, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-890, 285, -890, 330, -935, 330, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-890, 285, -890, 330, -845, 330, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-890, 315, -890, 355, -855, 376, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(-890, 315, -890, 355, -922, 376, 8));
+  // Apron 1 <-> Apron 2 Corner Smooth Curve
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(185, 518, 225, 565, 175, 604, 8));
+  // North Apron 5 Taxiway N curves
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(1800, -340, 1790, -395, 1695, -405, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(1310, -415, 1235, -445, 1220, -490, 8));
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(1220, -460, 1220, -490, 1175, -490, 8));
+  // Taxiway A -> A1 East Curve
+  YELLOW_TAXI_ARCS.push(makeQuadBezierPts(1640, 210, 1800, 210, 1800, 85, 10));
 
   // ============================================================================
   // REALISTIC APRON POLYGONS, JETBRIDGES, FLOODLIGHT MASTS & STAND DETAILS
@@ -914,7 +962,7 @@ html, body {
       polygon: [
         [-1870, 285], [-870, 285],
         [-760, 232], [-375, 578],
-        [-645, 785], [-815, 635], [-995, 510], [-1165, 444], [-1870, 444]
+        [-618, 822], [-790, 672], [-975, 548], [-1155, 480], [-1870, 480]
       ]
     },
     {
@@ -936,7 +984,7 @@ html, body {
       name: 'APRON 3',
       labelPos: [565, 362],
       taxilanePts: [[320, 330], [390, 330], [460, 330], [530, 330], [600, 330], [670, 330], [740, 330], [810, 330]],
-      polygon: [[280, 298], [852, 298], [852, 432], [280, 432]]
+      polygon: [[280, 298], [852, 298], [852, 468], [280, 468]]
     },
     {
       id: 'APRON_5',
@@ -949,24 +997,24 @@ html, body {
 
   // Passenger Boarding Jetbridges (Apron 4: 103..120, Apron 1 & Apron 2 cleanly aligned!)
   const JETBRIDGES = [
-    { x1: -1676, y1: 444, x2: -1676, y2: 414 },
-    { x1: -1604, y1: 444, x2: -1604, y2: 414 },
-    { x1: -1532, y1: 444, x2: -1532, y2: 414 },
-    { x1: -1460, y1: 444, x2: -1460, y2: 414 },
-    { x1: -1388, y1: 444, x2: -1388, y2: 414 },
-    { x1: -1316, y1: 444, x2: -1316, y2: 414 },
-    { x1: -1244, y1: 444, x2: -1244, y2: 414 },
-    { x1: -1172, y1: 444, x2: -1172, y2: 414 },
-    { x1: -1115, y1: 452, x2: -1106, y2: 425 },
-    { x1: -1056, y1: 472, x2: -1045, y2: 446 },
-    { x1: -998,  y1: 498, x2: -986,  y2: 474 },
-    { x1: -942,  y1: 528, x2: -928,  y2: 506 },
-    { x1: -886,  y1: 564, x2: -872,  y2: 542 },
-    { x1: -834,  y1: 602, x2: -818,  y2: 580 },
-    { x1: -784,  y1: 642, x2: -768,  y2: 620 },
-    { x1: -738,  y1: 682, x2: -722,  y2: 660 },
-    { x1: -694,  y1: 720, x2: -678,  y2: 698 },
-    { x1: -654,  y1: 754, x2: -638,  y2: 734 },
+    { x1: -1676, y1: 480, x2: -1676, y2: 416 },
+    { x1: -1604, y1: 480, x2: -1604, y2: 416 },
+    { x1: -1532, y1: 480, x2: -1532, y2: 416 },
+    { x1: -1460, y1: 480, x2: -1460, y2: 416 },
+    { x1: -1388, y1: 480, x2: -1388, y2: 416 },
+    { x1: -1316, y1: 480, x2: -1316, y2: 416 },
+    { x1: -1244, y1: 480, x2: -1244, y2: 416 },
+    { x1: -1172, y1: 480, x2: -1172, y2: 416 },
+    { x1: -1122, y1: 488, x2: -1106, y2: 426 },
+    { x1: -1066, y1: 508, x2: -1045, y2: 447 },
+    { x1: -1010, y1: 534, x2: -986,  y2: 475 },
+    { x1: -956,  y1: 564, x2: -928,  y2: 507 },
+    { x1: -902,  y1: 600, x2: -872,  y2: 543 },
+    { x1: -852,  y1: 638, x2: -818,  y2: 581 },
+    { x1: -804,  y1: 678, x2: -768,  y2: 621 },
+    { x1: -758,  y1: 718, x2: -722,  y2: 661 },
+    { x1: -714,  y1: 756, x2: -678,  y2: 699 },
+    { x1: -674,  y1: 790, x2: -638,  y2: 735 },
     // Apron 1 Jetbridges
     { x1: -128, y1: 318, x2: -102, y2: 298 },
     { x1: -94,  y1: 358, x2: -68,  y2: 338 },
@@ -997,17 +1045,17 @@ html, body {
   const SERVICE_ROADS = [
     {
       id: 'SVC_AP4_RING',
-      name: 'APRON 4 RİNG SERVİS YOLU (TERMİNAL ARKASI DÂHİL)',
+      name: 'APRON 4 RİNG SERVİS YOLU (GENİŞ GÖVDE EMNİYET MESAFELİ)',
       width: 9.0,
       closedLoop: true,
       points: [
-        // Front apron service lane under jetbridges (West -> SE)
-        [-1840, 424], [-1676, 424], [-1460, 424], [-1162, 424],
-        [-1084, 434], [-1020, 456], [-960, 482], [-902, 514], [-846, 550],
-        [-792, 588], [-742, 628], [-694, 668], [-648, 706], [-604, 742],
-        // SE turnaround looping smoothly BEHIND Terminal building & parking areas!
-        [-622, 822], [-725, 845], [-915, 695], [-1065, 595], [-1210, 542],
-        [-1460, 542], [-1715, 542], [-1845, 510], [-1858, 462], [-1840, 424]
+        // Front apron service lane pushed well ahead of heavy widebody nose tips (under jetbridge tunnels!)
+        [-1850, 456], [-1676, 456], [-1460, 456], [-1162, 456],
+        [-1095, 468], [-1032, 490], [-974, 518], [-918, 550], [-864, 586],
+        [-812, 624], [-764, 664], [-718, 704], [-674, 742], [-632, 778],
+        // Smooth turnaround looping cleanly BEHIND Terminal building!
+        [-644, 862], [-745, 888], [-935, 738], [-1085, 638], [-1225, 584],
+        [-1460, 584], [-1725, 584], [-1858, 548], [-1868, 498], [-1850, 456]
       ]
     },
     {
@@ -1016,11 +1064,11 @@ html, body {
       width: 8.5,
       closedLoop: true,
       points: [
-        [-154, 294], [-115, 314], [-80, 354], [-45, 394], [-10, 434],
-        [24, 474], [58, 514], [66, 550], [50, 588], [18, 616],
-        [-36, 658], [-90, 700], [-144, 742], [-198, 784], [-252, 826], [-294, 860],
+        [-174, 308], [-134, 330], [-98, 370], [-63, 410], [-28, 450],
+        [6, 490], [40, 530], [46, 566], [30, 602], [-2, 630],
+        [-56, 672], [-110, 714], [-164, 756], [-218, 798], [-272, 840], [-314, 874],
         // Loop behind VIP/OPS terminal building back to Apron 1
-        [-355, 865], [-435, 645], [-495, 455], [-495, 365], [-290, 355], [-154, 294]
+        [-375, 885], [-458, 665], [-515, 468], [-515, 372], [-305, 360], [-174, 308]
       ]
     },
     {
@@ -1029,8 +1077,8 @@ html, body {
       width: 8.0,
       closedLoop: true,
       points: [
-        [275, 420], [560, 420], [855, 420], [870, 458], [855, 498],
-        [560, 498], [275, 498], [262, 458], [275, 420]
+        [275, 452], [560, 452], [855, 452], [872, 492], [855, 534],
+        [560, 534], [275, 534], [260, 492], [275, 452]
       ]
     }
   ];
@@ -1042,8 +1090,8 @@ html, body {
       height: 15,
       color: '#162c3f',
       polygon: [
-        [-1700, 444], [-1160, 444], [-975, 495], [-810, 595], [-645, 745],
-        [-725, 815], [-895, 665], [-1045, 565], [-1195, 515], [-1700, 515]
+        [-1700, 480], [-1160, 480], [-985, 532], [-825, 632], [-665, 782],
+        [-745, 852], [-915, 702], [-1060, 602], [-1205, 552], [-1700, 552]
       ]
     },
     {
@@ -1052,8 +1100,8 @@ html, body {
       height: 11,
       color: '#15293b',
       polygon: [
-        [-470, 385], [-240, 385], [-130, 505], [-330, 685], [-410, 610],
-        [-275, 495], [-345, 435], [-470, 435]
+        [-485, 392], [-255, 392], [-148, 512], [-348, 692], [-428, 618],
+        [-292, 502], [-360, 442], [-485, 442]
       ]
     },
     {
@@ -1061,7 +1109,7 @@ html, body {
       name: 'TEKNIK / KARGO',
       height: 14,
       color: '#15293b',
-      polygon: [[290, 436], [842, 436], [842, 480], [290, 480]]
+      polygon: [[290, 472], [842, 472], [842, 516], [290, 516]]
     },
     {
       id: 'BLDG_AP5_A',
@@ -1202,6 +1250,12 @@ html, body {
       apronId
     });
     YELLOW_TAXI_ARCS.push([[Math.round(pbx), Math.round(pby)], [Math.round(sx), Math.round(sy)]]);
+    // Curved left & right lead-in fillet arcs from taxilane into stand!
+    const _sdx = sx - pbx, _sdy = sy - pby, _slen = Math.max(1, Math.hypot(_sdx, _sdy));
+    const _tx = -_sdy / _slen, _ty = _sdx / _slen; // Tangent along taxilane
+    const _mx = pbx + _sdx * 0.34, _my = pby + _sdy * 0.34;
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(pbx - _tx * 22, pby - _ty * 22, pbx, pby, _mx, _my, 6));
+    YELLOW_TAXI_ARCS.push(makeQuadBezierPts(pbx + _tx * 22, pby + _ty * 22, pbx, pby, _mx, _my, 6));
   }
 
   // --- APRON 4: STANDS 101–120 (South/West Terminal Curve) + PUSHBACK POINTS PB101–PB120 ---
@@ -1361,67 +1415,10 @@ html, body {
   addAir('S_5NM', 'DOĞU 5 NM', 0, D_5NM, 1350, 'outer_nm');
   addAir('S_10NM', 'DOĞU 10 NM', 0, D_10NM, 2600, 'outer_nm');
 
-  // ============================================================================
-  // RUNWAY EXCURSION (PİSTTEN ÇIKMA — SİLİK TURUNCU, SADECE RADAR) & HANGAR ÇEKİM
-  // Symmetric off-runway points from BOTH 03 and 21 ends (left & right) of BOTH runways
-  // ============================================================================
-  // 03R/21L (y=0) — 03R end Left (North grass) & Right (South grass)
-  addGround('EX_03R_L1', 'EX 03R-L1', -1440, -34, 'excursion');
-  addGround('EX_03R_L2', 'EX 03R-L2', -1310, -68, 'excursion');
-  addGround('EX_03R_L3', 'EX 03R-L3', -1170, -96, 'excursion');
-  addGround('EX_03R_L4', 'EX 03R-L4', -1030, -110, 'excursion');
-  addGround('EX_03R_R1', 'EX 03R-R1', -1440, 36, 'excursion');
-  addGround('EX_03R_R2', 'EX 03R-R2', -1310, 74, 'excursion');
-  addGround('EX_03R_R3', 'EX 03R-R3', -1170, 108, 'excursion');
-  addGround('EX_03R_R4', 'EX 03R-R4', -1030, 128, 'excursion');
-  // 03R/21L — Mid-runway excursion pockets
-  addGround('EX_03R_ML1', 'EX 03R-ML', -120, -62, 'excursion');
-  addGround('EX_03R_MR1', 'EX 03R-MR', -120, 68, 'excursion');
-  addGround('EX_21L_ML1', 'EX 21L-ML', 560, 68, 'excursion');
-  addGround('EX_21L_MR1', 'EX 21L-MR', 560, -62, 'excursion');
-  // 03R/21L — 21L end Left (South grass) & Right (North grass)
-  addGround('EX_21L_R1', 'EX 21L-R1', 1440, -34, 'excursion');
-  addGround('EX_21L_R2', 'EX 21L-R2', 1310, -68, 'excursion');
-  addGround('EX_21L_R3', 'EX 21L-R3', 1170, -96, 'excursion');
-  addGround('EX_21L_R4', 'EX 21L-R4', 1030, -110, 'excursion');
-  addGround('EX_21L_L1', 'EX 21L-L1', 1440, 36, 'excursion');
-  addGround('EX_21L_L2', 'EX 21L-L2', 1310, 74, 'excursion');
-  addGround('EX_21L_L3', 'EX 21L-L3', 1170, 108, 'excursion');
-  addGround('EX_21L_L4', 'EX 21L-L4', 1030, 128, 'excursion');
-  // 03R/21L Overrun excursion points
-  addGround('EX_03R_OVR1', 'EX 03R OVR1', -1955, 0, 'excursion');
-  addGround('EX_03R_OVR2', 'EX 03R OVR2', -2060, 26, 'excursion');
-  addGround('EX_21L_OVR1', 'EX 21L OVR1', 1955, 0, 'excursion');
-  addGround('EX_21L_OVR2', 'EX 21L OVR2', 2060, -26, 'excursion');
-
-  // 03L/21R (y=-210) — 03L end Left (North grass) & Right (Median grass)
-  addGround('EX_03L_L1', 'EX 03L-L1', -1440, -246, 'excursion');
-  addGround('EX_03L_L2', 'EX 03L-L2', -1310, -284, 'excursion');
-  addGround('EX_03L_L3', 'EX 03L-L3', -1170, -318, 'excursion');
-  addGround('EX_03L_L4', 'EX 03L-L4', -1030, -345, 'excursion');
-  addGround('EX_03L_R1', 'EX 03L-R1', -1440, -174, 'excursion');
-  addGround('EX_03L_R2', 'EX 03L-R2', -1310, -142, 'excursion');
-  addGround('EX_03L_R3', 'EX 03L-R3', -1170, -118, 'excursion');
-  // 03L/21R — 21R end Right (North grass) & Left (Median grass)
-  addGround('EX_21R_R1', 'EX 21R-R1', 1440, -246, 'excursion');
-  addGround('EX_21R_R2', 'EX 21R-R2', 1310, -284, 'excursion');
-  addGround('EX_21R_R3', 'EX 21R-R3', 1170, -318, 'excursion');
-  addGround('EX_21R_R4', 'EX 21R-R4', 1030, -345, 'excursion');
-  addGround('EX_21R_L1', 'EX 21R-L1', 1440, -174, 'excursion');
-  addGround('EX_21R_L2', 'EX 21R-L2', 1310, -142, 'excursion');
-  addGround('EX_21R_L3', 'EX 21R-L3', 1170, -118, 'excursion');
-  // 03L/21R Overrun excursion points
-  addGround('EX_03L_OVR1', 'EX 03L OVR1', -1955, -210, 'excursion');
-  addGround('EX_03L_OVR2', 'EX 03L OVR2', -2060, -236, 'excursion');
-  addGround('EX_21R_OVR1', 'EX 21R OVR1', 1955, -210, 'excursion');
-  addGround('EX_21R_OVR2', 'EX 21R OVR2', 2060, -236, 'excursion');
-
-  // Technical Hangar & Salvage Tow-In Waypoints (Pull-Back destination points)
-  addGround('HGR_5A_APR', 'HANGAR 5A ÖNÜ', 965, -525, 'excursion');
-  addGround('HGR_5A_IN', 'HANGAR 5A İÇİ', 965, -560, 'excursion');
-  addGround('HGR_5B_APR', 'HANGAR 5B ÖNÜ', 1190, -525, 'excursion');
-  addGround('HGR_5B_IN', 'HANGAR 5B İÇİ', 1190, -560, 'excursion');
-  addGround('TEKNIK_TOW', 'TEKNİK HANGAR', 560, 412, 'excursion');
+  // Technical Hangar & Salvage Tow-In Apron Waypoints (for Pull-Back to Hangar)
+  addGround('HGR_5A_APR', 'HANGAR 5A ÖNÜ', 965, -525, 'apron');
+  addGround('HGR_5B_APR', 'HANGAR 5B ÖNÜ', 1190, -525, 'apron');
+  addGround('TEKNIK_TOW', 'TEKNİK HANGAR', 560, 425, 'apron');
 
   // ============================================================================
   // INNER PATTERN SPARSE PALE-BLUE AIR WAYPOINTS (SADECE RADARDA — HELİ/TRAFİK)
@@ -2759,6 +2756,8 @@ html, body {
 
     // Ground taxi collision mode: false = taxiing units obey clearances & collide on wrong instructions!
     let autoTaxiYield = false;
+    let collisionsEnabled = true;
+    const collisionEffects = { smoke: true, fire: true, breakup: false };
 
     // Admin/Instructor Permissions for 3D Tower POV (locked by default until admin enables from Radar!)
     const towerPermissions = {
@@ -2803,7 +2802,7 @@ html, body {
       visibility: 9999
     };
 
-    const weather = { precip: 'NONE', wetGround: false, reflectionsOn: true, snowAccum: 0 };
+    const weather = { precip: 'NONE', wetGround: false, reflectionsOn: true, reflectionIntensity: 0.62, snowAccum: 0 };
     const environment = {
       timeMode: 'REALTIME',
       manualTimeMin: 795,
@@ -3199,7 +3198,7 @@ html, body {
       ac.lineupFinalHeading = null;
       ac.taxiYielding = false;
       ac.yieldToCallsign = '';
-      ac.pushbackActive = false; ac.pullbackActive = false;
+      ac.pushbackActive = false; ac.pullbackActive = false; ac.excursionState = null;
       ac.tugPos = null;
       ac.walkerPos = null;
       if (ac.crashed) {
@@ -3301,7 +3300,7 @@ html, body {
       };
     }
 
-    function assignCommand(ac, command, waypointInputs) {
+    function assignCommand(ac, command, waypointInputs, extraOpts = null) {
       const cmd = String(command || '').toUpperCase();
       if (cmd === 'TELEPORT') {
         return teleportAircraft(ac, waypointInputs, true);
@@ -3380,6 +3379,85 @@ html, body {
       }
 
       // --- REALISTIC PUSHBACK WITH AUTOMATIC PUSHBACK TUG ---
+      // --- RUNWAY EXCURSION (TEK TIKLA PİSTTEN KAYARAK ÇIKMA — SAĞ 1/2, SOL 1/2, PİST SONU 1/2) ---
+      if (cmd === 'EXCURSION') {
+        if (env.isHeli || env.isVehicle) {
+          return { ok: false, error: 'Runway Excursion yalnızca sabit kanatlı uçaklar içindir!' };
+        }
+        if (isCurrentlyAirborne) {
+          return { ok: false, error: 'Havadaki uçak piste inmeden excursion yapamaz!' };
+        }
+        const opts = extraOpts || {};
+        const mode = String(opts.excursionMode || 'RIGHT_1').toUpperCase();
+        const fx = Math.cos(ac.headingRad);
+        const fy = Math.sin(ac.headingRad);
+        const rx = -fy; // Aircraft starboard (+right)
+        const ry = fx;
+        const ptLocal = (fwd, rgt) => ({
+          id: `EX_PT_${Math.round(fwd)}_${Math.round(rgt)}`,
+          label: 'EXCURSION',
+          x: Math.round((ac.x + fx * fwd + rx * rgt) * 10) / 10,
+          y: Math.round((ac.y + fy * fwd + ry * rgt) * 10) / 10,
+          z: 0,
+          type: 'ground'
+        });
+
+        let pts = [];
+        let spinTotalRad = 0;
+        let tiltBank = 0;
+        let tiltPitch = -2.2;
+        let modeLbl = 'SAĞ 1';
+
+        if (mode === 'RIGHT_1') {
+          pts = [ptLocal(55, 8), ptLocal(125, 34), ptLocal(185, 66), ptLocal(235, 92)];
+          spinTotalRad = 0.85; tiltBank = 5.5; tiltPitch = -2.5; modeLbl = 'SAĞ 1 (Yumuşak Kayma)';
+        } else if (mode === 'RIGHT_2') {
+          // Realistic S-swerve fishtail spinning nearly opposite direction!
+          pts = [ptLocal(48, -10), ptLocal(115, 22), ptLocal(195, 76), ptLocal(265, 118), ptLocal(295, 134)];
+          spinTotalRad = 2.65; tiltBank = -6.5; tiltPitch = -3.2; modeLbl = 'SAĞ 2 (S-Kayma & Savrulma)';
+        } else if (mode === 'LEFT_1') {
+          pts = [ptLocal(55, -8), ptLocal(125, -34), ptLocal(185, -66), ptLocal(235, -92)];
+          spinTotalRad = -0.85; tiltBank = -5.5; tiltPitch = -2.5; modeLbl = 'SOL 1 (Yumuşak Kayma)';
+        } else if (mode === 'LEFT_2') {
+          pts = [ptLocal(48, 10), ptLocal(115, -22), ptLocal(195, -76), ptLocal(265, -118), ptLocal(295, -134)];
+          spinTotalRad = -2.65; tiltBank = 6.5; tiltPitch = -3.2; modeLbl = 'SOL 2 (S-Kayma & Savrulma)';
+        } else if (mode === 'OVER_1') {
+          // Runway end overrun veering slightly right onto overrun grass
+          pts = [ptLocal(90, 4), ptLocal(175, 18), ptLocal(245, 36), ptLocal(295, 48)];
+          spinTotalRad = 0.55; tiltBank = 4.2; tiltPitch = -3.6; modeLbl = 'PİST SONU 1 (Aşım Sağ)';
+        } else {
+          // OVER_2: Runway end overrun S-skid veering left and spinning sideways
+          pts = [ptLocal(85, 10), ptLocal(165, -16), ptLocal(240, -52), ptLocal(300, -78)];
+          spinTotalRad = -2.25; tiltBank = -5.8; tiltPitch = -3.8; modeLbl = 'PİST SONU 2 (Aşım Sol Savrulma)';
+        }
+
+        const exEnv = { ...env, taxiFilletRadiusM: 28 };
+        const spline = buildFilletPath({ x: ac.x, y: ac.y, z: 0, type: 'ground' }, pts, true, exEnv);
+        if (!spline) return { ok: false, error: 'Excursion yolu oluşturulamadı.' };
+
+        ac.activeCommand = 'EXCURSION';
+        ac.spline = spline;
+        ac.splineS = 0;
+        ac.activeRoute = pts;
+        ac.routeIndex = 0;
+        ac.speedKt = Math.max(ac.speedKt || 0, 56);
+        ac.excursionState = {
+          mode,
+          startHeading: ac.headingRad,
+          spinTotalRad,
+          tiltBank,
+          tiltPitch,
+          startSpeedKt: ac.speedKt
+        };
+        if (opts.excursionSmoke) ac.smokeOn = true;
+        if (opts.excursionFire) { ac.fireOn = true; ac.smokeOn = true; }
+        ac.pushbackActive = false;
+        ac.pullbackActive = false;
+        ac.tugPos = null;
+        ac.walkerPos = null;
+        return { ok: true, targetLabel: `EXCURSION: ${modeLbl}` };
+      }
+
       // --- PULLBACK (ÖNDEN İLERİ ÇEKME — Kaza/Kırım veya Söndürülmüş Uçağı Hangara Çekme) ---
       if (cmd === 'PULLBACK') {
         if (env.isHeli) return { ok: false, error: 'Helikopterler pull-back yapmaz.' };
@@ -3390,7 +3468,7 @@ html, body {
           id: w.id, label: w.label, x: w.x, y: w.y, z: 0, type: 'ground', category: w.category || 'taxi'
         }));
         const pullEnv = { ...env, taxiFilletRadiusM: 18 };
-        const spline = buildFilletPath({ x: ac.x, y: ac.y, z: 0, type: 'ground' }, resolvedRoute, true, pullEnv);
+        const spline = buildFilletPath({ x: ac.x, y: ac.y }, resolvedRoute, true, pullEnv);
         const typeMeta = AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType] || { lengthM: 36 };
         const noseDist = typeMeta.lengthM * 0.54 + 5.2;
         const leftX = Math.sin(ac.headingRad);
@@ -3401,19 +3479,14 @@ html, body {
         ac.pbWalkDist = 0;
         ac.spline = spline;
         ac.splineS = 0;
-        ac.activeRoute = resolvedRoute;
+        ac.routePoints = resolvedRoute;
         ac.routeIndex = 0;
         ac.tugPos = {
           x: Math.round((ac.x + Math.cos(ac.headingRad) * noseDist) * 10) / 10,
           y: Math.round((ac.y + Math.sin(ac.headingRad) * noseDist) * 10) / 10,
           headingRad: ac.headingRad
         };
-        ac.walkerPos = {
-          x: Math.round((ac.x + Math.cos(ac.headingRad) * (noseDist - 1.5) + leftX * 4.8) * 10) / 10,
-          y: Math.round((ac.y + Math.sin(ac.headingRad) * (noseDist - 1.5) + leftY * 4.8) * 10) / 10,
-          headingRad: ac.headingRad,
-          walkPhase: 0
-        };
+        ac.walkerPos = null;
         return { ok: true, label: `🚜 PULL-BACK (${resolvedRoute.map((r) => r.label).join(' → ')})` };
       }
 
@@ -4103,11 +4176,15 @@ html, body {
       unit.linedUpRunway = null;
       unit.taxiYielding = false;
       unit.yieldToCallsign = '';
-      unit.fireOn = true;
-      unit.smokeOn = true;
+      unit.fireOn = !!collisionEffects.fire;
+      unit.smokeOn = !!collisionEffects.smoke;
+      if (collisionEffects.breakup && !isGroundVehicleUnit(unit.unitType)) {
+        unit.damageState = 'SPLIT_2';
+      }
     }
 
     function checkAllCollisions(prevPos) {
+      if (!collisionsEnabled) return;
       const units = Array.from(aircraftMap.values());
       for (let i = 0; i < units.length; i++) {
         const ac = units[i];
@@ -4191,6 +4268,47 @@ html, body {
         return;
       }
 
+      // 0a-ex. REALISTIC RUNWAY EXCURSION (220–300m Skid/S-Curve Off Runway with Fishtail Yaw & Grass Tilt!)
+      if (ac.activeCommand === 'EXCURSION' && ac.spline && ac.splineS < ac.spline.totalLen) {
+        const sp = ac.spline;
+        const ex = ac.excursionState || { startHeading: ac.headingRad, spinTotalRad: 0.9, tiltBank: 5, tiltPitch: -2.5, startSpeedKt: 58 };
+        const prog = Math.max(0, Math.min(1, ac.splineS / Math.max(1, sp.totalLen)));
+        // Smooth deceleration from entry speed down to 0 in soft grass
+        const targetKt = Math.max(4.5, ex.startSpeedKt * Math.pow(1 - prog, 0.72));
+        ac.speedKt += (targetKt - ac.speedKt) * Math.min(1, 5.5 * dt);
+
+        const stepM = ac.speedKt * KT_TO_MPS * dt;
+        const nextS = Math.min(sp.totalLen, ac.splineS + stepM);
+        const next2D = evalSpline2D(sp.pieces, sp.totalLen, nextS);
+
+        ac.splineS = nextS;
+        ac.x = next2D.x;
+        ac.y = next2D.y;
+        ac.z = 0;
+        ac.vzMps = 0;
+
+        // Smooth S-curve yaw + fishtail skid spin relative to path!
+        const easeSpin = prog * prog * (3 - 2 * prog);
+        const wobble = Math.sin(prog * Math.PI * 2.0) * 0.18 * (1 - prog * 0.5);
+        ac.headingRad = normalizeAngle(next2D.heading + ex.spinTotalRad * easeSpin + wobble);
+        // Subtle bank & nose-down dip as landing gear sinks into off-runway terrain
+        ac.bankDeg = ex.tiltBank * easeSpin + Math.sin(prog * Math.PI * 3) * 1.8 * (1 - prog);
+        ac.pitchDeg = ex.tiltPitch * easeSpin;
+
+        if (ac.splineS >= sp.totalLen - 0.5) {
+          ac.speedKt = 0;
+          ac.spline = null;
+          ac.splineS = 0;
+          ac.activeRoute = [];
+          ac.routeIndex = 0;
+          ac.activeCommand = 'IDLE';
+          ac.bankDeg = ex.tiltBank;
+          ac.pitchDeg = ex.tiltPitch;
+        }
+        finalizeMetrics(ac, prevZ, dt);
+        return;
+      }
+
       // 0a. REALISTIC PULL-BACK (Forward nose-first towing by Pushback Tug — works for salvage/hangar tow!)
       if (ac.activeCommand === 'PULLBACK' && ac.spline && ac.splineS < ac.spline.totalLen) {
         const sp = ac.spline;
@@ -4214,7 +4332,7 @@ html, body {
         ac.vzMps = 0;
         ac.pitchDeg = 0;
         ac.bankDeg = 0;
-        ac.headingRad = normalizeAngle(ac.headingRad + Math.max(-0.55 * dt, Math.min(0.55 * dt, angleDiff(next2D.heading, ac.headingRad))));
+        ac.headingRad = normalizeAngle(ac.headingRad + Math.max(-0.55 * dt, Math.min(0.55 * dt, angleDiff(next2D.headingRad, ac.headingRad))));
 
         const typeMeta = AIRPORT.AIRCRAFT_TYPE_MAP[ac.aircraftType] || { lengthM: 36 };
         const noseDist = typeMeta.lengthM * 0.54 + 5.2;
@@ -4227,18 +4345,13 @@ html, body {
           y: Math.round((ac.y + Math.sin(ac.headingRad) * noseDist) * 10) / 10,
           headingRad: ac.headingRad
         };
-        ac.walkerPos = {
-          x: Math.round((ac.x + Math.cos(ac.headingRad) * (noseDist - 1.5) + leftX * 4.8) * 10) / 10,
-          y: Math.round((ac.y + Math.sin(ac.headingRad) * (noseDist - 1.5) + leftY * 4.8) * 10) / 10,
-          headingRad: ac.headingRad,
-          walkPhase: Math.round(ac.pbWalkDist * 2.1 * 100) / 100
-        };
+        ac.walkerPos = null;
 
         if (ac.splineS >= sp.totalLen - 0.35) {
           ac.speedKt = 0;
           ac.pullbackActive = false;
           ac.spline = null;
-          ac.activeRoute = [];
+          ac.routePoints = [];
           ac.activeCommand = ac.crashed ? 'CRASHED' : 'IDLE';
           if (ac.tugPos) {
             if (returningPushbacks.length >= 12) returningPushbacks.shift();
@@ -4248,9 +4361,10 @@ html, body {
               x: ac.tugPos.x,
               y: ac.tugPos.y,
               headingRad: ac.tugPos.headingRad,
-              walkerX: ac.walkerPos ? ac.walkerPos.x : ac.tugPos.x + 3.5,
-              walkerY: ac.walkerPos ? ac.walkerPos.y : ac.tugPos.y + 3.5,
-              walkerHdg: ac.walkerPos ? ac.walkerPos.headingRad : ac.tugPos.headingRad,
+              hasWalker: false,
+              walkerX: null,
+              walkerY: null,
+              walkerHdg: 0,
               targetX: ac.tugPos.x + Math.cos(ac.headingRad + 1.15) * 28,
               targetY: ac.tugPos.y + Math.sin(ac.headingRad + 1.15) * 28,
               targetHdg: normalizeAngle(ac.headingRad + Math.PI),
@@ -4488,8 +4602,10 @@ html, body {
         ac.taxiYielding = false;
         ac.yieldToCallsign = '';
         ac.isLandingPhase = false;
-        ac.pitchDeg += (0 - ac.pitchDeg) * Math.min(1, 5 * dt);
-        ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 5 * dt);
+        if (!ac.excursionState) {
+          ac.pitchDeg += (0 - ac.pitchDeg) * Math.min(1, 5 * dt);
+          ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 5 * dt);
+        }
         if (ac.speedKt > 0.1) {
           const stepM = ac.speedKt * KT_TO_MPS * dt;
           ac.x += Math.cos(ac.headingRad) * stepM;
@@ -5196,6 +5312,12 @@ html, body {
           }
           if (typeof msg.reflectionsOn === 'boolean') {
             weather.reflectionsOn = msg.reflectionsOn;
+            if (!msg.reflectionsOn) weather.reflectionIntensity = 0;
+            else if ((weather.reflectionIntensity || 0) <= 0.02) weather.reflectionIntensity = 0.62;
+          }
+          if (typeof msg.reflectionIntensity === 'number' && !Number.isNaN(msg.reflectionIntensity)) {
+            weather.reflectionIntensity = Math.max(0, Math.min(1, msg.reflectionIntensity));
+            weather.reflectionsOn = weather.reflectionIntensity > 0.01;
           }
           return { ok: true };
         }
@@ -5417,7 +5539,7 @@ html, body {
           const ac = aircraftMap.get(msg.id);
           if (!ac) return { ok: false, error: 'Unsur bulunamadı.' };
           const rawCmd = String(msg.command || '').toUpperCase();
-          const res = assignCommand(ac, rawCmd, msg.route);
+          const res = assignCommand(ac, rawCmd, msg.route, msg);
           if (!res.ok) return { ok: false, reply: { type: 'COMMAND_ERROR', id: ac.id, message: res.error } };
           if (rawCmd !== 'TELEPORT' && rawCmd !== 'TELEPORT_RESUME') {
             const snapAct = captureActionState(ac);
@@ -5569,6 +5691,14 @@ html, body {
           }
           if (typeof msg.autoTaxiYield === 'boolean') {
             autoTaxiYield = msg.autoTaxiYield;
+          }
+          if (typeof msg.collisionsEnabled === 'boolean') {
+            collisionsEnabled = msg.collisionsEnabled;
+          }
+          if (msg.collisionEffects && typeof msg.collisionEffects === 'object') {
+            if (typeof msg.collisionEffects.smoke === 'boolean') collisionEffects.smoke = msg.collisionEffects.smoke;
+            if (typeof msg.collisionEffects.fire === 'boolean') collisionEffects.fire = msg.collisionEffects.fire;
+            if (typeof msg.collisionEffects.breakup === 'boolean') collisionEffects.breakup = msg.collisionEffects.breakup;
           }
           if (msg.action === 'RESET_SCENARIO') {
             loadDefaultScenario();
@@ -5960,6 +6090,8 @@ html, body {
         simSpeed,
         simPaused,
         autoTaxiYield,
+        collisionsEnabled,
+        collisionEffects: { ...collisionEffects },
         towerPermissions: { ...towerPermissions },
         digitalStripsVersion,
         digitalStrips,
@@ -6003,6 +6135,8 @@ html, body {
         simSpeed,
         simPaused,
         autoTaxiYield,
+        collisionsEnabled,
+        collisionEffects: { ...collisionEffects },
         towerPermissions: { ...towerPermissions },
         digitalStripsVersion,
         digitalStrips,
@@ -6069,51 +6203,59 @@ html, body {
 </script>
   <script>
 /**
- * Unified Network Adapter for Contro ATC Simulator (v12.1)
- * Supports 4 seamless operating modes:
- *   1. ONLINE / MOBILE-DATA / SAME-HOTSPOT / SAME-WIFI ROOM (?room=KOD&host=1 or ?room=KOD):
- *      - Primary: Zero-dependency pure-JS MQTT 3.1.1 over TLS WebSocket (WSS) Cloud Relay.
- *        Completely bypasses 4.5G/5G Carrier-Grade NAT (CGNAT), Symmetric NAT, and Mobile Hotspot
- *        P2P isolation — works effortlessly when 2 devices share the same mobile hotspot or Wi-Fi!
- *      - Automatic Fallback: PeerJS WebRTC with TURN relay servers (port 80/443 TCP+UDP) + STUN.
- *   2. LOCAL LAN NODE SERVER MODE (node server.js):
- *      Connects over local Wi-Fi/LAN WebSocket (ws://) with ~1ms latency & zero internet needed.
+ * Unified Network Adapter for ATC Simulator
+ * Automatically supports 3 seamless operating modes:
+ *   1. ONLINE P2P ROOM MODE (?room=KOD&host=1 or ?room=KOD):
+ *      Serverless WebRTC DataChannel multiplayer via PeerJS — works directly from GitHub Pages
+ *      and mobile browsers (iOS/Android 4G/5G/Wi-Fi) across distant cities with ZERO backend PC!
+ *   2. LOCAL NODE SERVER MODE (Baslat_ATC_Simulator.bat / node server.js):
+ *      Connects over LAN/localhost WebSocket when local server is detected.
  *   3. SERVERLESS SOLO / MULTI-TAB MODE (GitHub Pages without room code):
  *      Runs SIM_ENGINE directly in-browser and syncs tabs via BroadcastChannel!
  */
 (function (root) {
-  const WSS_BROKERS = [
-    'wss://broker.emqx.io:8084/mqtt',
-    'wss://broker.hivemq.com:8884/mqtt',
-    'wss://test.mosquitto.org:8081/mqtt'
-  ];
-
   const PEERJS_CDNS = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
     'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
   ];
 
-  // Full STUN + OpenRelay TURN (TCP/UDP/TLS on ports 80 & 443) for strict mobile NAT fallback
+  // STUN + Public TURN Relay (UDP & TCP/443) for stable Local Wi-Fi, Mobile Hotspot & 4G/5G CGNAT connections
   const ICE_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:openrelay.metered.ca:80' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.relay.metered.ca:80' },
     {
-      urls: 'turn:openrelay.metered.ca:80',
-      username: 'openrelayproject',
-      credential: 'openrelayproject'
+      urls: 'turn:global.relay.metered.ca:80',
+      username: 'e8dd65b92aad6b843955a264',
+      credential: '3V5y3K2N0j4J8x1P'
     },
     {
-      urls: 'turn:openrelay.metered.ca:443',
-      username: 'openrelayproject',
-      credential: 'openrelayproject'
+      urls: 'turn:global.relay.metered.ca:80?transport=tcp',
+      username: 'e8dd65b92aad6b843955a264',
+      credential: '3V5y3K2N0j4J8x1P'
     },
     {
-      urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-      username: 'openrelayproject',
-      credential: 'openrelayproject'
+      urls: 'turn:global.relay.metered.ca:443',
+      username: 'e8dd65b92aad6b843955a264',
+      credential: '3V5y3K2N0j4J8x1P'
+    },
+    {
+      urls: 'turns:global.relay.metered.ca:443?transport=tcp',
+      username: 'e8dd65b92aad6b843955a264',
+      credential: '3V5y3K2N0j4J8x1P'
     }
   ];
+
+  const PEER_OPTS = {
+    debug: 0,
+    pingInterval: 5000,
+    config: {
+      iceServers: ICE_SERVERS,
+      iceCandidatePoolSize: 6,
+      iceTransportPolicy: 'all'
+    }
+  };
 
   function sanitizeRoomCode(raw) {
     if (!raw) return '';
@@ -6125,7 +6267,7 @@ html, body {
   }
 
   function roomToPeerId(roomCode) {
-    return `ltac-atc-sim-v12-${roomCode.toLowerCase()}`;
+    return `ltac-atc-sim-v2-${roomCode.toLowerCase()}`;
   }
 
   function loadPeerJsScript() {
@@ -6134,7 +6276,7 @@ html, body {
       let idx = 0;
       function tryNext() {
         if (idx >= PEERJS_CDNS.length) {
-          reject(new Error('PeerJS yüklenemedi.'));
+          reject(new Error('PeerJS kütüphanesi yüklenemedi (İnternet bağlantınızı kontrol edin).'));
           return;
         }
         const s = document.createElement('script');
@@ -6148,7 +6290,7 @@ html, body {
     });
   }
 
-  // Unthrottled background ticker using inline Web Worker (prevents mobile/tab sleep throttling)
+  // Unthrottled 25Hz background ticker using inline Web Worker (prevents mobile/tab sleep throttling)
   function createSteadyTicker(intervalMs, callback) {
     try {
       const blob = new Blob(
@@ -6164,246 +6306,6 @@ html, body {
     }
   }
 
-  // ==========================================================================
-  // PURE-JS MQTT 3.1.1 OVER WEBSOCKET (WSS) CLIENT — ZERO EXTERNAL DEPENDENCIES
-  // ==========================================================================
-  const textEnc = new TextEncoder();
-  const textDec = new TextDecoder();
-
-  function mqttEncodeVarInt(len) {
-    const out = [];
-    let x = len;
-    do {
-      let b = x % 128;
-      x = Math.floor(x / 128);
-      if (x > 0) b |= 128;
-      out.push(b);
-    } while (x > 0);
-    return out;
-  }
-
-  function mqttEncodeStr(str) {
-    const bytes = textEnc.encode(str);
-    const out = new Uint8Array(2 + bytes.length);
-    out[0] = (bytes.length >> 8) & 0xff;
-    out[1] = bytes.length & 0xff;
-    out.set(bytes, 2);
-    return out;
-  }
-
-  function mqttBuildPacket(headerByte, parts) {
-    let bodyLen = 0;
-    for (let i = 0; i < parts.length; i++) bodyLen += parts[i].length;
-    const remBytes = mqttEncodeVarInt(bodyLen);
-    const pkt = new Uint8Array(1 + remBytes.length + bodyLen);
-    pkt[0] = headerByte;
-    for (let i = 0; i < remBytes.length; i++) pkt[1 + i] = remBytes[i];
-    let offset = 1 + remBytes.length;
-    for (let i = 0; i < parts.length; i++) {
-      pkt.set(parts[i], offset);
-      offset += parts[i].length;
-    }
-    return pkt;
-  }
-
-  function mqttPacketConnect(clientId) {
-    const vh = new Uint8Array([0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, 0x04, 0x02, 0x00, 0x3c]);
-    return mqttBuildPacket(0x10, [vh, mqttEncodeStr(clientId)]);
-  }
-
-  function mqttPacketSubscribe(pktId, topics) {
-    const parts = [new Uint8Array([(pktId >> 8) & 0xff, pktId & 0xff])];
-    for (let i = 0; i < topics.length; i++) {
-      parts.push(mqttEncodeStr(topics[i]));
-      parts.push(new Uint8Array([0x00]));
-    }
-    return mqttBuildPacket(0x82, parts);
-  }
-
-  function mqttPacketPublish(topic, payloadStr) {
-    return mqttBuildPacket(0x30, [mqttEncodeStr(topic), textEnc.encode(payloadStr)]);
-  }
-
-  function createMqttWssClient(opts) {
-    const clientId = opts.clientId;
-    const topics = opts.topics || [];
-    const onConnect = opts.onConnect || (() => {});
-    const onMessage = opts.onMessage || (() => {});
-    const onDisconnect = opts.onDisconnect || (() => {});
-    const onAllFailed = opts.onAllFailed || (() => {});
-
-    let ws = null;
-    let brokerIdx = 0;
-    let failCount = 0;
-    let destroyed = false;
-    let connected = false;
-    let pingTimer = null;
-    let connectTimer = null;
-    let retryTimer = null;
-    let rxBuf = new Uint8Array(0);
-    let subSeq = 1;
-
-    function appendBuf(chunk) {
-      if (rxBuf.length === 0) {
-        rxBuf = chunk;
-        return;
-      }
-      const next = new Uint8Array(rxBuf.length + chunk.length);
-      next.set(rxBuf, 0);
-      next.set(chunk, rxBuf.length);
-      rxBuf = next;
-    }
-
-    function processRxBuffer() {
-      while (rxBuf.length >= 2) {
-        const type = rxBuf[0] & 0xf0;
-        let mult = 1;
-        let remLen = 0;
-        let idx = 1;
-        let completeVar = false;
-        while (idx < rxBuf.length && idx <= 4) {
-          const b = rxBuf[idx++];
-          remLen += (b & 0x7f) * mult;
-          if ((b & 0x80) === 0) {
-            completeVar = true;
-            break;
-          }
-          mult *= 128;
-        }
-        if (!completeVar) return;
-        const totalLen = idx + remLen;
-        if (rxBuf.length < totalLen) return;
-
-        const body = rxBuf.subarray(idx, totalLen);
-        const hdr = rxBuf[0];
-        rxBuf = rxBuf.slice(totalLen);
-
-        if (type === 0x20) {
-          // CONNACK
-          if (body.length >= 2 && body[1] === 0x00) {
-            connected = true;
-            failCount = 0;
-            clearTimeout(connectTimer);
-            if (topics.length > 0 && ws && ws.readyState === WebSocket.OPEN) {
-              ws.send(mqttPacketSubscribe(subSeq++, topics));
-            }
-            clearInterval(pingTimer);
-            pingTimer = setInterval(() => {
-              if (ws && ws.readyState === WebSocket.OPEN) {
-                try { ws.send(new Uint8Array([0xc0, 0x00])); } catch (_e) {}
-              }
-            }, 22000);
-            onConnect(WSS_BROKERS[brokerIdx]);
-          }
-        } else if (type === 0x30) {
-          // PUBLISH
-          if (body.length >= 2) {
-            const tLen = (body[0] << 8) | body[1];
-            const topic = textDec.decode(body.subarray(2, 2 + tLen));
-            const qos = (hdr >> 1) & 0x03;
-            const pStart = 2 + tLen + (qos > 0 ? 2 : 0);
-            const payloadStr = textDec.decode(body.subarray(pStart));
-            onMessage(topic, payloadStr);
-          }
-        }
-      }
-    }
-
-    function connectNow() {
-      if (destroyed) return;
-      clearTimeout(connectTimer);
-      clearInterval(pingTimer);
-      rxBuf = new Uint8Array(0);
-      connected = false;
-
-      const url = WSS_BROKERS[brokerIdx];
-      try {
-        ws = new WebSocket(url, ['mqtt']);
-        ws.binaryType = 'arraybuffer';
-      } catch (_e) {
-        handleFail();
-        return;
-      }
-
-      connectTimer = setTimeout(() => {
-        if (!connected && ws) {
-          try { ws.close(); } catch (_e) {}
-        }
-      }, 4500);
-
-      ws.onopen = () => {
-        if (destroyed) return;
-        try {
-          ws.send(mqttPacketConnect(clientId));
-        } catch (_e) {}
-      };
-
-      ws.onmessage = (ev) => {
-        if (destroyed) return;
-        if (ev.data instanceof ArrayBuffer) {
-          appendBuf(new Uint8Array(ev.data));
-          processRxBuffer();
-        }
-      };
-
-      ws.onclose = () => {
-        clearTimeout(connectTimer);
-        clearInterval(pingTimer);
-        if (destroyed) return;
-        const wasConn = connected;
-        connected = false;
-        if (wasConn) {
-          onDisconnect();
-          retryTimer = setTimeout(connectNow, 1500);
-        } else {
-          handleFail();
-        }
-      };
-
-      ws.onerror = () => {
-        // onclose will fire next
-      };
-    }
-
-    function handleFail() {
-      if (destroyed) return;
-      failCount++;
-      brokerIdx = (brokerIdx + 1) % WSS_BROKERS.length;
-      if (failCount >= WSS_BROKERS.length * 2) {
-        onAllFailed();
-      } else {
-        retryTimer = setTimeout(connectNow, 700);
-      }
-    }
-
-    connectNow();
-
-    return {
-      isConnected: () => connected && ws && ws.readyState === WebSocket.OPEN,
-      publish(topic, obj) {
-        if (!connected || !ws || ws.readyState !== WebSocket.OPEN) return false;
-        try {
-          ws.send(mqttPacketPublish(topic, JSON.stringify(obj)));
-          return true;
-        } catch (_e) {
-          return false;
-        }
-      },
-      destroy() {
-        destroyed = true;
-        clearTimeout(connectTimer);
-        clearTimeout(retryTimer);
-        clearInterval(pingTimer);
-        if (ws) {
-          try { ws.close(); } catch (_e) {}
-        }
-      }
-    };
-  }
-
-  // ==========================================================================
-  // MAIN NETWORK ADAPTER
-  // ==========================================================================
   function createATCNetwork(role, callbacks) {
     const onMessage = callbacks.onMessage || (() => {});
     const onStatus = callbacks.onStatus || (() => {});
@@ -6415,84 +6317,66 @@ html, body {
     let sendFn = () => {};
 
     // ========================================================================
-    // MODE 1: MULTI-DEVICE ONLINE ROOM (Mobile Data 4.5G/5G + Same Hotspot + Same Wi-Fi!)
+    // MODE 1: ONLINE MULTIPLAYER ROOM (WebRTC P2P — GitHub Pages & Mobile Ready)
     // ========================================================================
     if (roomCode) {
-      const clientId = `ctr_${role.slice(0, 3)}_${Math.random().toString(36).slice(2, 9)}`;
-      const baseTopic = `contro_atc_v12/${roomCode.toLowerCase()}`;
-      const topicState = `${baseTopic}/state`;
-      const topicAct = `${baseTopic}/act`;
-      const topicReply = `${baseTopic}/reply`;
+      onStatus({ connected: false, mode: 'webrtc', roomCode, label: `ODA BAĞLANIYOR: ${roomCode}...` });
 
-      onStatus({
-        connected: false,
-        mode: 'wss-relay',
-        roomCode,
-        label: `ODA BAĞLANIYOR: ${roomCode}...`
-      });
+      loadPeerJsScript()
+        .then(() => {
+          if (wantsHost) {
+            startWebRtcHost(roomCode);
+          } else {
+            startWebRtcGuest(roomCode);
+          }
+        })
+        .catch((err) => {
+          onStatus({ connected: false, mode: 'error', roomCode, label: err.message });
+          onMessage({ type: 'COMMAND_ERROR', message: err.message });
+        });
 
-      if (wantsHost) {
-        startWssHost(roomCode);
-      } else {
-        startWssGuest(roomCode);
-      }
-
-      function startWssHost(code) {
+      function startWebRtcHost(code) {
         const world = root.SIM_ENGINE.createSimulationWorld();
-        const remotePeers = new Map(); // senderId -> { role, lastSeen }
-        let lastPubMs = 0;
+        const remoteConns = new Map(); // conn -> { role }
+        const peerId = roomToPeerId(code);
+
+        const peer = new root.Peer(peerId, PEER_OPTS);
 
         function getCounts() {
-          const now = Date.now();
           let tower = role === 'tower' ? 1 : 0;
           let radar = role === 'radar' ? 1 : 0;
           let strips = role === 'strips' ? 1 : 0;
-          for (const [sid, info] of remotePeers.entries()) {
-            if (now - info.lastSeen > 14000) {
-              remotePeers.delete(sid);
-              continue;
-            }
+          for (const info of remoteConns.values()) {
             if (info.role === 'tower') tower++;
             else if (info.role === 'radar') radar++;
             else if (info.role === 'strips') strips++;
           }
-          return { total: 1 + remotePeers.size, tower, radar, strips };
+          return { total: 1 + remoteConns.size, tower, radar, strips };
         }
 
-        let mqtt = null;
-        let fellBackToWebRtc = false;
-
-        function broadcastSnapshot(forceRelay = false) {
+        function broadcastSnapshot() {
           const snap = world.serializeSnapshot(getCounts());
           onMessage(snap);
-          const now = Date.now();
-          if (mqtt && mqtt.isConnected() && (forceRelay || now - lastPubMs >= 80)) {
-            lastPubMs = now;
-            mqtt.publish(topicState, snap);
+          for (const conn of remoteConns.keys()) {
+            if (conn.open) {
+              try { conn.send(snap); } catch (_e) {}
+            }
           }
         }
 
-        function handleAction(msg, fromClientId) {
-          if (!msg || typeof msg !== 'object') return;
-          if (msg.type === 'REGISTER_ROLE' || msg.type === 'HEARTBEAT') {
-            if (fromClientId && fromClientId !== clientId) {
-              remotePeers.set(fromClientId, { role: msg.role || 'unknown', lastSeen: Date.now() });
-              if (msg.type === 'REGISTER_ROLE') broadcastSnapshot(true);
-            }
-            return;
-          }
+        function handleActionFromAnyClient(msg, replyCallback) {
+          if (msg.type === 'REGISTER_ROLE') return;
           const res = world.applyAction(msg);
-          if (res && res.reply) {
-            if (!fromClientId || fromClientId === clientId) {
-              onMessage(res.reply);
-            } else if (mqtt && mqtt.isConnected()) {
-              mqtt.publish(topicReply, { _to: fromClientId, reply: res.reply });
-            }
+          if (res && res.reply && replyCallback) {
+            replyCallback(res.reply);
           }
-          broadcastSnapshot(true);
+          broadcastSnapshot();
         }
 
-        sendFn = (msg) => handleAction(msg, clientId);
+        // Local host actions go straight to in-browser SIM_ENGINE
+        sendFn = (msg) => {
+          handleActionFromAnyClient(msg, (reply) => onMessage(reply));
+        };
 
         let lastTick = performance.now();
         const stopTicker = createSteadyTicker(40, () => {
@@ -6500,207 +6384,180 @@ html, body {
           const dt = Math.min(0.1, (now - lastTick) / 1000);
           lastTick = now;
           world.tick(dt);
-          broadcastSnapshot(false);
+          broadcastSnapshot();
         });
 
-        mqtt = createMqttWssClient({
-          clientId,
-          topics: [topicAct],
-          onConnect() {
+        peer.on('disconnected', () => {
+          if (!peer.destroyed) {
+            setTimeout(() => { try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (_e) {} }, 1200);
+          }
+        });
+        window.addEventListener('online', () => {
+          try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (_e) {}
+        });
+
+        peer.on('open', () => {
+          onStatus({
+            connected: true,
+            mode: 'webrtc-host',
+            roomCode: code,
+            label: `ONLINE ODA (KURUCU): ${code}`
+          });
+          broadcastSnapshot();
+        });
+
+        peer.on('connection', (conn) => {
+          remoteConns.set(conn, { role: 'unknown' });
+
+          conn.on('open', () => {
+            try { conn.send(world.serializeSnapshot(getCounts())); } catch (_e) {}
+          });
+
+          conn.on('data', (data) => {
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'PING') {
+              if (conn.open) { try { conn.send({ type: 'PONG', t: data.t }); } catch (_e) {} }
+              return;
+            }
+            if (data.type === 'REGISTER_ROLE') {
+              remoteConns.set(conn, { role: data.role || 'unknown' });
+              broadcastSnapshot();
+              return;
+            }
+            handleActionFromAnyClient(data, (reply) => {
+              if (conn.open) conn.send(reply);
+            });
+          });
+
+          const cleanup = () => {
+            remoteConns.delete(conn);
+            broadcastSnapshot();
+          };
+          conn.on('close', cleanup);
+          conn.on('error', cleanup);
+        });
+
+        peer.on('error', (err) => {
+          // If Host opened a second tab on same device (e.g. Dual view or new tab), seamlessly join existing Host!
+          if (err && err.type === 'unavailable-id') {
+            stopTicker();
+            try { peer.destroy(); } catch (_e) {}
+            startWebRtcGuest(code);
+          } else {
             onStatus({
               connected: true,
-              mode: 'wss-host',
+              mode: 'webrtc-host',
               roomCode: code,
-              label: `ONLINE ODA (KURUCU): ${code}`
+              label: `ODA AKTİF (${code})`
             });
-            broadcastSnapshot(true);
-          },
-          onMessage(topic, payloadStr) {
-            if (topic !== topicAct) return;
-            try {
-              const pkt = JSON.parse(payloadStr);
-              if (pkt && pkt.msg) {
-                handleAction(pkt.msg, pkt.from);
-              }
-            } catch (_e) {}
-          },
-          onDisconnect() {
-            onStatus({
-              connected: false,
-              mode: 'wss-host',
-              roomCode: code,
-              label: `YENİDEN BAĞLANILIYOR (${code})...`
-            });
-          },
-          onAllFailed() {
-            if (fellBackToWebRtc) return;
-            fellBackToWebRtc = true;
-            mqtt.destroy();
-            stopTicker();
-            startWebRtcFallback(code, true, world);
           }
         });
       }
 
-      function startWssGuest(code) {
-        let hostSeen = false;
-        let hbTimer = null;
-        let mqtt = null;
-        let fellBackToWebRtc = false;
+      function startWebRtcGuest(code) {
+        const peer = new root.Peer(PEER_OPTS);
+        let activeConn = null;
+        let retryTimer = null;
+        let connectTimeout = null;
+        let lastRxTime = Date.now();
 
-        function sendRegister() {
-          if (mqtt && mqtt.isConnected()) {
-            mqtt.publish(topicAct, { from: clientId, msg: { type: 'REGISTER_ROLE', role } });
-          }
+        function scheduleRetry() {
+          clearTimeout(connectTimeout);
+          onStatus({
+            connected: false,
+            mode: 'webrtc-guest',
+            roomCode: code,
+            label: `YENİDEN BAĞLANILIYOR (${code})...`
+          });
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(() => {
+            if (peer.destroyed) return;
+            if (peer.disconnected) {
+              try { peer.reconnect(); } catch (_e) {}
+            }
+            connectToHost();
+          }, 1800);
         }
 
+        function connectToHost() {
+          if (peer.destroyed || peer.disconnected) return;
+          if (activeConn) {
+            try { activeConn.close(); } catch (_e) {}
+          }
+          clearTimeout(connectTimeout);
+          const conn = peer.connect(roomToPeerId(code), { reliable: true });
+          activeConn = conn;
+
+          // If mobile CGNAT/ICE stalls during handshake, retry cleanly after 7s
+          connectTimeout = setTimeout(() => {
+            if (activeConn === conn && !conn.open) {
+              scheduleRetry();
+            }
+          }, 7000);
+
+          conn.on('open', () => {
+            clearTimeout(connectTimeout);
+            lastRxTime = Date.now();
+            onStatus({
+              connected: true,
+              mode: 'webrtc-guest',
+              roomCode: code,
+              label: `ONLINE ODA: ${code}`
+            });
+            conn.send({ type: 'REGISTER_ROLE', role });
+          });
+
+          conn.on('data', (msg) => {
+            lastRxTime = Date.now();
+            if (msg && typeof msg === 'object') {
+              if (msg.type === 'PONG') return;
+              onMessage(msg);
+            }
+          });
+
+          conn.on('close', () => { if (activeConn === conn) scheduleRetry(); });
+          conn.on('error', () => { if (activeConn === conn) scheduleRetry(); });
+        }
+
+        // Keep mobile data / NAT mapping alive with 4s PING & detect silent drops (>11s)
+        setInterval(() => {
+          if (peer.destroyed) return;
+          if (activeConn && activeConn.open) {
+            if (Date.now() - lastRxTime > 11000) {
+              scheduleRetry();
+            } else {
+              try { activeConn.send({ type: 'PING', t: Date.now() }); } catch (_e) {}
+            }
+          }
+        }, 4000);
+
+        peer.on('disconnected', () => {
+          if (!peer.destroyed) {
+            setTimeout(() => { try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (_e) {} }, 1200);
+          }
+        });
+
+        const recoverNetwork = () => {
+          if (peer.destroyed) return;
+          if (peer.disconnected) { try { peer.reconnect(); } catch (_e) {} }
+          if (!activeConn || !activeConn.open) connectToHost();
+        };
+        window.addEventListener('online', recoverNetwork);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') recoverNetwork();
+        });
+
         sendFn = (msg) => {
-          if (mqtt && mqtt.isConnected()) {
-            mqtt.publish(topicAct, { from: clientId, msg });
+          if (activeConn && activeConn.open) {
+            try { activeConn.send(msg); } catch (_e) {}
           }
         };
 
-        mqtt = createMqttWssClient({
-          clientId,
-          topics: [topicState, topicReply],
-          onConnect() {
-            sendRegister();
-            clearInterval(hbTimer);
-            hbTimer = setInterval(() => {
-              if (mqtt && mqtt.isConnected()) {
-                mqtt.publish(topicAct, { from: clientId, msg: { type: 'HEARTBEAT', role } });
-              }
-            }, 4000);
-            onStatus({
-              connected: true,
-              mode: 'wss-guest',
-              roomCode: code,
-              label: hostSeen ? `ONLINE ODA: ${code}` : `ODA BAĞLI — KURUCU BEKLENİYOR (${code})`
-            });
-          },
-          onMessage(topic, payloadStr) {
-            try {
-              const data = JSON.parse(payloadStr);
-              if (topic === topicState && data && data.type === 'STATE_UPDATE') {
-                if (!hostSeen) {
-                  hostSeen = true;
-                  onStatus({
-                    connected: true,
-                    mode: 'wss-guest',
-                    roomCode: code,
-                    label: `ONLINE ODA: ${code}`
-                  });
-                }
-                onMessage(data);
-              } else if (topic === topicReply && data && data._to === clientId && data.reply) {
-                onMessage(data.reply);
-              }
-            } catch (_e) {}
-          },
-          onDisconnect() {
-            onStatus({
-              connected: false,
-              mode: 'wss-guest',
-              roomCode: code,
-              label: `YENİDEN BAĞLANILIYOR (${code})...`
-            });
-          },
-          onAllFailed() {
-            if (fellBackToWebRtc) return;
-            fellBackToWebRtc = true;
-            clearInterval(hbTimer);
-            mqtt.destroy();
-            startWebRtcFallback(code, false, null);
-          }
+        peer.on('open', connectToHost);
+        peer.on('error', () => {
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(connectToHost, 2000);
         });
-      }
-
-      // Secondary Fallback: PeerJS WebRTC WITH TURN Relay Servers
-      function startWebRtcFallback(code, asHost, existingWorld) {
-        onStatus({ connected: false, mode: 'webrtc', roomCode: code, label: `YEDEK BAĞLANTI (TURN): ${code}...` });
-        loadPeerJsScript()
-          .then(() => {
-            if (asHost) {
-              const world = existingWorld || root.SIM_ENGINE.createSimulationWorld();
-              const remoteConns = new Map();
-              const peer = new root.Peer(roomToPeerId(code), {
-                config: { iceServers: ICE_SERVERS, iceCandidatePoolSize: 8 }
-              });
-              const getCounts = () => {
-                let tower = role === 'tower' ? 1 : 0;
-                let radar = role === 'radar' ? 1 : 0;
-                let strips = role === 'strips' ? 1 : 0;
-                for (const info of remoteConns.values()) {
-                  if (info.role === 'tower') tower++;
-                  else if (info.role === 'radar') radar++;
-                  else if (info.role === 'strips') strips++;
-                }
-                return { total: 1 + remoteConns.size, tower, radar, strips };
-              };
-              const broadcast = () => {
-                const snap = world.serializeSnapshot(getCounts());
-                onMessage(snap);
-                for (const conn of remoteConns.keys()) {
-                  if (conn.open) {
-                    try { conn.send(snap); } catch (_e) {}
-                  }
-                }
-              };
-              const handleAct = (msg, replyCb) => {
-                if (msg.type === 'REGISTER_ROLE') return;
-                const res = world.applyAction(msg);
-                if (res && res.reply && replyCb) replyCb(res.reply);
-                broadcast();
-              };
-              sendFn = (msg) => handleAct(msg, (r) => onMessage(r));
-              let lastTick = performance.now();
-              createSteadyTicker(40, () => {
-                const now = performance.now();
-                const dt = Math.min(0.1, (now - lastTick) / 1000);
-                lastTick = now;
-                world.tick(dt);
-                broadcast();
-              });
-              peer.on('open', () => {
-                onStatus({ connected: true, mode: 'webrtc-host', roomCode: code, label: `ODA (TURN KURUCU): ${code}` });
-                broadcast();
-              });
-              peer.on('connection', (conn) => {
-                remoteConns.set(conn, { role: 'unknown' });
-                conn.on('open', () => { try { conn.send(world.serializeSnapshot(getCounts())); } catch (_e) {} });
-                conn.on('data', (d) => {
-                  if (!d || typeof d !== 'object') return;
-                  if (d.type === 'REGISTER_ROLE') { remoteConns.set(conn, { role: d.role || 'unknown' }); broadcast(); return; }
-                  handleAct(d, (r) => { if (conn.open) conn.send(r); });
-                });
-                const clean = () => { remoteConns.delete(conn); broadcast(); };
-                conn.on('close', clean);
-                conn.on('error', clean);
-              });
-            } else {
-              const peer = new root.Peer({ config: { iceServers: ICE_SERVERS, iceCandidatePoolSize: 8 } });
-              let activeConn = null;
-              let retryT = null;
-              function connectHost() {
-                if (peer.destroyed) return;
-                const conn = peer.connect(roomToPeerId(code), { reliable: true });
-                activeConn = conn;
-                conn.on('open', () => {
-                  onStatus({ connected: true, mode: 'webrtc-guest', roomCode: code, label: `ODA (TURN): ${code}` });
-                  conn.send({ type: 'REGISTER_ROLE', role });
-                });
-                conn.on('data', (m) => { if (m && typeof m === 'object') onMessage(m); });
-                const retry = () => { clearTimeout(retryT); retryT = setTimeout(connectHost, 2000); };
-                conn.on('close', retry);
-                conn.on('error', retry);
-              }
-              sendFn = (msg) => { if (activeConn && activeConn.open) activeConn.send(msg); };
-              peer.on('open', connectHost);
-            }
-          })
-          .catch((err) => {
-            onStatus({ connected: false, mode: 'error', roomCode: code, label: err.message });
-          });
       }
 
       return {
@@ -6735,7 +6592,7 @@ html, body {
     }
 
     // ========================================================================
-    // MODE 2: LOCAL NODE.JS WEBSOCKET SERVER (Aynı Wi-Fi / LAN — İnternetsiz)
+    // MODE 2: LOCAL NODE.JS WEBSOCKET SERVER (LAN / Desktop .bat)
     // ========================================================================
     function startLocalWebSocket() {
       let ws = null;
@@ -6744,7 +6601,7 @@ html, body {
         ws = new WebSocket(`${proto}//${location.host}`);
 
         ws.addEventListener('open', () => {
-          onStatus({ connected: true, mode: 'ws', roomCode: '', label: 'YEREL AĞ (LAN) AKTİF' });
+          onStatus({ connected: true, mode: 'ws', roomCode: '', label: 'YEREL SUNUCU AKTİF' });
           ws.send(JSON.stringify({ type: 'REGISTER_ROLE', role }));
         });
 
@@ -6755,7 +6612,7 @@ html, body {
         });
 
         ws.addEventListener('close', () => {
-          onStatus({ connected: false, mode: 'ws', roomCode: '', label: 'YEREL SUNUCU BEKLENİYOR...' });
+          onStatus({ connected: false, mode: 'ws', roomCode: '', label: 'SUNUCU BEKLENİYOR...' });
           setTimeout(connect, 1500);
         });
       }
@@ -6768,13 +6625,16 @@ html, body {
     }
 
     // ========================================================================
-    // MODE 3: SERVERLESS BROWSER ENGINE + BROADCASTCHANNEL (Solo / Dual)
+    // MODE 3: SERVERLESS BROWSER ENGINE + BROADCASTCHANNEL (GitHub Pages Solo/Dual)
     // ========================================================================
     function startLocalBrowserEngine() {
       const chan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('ltac_atc_local_bus') : null;
       let isLeader = true;
       let leaderSeenAt = 0;
       let world = null;
+
+      // Quick leader election so if /dual opens /tower + /radar side-by-side on GitHub Pages,
+      // one iframe runs the physics engine and syncs the other at 25Hz!
       const myId = `${role}_${Math.random().toString(36).slice(2, 8)}`;
 
       if (chan) {
@@ -6783,7 +6643,9 @@ html, body {
           if (!m) return;
           if (m.type === 'STATE_UPDATE' && m._leaderId !== myId) {
             leaderSeenAt = Date.now();
-            if (!(isLeader && myId < m._leaderId)) {
+            if (isLeader && myId < m._leaderId) {
+              // Keep deterministic higher ID as leader
+            } else {
               isLeader = false;
             }
             onMessage(m);
@@ -6810,12 +6672,7 @@ html, body {
             const dt = Math.min(0.1, (now - lastTick) / 1000);
             lastTick = now;
             world.tick(dt);
-            const snap = world.serializeSnapshot({
-              total: 1,
-              tower: role === 'tower' ? 1 : 0,
-              radar: role === 'radar' ? 1 : 0,
-              strips: role === 'strips' ? 1 : 0
-            });
+            const snap = world.serializeSnapshot({ total: 1, tower: role === 'tower' ? 1 : 0, radar: role === 'radar' ? 1 : 0, strips: role === 'strips' ? 1 : 0 });
             snap._leaderId = myId;
             onMessage(snap);
             if (chan) chan.postMessage(snap);
@@ -6851,6 +6708,7 @@ html, body {
     sanitizeRoomCode
   };
 })(typeof self !== 'undefined' ? self : this);
+
 </script>
   <script>
 /**
@@ -6916,7 +6774,7 @@ html, body {
   };
   let displayWindDir = 30;
   let displayWindKt = 12;
-  let weather = { precip: 'NONE', wetGround: false, reflectionsOn: true };
+  let weather = { precip: 'NONE', wetGround: false, reflectionsOn: true, reflectionIntensity: 0.62 };
   let environment = { timeMode: 'REALTIME', manualTimeMin: 795, lightingMode: 'AUTO', cloudCover: 0.35, birdsSeagull: false, birdsStork: false, birdIntensity: 2 };
   let sunState = SIM.computeLTACSunState ? SIM.computeLTACSunState(environment) : { clockHHMM: '13:15', elevDeg: 45, azimDeg: 180, sunDir: [0.22, 0.94, 0.24], daylightFactor: 1, twilightFactor: 0, nightFactor: 0 };
   let jetbridgeModes = { all: 'AUTO', perStand: {} };
@@ -7085,10 +6943,14 @@ html, body {
       btnTowerWet.classList.toggle('active', isWet);
       btnTowerWet.textContent = isWet ? '💧 Zemin: Islak' : '☀ Zemin: Kuru';
     }
+    const rInt = typeof weather.reflectionIntensity === 'number' ? weather.reflectionIntensity : (reflOn ? 0.62 : 0);
+    const rPct = Math.round(rInt * 100);
     if (btnTowerRefl) {
-      btnTowerRefl.classList.toggle('active', reflOn);
-      btnTowerRefl.textContent = reflOn ? '✨ Yansıma: Açık' : '🚫 Yansıma: Kapalı';
+      btnTowerRefl.classList.toggle('active', rPct > 1);
+      btnTowerRefl.textContent = rPct > 1 ? `✨ %${rPct}` : '🚫 %0';
     }
+    const slReflT = document.getElementById('inpTowerReflInt');
+    if (slReflT && document.activeElement !== slReflT) slReflT.value = String(rPct);
     if (btnTowerLightMode && environment) {
       const lm = environment.lightingMode || 'AUTO';
       const clk = (sunState && sunState.clockHHMM) || '--:--';
@@ -7108,10 +6970,13 @@ html, body {
       if (msg.type !== 'STATE_UPDATE') return;
       atis = msg.atis;
       if (msg.weather) {
+        const rInt = typeof msg.weather.reflectionIntensity === 'number' ? msg.weather.reflectionIntensity : (msg.weather.reflectionsOn === false ? 0 : 0.62);
         weather = {
           precip: msg.weather.precip || 'NONE',
           wetGround: !!msg.weather.wetGround,
-          reflectionsOn: typeof msg.weather.reflectionsOn === 'boolean' ? msg.weather.reflectionsOn : true
+          reflectionsOn: rInt > 0.01,
+          reflectionIntensity: rInt,
+          snowAccum: msg.weather.snowAccum || 0
         };
         syncTowerSurfaceButtons();
       }
@@ -7524,10 +7389,22 @@ html, body {
   }
   if (btnTowerRefl) {
     btnTowerRefl.addEventListener('click', () => {
-      const nextRefl = !(weather && weather.reflectionsOn);
-      weather.reflectionsOn = nextRefl;
+      const curInt = typeof weather.reflectionIntensity === 'number' ? weather.reflectionIntensity : 0.62;
+      const nextInt = curInt > 0.02 ? 0 : 0.62;
+      weather.reflectionIntensity = nextInt;
+      weather.reflectionsOn = nextInt > 0.01;
       syncTowerSurfaceButtons();
-      towerNet.send({ type: 'SET_WEATHER', reflectionsOn: nextRefl });
+      towerNet.send({ type: 'SET_WEATHER', reflectionIntensity: nextInt });
+    });
+  }
+  const inpTowerReflInt = document.getElementById('inpTowerReflInt');
+  if (inpTowerReflInt) {
+    inpTowerReflInt.addEventListener('input', () => {
+      const v = (Number(inpTowerReflInt.value) || 0) / 100;
+      weather.reflectionIntensity = v;
+      weather.reflectionsOn = v > 0.01;
+      syncTowerSurfaceButtons();
+      towerNet.send({ type: 'SET_WEATHER', reflectionIntensity: v });
     });
   }
   syncTowerSurfaceButtons();
@@ -7740,7 +7617,19 @@ html, body {
     ]);
   }
 
-  // Local rotating wheel transform around Z-axle (for spinning aircraft & vehicle tires!)
+  // Local rotating propeller transform around X-axis (for realistic spinning aircraft propellers!)
+  function mat4PropLocal(lx, ly, lz, spinRad) {
+    const c = Math.cos(spinRad);
+    const s = Math.sin(spinRad);
+    return new Float32Array([
+      1, 0, 0, 0,
+      0, c, s, 0,
+      0, -s, c, 0,
+      lx, ly, lz, 1
+    ]);
+  }
+
+    // Local rotating wheel transform around Z-axle (for spinning aircraft & vehicle tires!)
   function mat4WheelLocal(lx, ly, lz, radius, width, spinRad) {
     const c = Math.cos(spinRad);
     const s = Math.sin(spinRad);
@@ -7753,6 +7642,7 @@ html, body {
   }
 
   const VS_SRC = `
+    precision highp float;
     attribute vec3 aPos;
     attribute vec3 aNorm;
     attribute vec4 aColor;
@@ -7777,7 +7667,11 @@ html, body {
   `;
 
   const FS_SRC = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
     precision mediump float;
+    #endif
 
     varying vec3 vWorldPos;
     varying vec3 vNorm;
@@ -7793,6 +7687,7 @@ html, body {
     uniform float uWetGround;
     uniform float uReflectPass;
     uniform float uFresnelR0;
+    uniform float uReflIntensity;
     uniform float uSkyMode;
     uniform vec3 uSunDir;
     uniform vec3 uSunColor;
@@ -7814,12 +7709,12 @@ html, body {
       if (uSkyMode > 0.5) {
         vec3 dir = normalize(vWorldPos - uCamPos);
         float elev = clamp(uReflectPass > 0.5 ? -dir.y : dir.y, 0.0, 1.0);
-        vec3 col = mix(uSkyHoriz, uSkyTop, pow(elev, 0.52));
+        vec3 col = mix(uSkyHoriz, uSkyTop, pow(max(0.0001, elev), 0.52));
         vec3 sDir = normalize(uSunDir);
         vec3 checkDir = uReflectPass > 0.5 ? vec3(dir.x, -dir.y, dir.z) : dir;
         float sunDot = max(dot(checkDir, sDir), 0.0);
         if (sDir.y > -0.08) {
-          float sunGlow = pow(sunDot, 22.0) * 0.45 * (1.0 - 0.65 * uOvercast);
+          float sunGlow = pow(max(0.0001, sunDot), 22.0) * 0.45 * (1.0 - 0.65 * uOvercast);
           float sunDisc = smoothstep(0.9992, 0.99975, sunDot) * 1.4 * (1.0 - 0.8 * uOvercast);
           col += uSunColor * (sunGlow + sunDisc);
         }
@@ -7834,7 +7729,7 @@ html, body {
 
       float dist = length(vWorldPos - uCamPos);
       float effVis = uVisMeters >= 9500.0 ? 28500.0 : max(180.0, uVisMeters * 1.45);
-      float fogFactor = clamp(1.0 - exp(-pow(dist / effVis, 1.55)), 0.0, 1.0);
+      float fogFactor = clamp(1.0 - exp(-pow(max(0.0001, dist / effVis), 1.55)), 0.0, 1.0);
 
       if (uShadowAlpha > 0.001) {
         float sAlpha = uShadowAlpha * (1.0 - 0.55 * uOvercast) * (1.0 - uNightFactor * 0.88) * (1.0 - fogFactor);
@@ -7881,7 +7776,7 @@ html, body {
 
         float specPow = isWetSurf > 0.5 ? 64.0 : (shadeN.y > 0.92 ? 26.0 : 48.0);
         float specStrength = isWetSurf > 0.5 ? 0.34 : (shadeN.y > 0.92 ? (0.04 + 0.08 * uOvercast) : 0.16);
-        float spec = pow(max(dot(shadeN, H), 0.0), specPow) * specStrength * sunVis;
+        float spec = pow(max(0.0001, dot(shadeN, H)), specPow) * specStrength * sunVis;
 
         litColor = surfColor * (hemiBounce * 0.80 + sunLight) + uSunColor * spec;
 
@@ -7908,8 +7803,9 @@ html, body {
 
             if (along > -2.0 && along < maxR) {
               float coneW = 7.5 + along * 0.24;
-              float radial = exp(-pow(lat / coneW, 2.0));
-              float lenAtten = pow(clamp(1.0 - along / maxR, 0.0, 1.0), 1.45);
+              float rLat = lat / coneW;
+              float radial = exp(-(rLat * rLat));
+              float lenAtten = pow(max(0.0001, clamp(1.0 - along / maxR, 0.0, 1.0)), 1.45);
               float altAtten = clamp(1.0 - posH.y / 85.0, 0.0, 1.0);
               nightLightAdd += vec3(1.0, 0.94, 0.78) * (radial * lenAtten * altAtten * info.x * 1.15);
             }
@@ -7921,9 +7817,12 @@ html, body {
               vec2 stbdPos = posH.xz + rgt * (navR * 0.52);
               float dPort = length(vWorldPos.xz - portPos);
               float dStbd = length(vWorldPos.xz - stbdPos);
-              float redPool = exp(-pow(dPort / (navR * 0.65), 2.0)) * altNav;
-              float grnPool = exp(-pow(dStbd / (navR * 0.65), 2.0)) * altNav;
-              float bcnPool = exp(-pow(d / (navR * 0.75), 2.0)) * altNav * info.w;
+              float rP = dPort / (navR * 0.65);
+              float redPool = exp(-(rP * rP)) * altNav;
+              float rS = dStbd / (navR * 0.65);
+              float grnPool = exp(-(rS * rS)) * altNav;
+              float rB = d / (navR * 0.75);
+              float bcnPool = exp(-(rB * rB)) * altNav * info.w;
               nightLightAdd += vec3(1.0, 0.14, 0.10) * (redPool * 0.62 + bcnPool * 0.55);
               nightLightAdd += vec3(0.12, 1.0, 0.30) * (grnPool * 0.58);
             }
@@ -7940,9 +7839,9 @@ html, body {
 
       if (uFresnelR0 > 0.001 && uReflectPass < 0.5) {
         float cosTheta = max(dot(N, V), 0.0);
-        float fresnel = uFresnelR0 + (1.0 - uFresnelR0) * pow(1.0 - cosTheta, 3.6);
+        float fresnel = uFresnelR0 + (1.0 - uFresnelR0) * pow(max(0.0001, 1.0 - cosTheta), 3.6);
         float film = 0.88 + 0.12 * sin(vWorldPos.x * 0.09 + cos(vWorldPos.z * 0.11) * 1.7);
-        float reflStrength = clamp(fresnel * 0.74 * film, 0.08, 0.64);
+        float reflStrength = clamp(fresnel * 0.88 * clamp(uReflIntensity, 0.0, 1.0) * film, 0.0, 0.78);
         outAlpha = base.a * (1.0 - reflStrength);
       }
 
@@ -7950,10 +7849,26 @@ html, body {
     }
   `;
 
+  function showWebGlDiag(msg) {
+    let el = document.getElementById('webglDiagBanner');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'webglDiagBanner';
+      el.style.cssText = 'position:fixed;top:54px;left:10px;right:10px;z-index:9999;background:rgba(127,29,29,0.95);color:#fef08a;border:1px solid #f87171;padding:10px 12px;border-radius:8px;font:12px/1.4 Consolas,monospace;white-space:pre-wrap;pointer-events:auto;';
+      document.body.appendChild(el);
+    }
+    el.textContent = (el.textContent ? el.textContent + '\n' : '') + msg;
+  }
+  window.addEventListener('error', (ev) => showWebGlDiag('JS HATA: ' + (ev.message || ev.error)));
+
   function compileShader(type, src) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(s) || 'Bilinmeyen shader hatası';
+      showWebGlDiag((type === gl.VERTEX_SHADER ? 'VS' : 'FS') + ' SHADER HATA: ' + log);
+    }
     return s;
   }
 
@@ -7961,6 +7876,9 @@ html, body {
   gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS_SRC));
   gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS_SRC));
   gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    showWebGlDiag('WEBGL LINK HATA: ' + (gl.getProgramInfoLog(prog) || 'Link başarısız'));
+  }
   gl.useProgram(prog);
 
   const loc = {
@@ -7979,6 +7897,7 @@ html, body {
     uWetGround: gl.getUniformLocation(prog, 'uWetGround'),
     uReflectPass: gl.getUniformLocation(prog, 'uReflectPass'),
     uFresnelR0: gl.getUniformLocation(prog, 'uFresnelR0'),
+    uReflIntensity: gl.getUniformLocation(prog, 'uReflIntensity'),
     uSkyMode: gl.getUniformLocation(prog, 'uSkyMode'),
     uSunDir: gl.getUniformLocation(prog, 'uSunDir'),
     uSunColor: gl.getUniformLocation(prog, 'uSunColor'),
@@ -8001,7 +7920,7 @@ html, body {
       this.verts.push(x, y, z, nx, ny, nz, r, g, b, a, u, v);
     }
     addTri(p1, p2, p3, n, col, uv1 = [0, 0], uv2 = [0, 0], uv3 = [0, 0]) {
-      const [r, g, b, a = 1] = col;
+      const [r, g, b, a = 1] = col || [0.7, 0.7, 0.7, 1];
       this.pushVert(p1[0], p1[1], p1[2], n[0], n[1], n[2], r, g, b, a, uv1[0], uv1[1]);
       this.pushVert(p2[0], p2[1], p2[2], n[0], n[1], n[2], r, g, b, a, uv2[0], uv2[1]);
       this.pushVert(p3[0], p3[1], p3[2], n[0], n[1], n[2], r, g, b, a, uv3[0], uv3[1]);
@@ -8069,7 +7988,7 @@ html, body {
     }
     // Smooth elliptical/circular frustum along X axis with per-vertex smooth normals (for fuselages, radomes, nacelles!)
     addFrustumX(x1, y1, z1, ry1, rz1, x2, y2, z2, ry2, rz2, col, segs = 14, capStart = false, capEnd = false) {
-      const [r, g, b, a = 1] = col;
+      const [r, g, b, a = 1] = col || [0.7, 0.7, 0.7, 1];
       const dx = x2 - x1;
       const slopeY = Math.abs(dx) > 0.01 ? -(ry2 - ry1) / dx : 0;
       for (let i = 0; i < segs; i++) {
@@ -8139,6 +8058,12 @@ html, body {
         this.addTri(tLE, tMidB, tTE, [0, 0, -1], botCol);
       }
     }
+    addVerticalTail(xRear, baseY, baseChord, height, tipChord, halfThickBase, halfThickTip, col) {
+      const bxFront = xRear + baseChord;
+      const txRear = xRear - height * 0.25;
+      const txFront = txRear + tipChord;
+      this.addFin3D(bxFront, xRear, baseY, txFront, txRear, baseY + height, 0, 0, halfThickBase || 0.22, col || [0.4, 0.44, 0.48, 1]);
+    }
     // 3D Vertical Stabilizer / Winglet Fin with aerodynamic thickness
     addFin3D(bxFront, bxRear, by, txFront, txRear, ty, bz, tz, halfThick, col) {
       const bLE = [bxFront, by, bz];
@@ -8159,7 +8084,7 @@ html, body {
     }
     // Smooth rounded 3D ellipsoid (for realistic human heads, joints, shoulders, boots & soft sky clouds!)
     addEllipsoid(cx, cy, cz, rx, ry, rz, col, latSegs = 8, lonSegs = 12) {
-      const [r, g, b, a = 1] = col;
+      const [r, g, b, a = 1] = col || [0.7, 0.7, 0.7, 1];
       for (let i = 0; i < latSegs; i++) {
         const phi1 = -Math.PI * 0.5 + (i / latSegs) * Math.PI;
         const phi2 = -Math.PI * 0.5 + ((i + 1) / latSegs) * Math.PI;
@@ -8189,7 +8114,7 @@ html, body {
     }
     // Smooth tapered cylinder along Y axis (for realistic rounded human torso, limbs, necks & jetbridge columns!)
     addFrustumY(cx, y1, cz, rx1, rz1, y2, rx2, rz2, col, segs = 12, capBot = false, capTop = false) {
-      const [r, g, b, a = 1] = col;
+      const [r, g, b, a = 1] = col || [0.7, 0.7, 0.7, 1];
       for (let i = 0; i < segs; i++) {
         const th1 = (i / segs) * Math.PI * 2;
         const th2 = ((i + 1) / segs) * Math.PI * 2;
@@ -8255,6 +8180,7 @@ html, body {
     gl.uniform1f(loc.uShadowAlpha, opts.shadowAlpha || 0.0);
     gl.uniform1f(loc.uReflectPass, opts.reflectPass ? 1.0 : 0.0);
     gl.uniform1f(loc.uFresnelR0, opts.fresnelR0 || 0.0);
+    gl.uniform1f(loc.uReflIntensity, typeof weather.reflectionIntensity === 'number' ? weather.reflectionIntensity : (weather.reflectionsOn ? 0.62 : 0.0));
     gl.uniform1f(loc.uSkyMode, opts.skyMode ? 1.0 : 0.0);
     if (opts.tex) {
       gl.activeTexture(gl.TEXTURE0);
@@ -8697,8 +8623,8 @@ html, body {
       buildingsBuilder.addExtrudedPolygon(b.polygon, 13.5, 16.2, roofWhite, roofWhite);
       // Curved Esenboğa architectural white roof ribs along main terminal spine
       const spine = [
-        [-1690, 478], [-1560, 478], [-1430, 478], [-1300, 478], [-1175, 479],
-        [-1095, 498], [-1020, 526], [-945, 562], [-875, 606], [-805, 658], [-740, 712], [-688, 765]
+        [-1690, 514], [-1560, 514], [-1430, 514], [-1300, 514], [-1175, 515],
+        [-1095, 534], [-1020, 562], [-945, 598], [-875, 642], [-805, 694], [-740, 748], [-688, 801]
       ];
       for (let s = 0; s < spine.length - 1; s++) {
         const [x1, z1] = spine[s];
@@ -8727,8 +8653,8 @@ html, body {
         buildingsBuilder.addBox(mx - nx * 30, 14.8, mz - nz * 30, len * 0.92, 1.4, 4.0, roofWhite);
       }
       // Multi-storey curved landside parking structure & access viaduct behind terminal
-      buildingsBuilder.addBox(-1180, 4.5, 650, 210, 9.0, 90, [0.76, 0.74, 0.68, 1]);
-      buildingsBuilder.addBox(-1180, 9.2, 650, 206, 0.6, 86, [0.36, 0.39, 0.42, 1]);
+      buildingsBuilder.addBox(-1180, 4.5, 692, 210, 9.0, 90, [0.76, 0.74, 0.68, 1]);
+      buildingsBuilder.addBox(-1180, 9.2, 692, 206, 0.6, 86, [0.36, 0.39, 0.42, 1]);
     } else if (b.id === 'TERM_CENTRAL') {
       buildingsBuilder.addExtrudedPolygon(b.polygon, 0, 4.5, [0.80, 0.78, 0.73, 1], [0.88, 0.91, 0.94, 1]);
       buildingsBuilder.addExtrudedPolygon(b.polygon, 4.5, b.height, [0.15, 0.36, 0.42, 1], [0.88, 0.91, 0.94, 1]);
@@ -8834,19 +8760,29 @@ html, body {
     return mb.upload();
   })();
 
+  // Smooth Rounded Multi-Lobe Smoke & Flame Puffs (NO cubic edges!)
   const meshSmokeCube = (function () {
     const mb = new MeshBuilder();
-    mb.addBox(0, 0, 0, 1, 1, 1, [0.22, 0.24, 0.27, 1]);
+    const s1 = [0.24, 0.26, 0.30, 0.84], s2 = [0.18, 0.20, 0.23, 0.78];
+    mb.addEllipsoid(0, 0, 0, 0.54, 0.48, 0.54, s1, 7, 10);
+    mb.addEllipsoid(0.28, 0.16, 0.18, 0.38, 0.36, 0.38, s2, 6, 8);
+    mb.addEllipsoid(-0.26, -0.10, -0.20, 0.40, 0.34, 0.40, s1, 6, 8);
+    mb.addEllipsoid(-0.14, 0.24, 0.24, 0.32, 0.32, 0.32, s2, 6, 8);
     return mb.upload();
   })();
   const meshFireOrange = (function () {
     const mb = new MeshBuilder();
-    mb.addBox(0, 0, 0, 1, 1, 1, [1.0, 0.45, 0.08, 1]);
+    const f1 = [1.0, 0.42, 0.06, 0.92], f2 = [0.96, 0.24, 0.04, 0.86];
+    mb.addEllipsoid(0, 0, 0, 0.48, 0.62, 0.48, f1, 7, 10);
+    mb.addEllipsoid(0.20, 0.28, 0.14, 0.30, 0.44, 0.30, f2, 6, 8);
+    mb.addEllipsoid(-0.18, 0.22, -0.16, 0.32, 0.42, 0.32, f1, 6, 8);
     return mb.upload();
   })();
   const meshFireYellow = (function () {
     const mb = new MeshBuilder();
-    mb.addBox(0, 0, 0, 1, 1, 1, [1.0, 0.86, 0.22, 1]);
+    const y1 = [1.0, 0.88, 0.22, 0.95], y2 = [1.0, 0.68, 0.12, 0.90];
+    mb.addEllipsoid(0, 0, 0, 0.42, 0.58, 0.42, y1, 7, 10);
+    mb.addEllipsoid(0.15, 0.26, -0.12, 0.26, 0.38, 0.26, y2, 6, 8);
     return mb.upload();
   })();
 
@@ -8910,24 +8846,24 @@ html, body {
 
   // Crisp Exterior Multi-Pane Cockpit Windshield with White/Silver Window Mullions (1000249164.jpg & 1000249197.jpg!)
   // Sits cleanly proud of the radome skin so cockpit glass is 100% visible from EVERY angle!
-  function addContouredWindshield(mb, xStart, xEnd, cy, rY, rZ, glassCol, noseLen = 0, droopY = 0) {
-    const effNoseLen = noseLen > 0.1 ? noseLen : Math.max(1.8, (xEnd - xStart) * 2.2);
-    const effDroop = droopY > 0.01 ? droopY : rY * 0.24;
-    const xBase = xStart - effNoseLen * 0.06;
-    const tR = Math.max(0.0, Math.min(0.65, (xStart - xBase) / effNoseLen));
-    const tF = Math.max(tR + 0.12, Math.min(0.84, (xEnd - xBase) / effNoseLen));
+  function addContouredWindshield(mb, xStart, xEnd, cy, rY, rZ, glassCol, noseLen = 0, droopY = 0, xRadomeBase = null) {
+    const effNoseLen = noseLen > 0.1 ? noseLen : Math.max(2.2, (xEnd - xStart) * 2.5);
+    const effDroop = droopY > 0.01 ? droopY : rY * 0.26;
+    const xBase = xRadomeBase !== null ? xRadomeBase : (xStart - effNoseLen * 0.10);
+    const tR = Math.max(0.0, Math.min(0.70, (xStart - xBase) / effNoseLen));
+    const tF = Math.max(tR + 0.10, Math.min(0.86, (xEnd - xBase) / effNoseLen));
 
     const secR = evalRadomeSection(tR, cy, rY, rZ, effDroop);
     const secF = evalRadomeSection(tF, cy, rY, rZ, effDroop);
 
-    const paneEdges = [-1.24, -0.82, -0.40, 0.0, 0.40, 0.82, 1.24];
-    const frameCol = [0.88, 0.91, 0.95, 1];
-    const darkGlass = [0.05, 0.11, 0.18, 1];
-    const proud = 1.036;
+    const paneEdges = [-1.26, -0.84, -0.42, 0.0, 0.42, 0.84, 1.26];
+    const frameCol = [0.84, 0.88, 0.93, 1];
+    const darkGlass = [0.03, 0.08, 0.15, 1];
+    const proud = 1.075;
 
-    function surfPt(sec, x, az, elevFactor) {
-      const cosE = Math.cos(elevFactor);
-      const sinE = Math.sin(elevFactor);
+    function surfPt(sec, x, az, elevRad) {
+      const cosE = Math.cos(elevRad);
+      const sinE = Math.sin(elevRad);
       return [
         x,
         sec.yC + sinE * sec.ry * proud,
@@ -8939,22 +8875,23 @@ html, body {
       const a1 = paneEdges[i];
       const a2 = paneEdges[i + 1];
       const midA = (a1 + a2) * 0.5;
-      const n = [0.58, 0.44, Math.sin(midA) * 0.68];
+      const n = [0.58, 0.46, Math.sin(midA) * 0.68];
 
-      const gap = 0.036;
+      const gap = 0.042;
       const ga1 = a1 + gap;
       const ga2 = a2 - gap;
-      const xB = xStart + (xEnd - xStart) * 0.06;
-      const xT = xEnd - (xEnd - xStart) * 0.04;
+      const xB = xStart + (xEnd - xStart) * 0.05;
+      const xT = xEnd - (xEnd - xStart) * 0.03;
 
-      const elevTopR = 0.72 - Math.abs(midA) * 0.14;
-      const elevBotF = 0.16 - Math.abs(midA) * 0.04;
+      const elevTopR = 0.78 - Math.abs(midA) * 0.15;
+      const elevBotF = 0.12 - Math.abs(midA) * 0.04;
 
       const gRearL = surfPt(secR, xB, ga1, elevTopR);
       const gRearR = surfPt(secR, xB, ga2, elevTopR);
       const gFrontR = surfPt(secF, xT, ga2, elevBotF);
       const gFrontL = surfPt(secF, xT, ga1, elevBotF);
       mb.addQuad(gRearL, gRearR, gFrontR, gFrontL, n, darkGlass);
+      mb.addQuad(gFrontL, gFrontR, gRearR, gRearL, n, darkGlass);
 
       if (i > 0) {
         const mL = surfPt(secR, xStart, a1 - gap * 0.9, elevTopR + 0.03);
@@ -8962,6 +8899,7 @@ html, body {
         const mFR = surfPt(secF, xEnd, a1 + gap * 0.9, elevBotF - 0.02);
         const mFL = surfPt(secF, xEnd, a1 - gap * 0.9, elevBotF - 0.02);
         mb.addQuad(mL, mR, mFR, mFL, n, frameCol);
+        mb.addQuad(mFL, mFR, mR, mL, n, frameCol);
       }
     }
   }
@@ -9021,44 +8959,79 @@ html, body {
     mb.addFrustumX(xRear - len * 0.10, cy, cz, radius * 0.44, radius * 0.44, xRear + len * 0.18, cy, cz, radius * 0.78, radius * 0.78, exhaustCol, 14, true, false);
   }
 
-  // Real 3D Multi-Blade Propeller + Spinner Cone + Subtle Motion Disc
-  function addPropellerAssembly(mb, xBase, py, pz, bladeRadius, numBlades, spinnerLen, spinnerR, spinnerCol) {
-    const bladeDark = [0.13, 0.15, 0.18, 1];
+  // Dynamic Rotating Multi-Blade Propeller Builder (Sleek Tapered Carbon Blades + Yellow Safety Tips, NO solid white disc!)
+  const PROP_MESH_CACHE = {};
+  function getSpinningPropMesh(bladeRadius, numBlades) {
+    const key = `${Math.round(bladeRadius * 100)}_${numBlades}`;
+    if (PROP_MESH_CACHE[key]) return PROP_MESH_CACHE[key];
+    const mb = new MeshBuilder();
+    const blurMb = new MeshBuilder();
+    const bladeDark = [0.11, 0.13, 0.17, 1];
+    const bladeLead = [0.32, 0.36, 0.42, 1];
     const tipYellow = [0.96, 0.80, 0.12, 1];
-    mb.addFrustumX(xBase, py, pz, spinnerR, spinnerR, xBase + spinnerLen * 0.65, py, pz, spinnerR * 0.52, spinnerR * 0.52, spinnerCol, 12);
-    mb.addFrustumX(xBase + spinnerLen * 0.65, py, pz, spinnerR * 0.52, spinnerR * 0.52, xBase + spinnerLen, py, pz, 0.02, 0.02, spinnerCol, 10, false, true);
+    const halfChord = Math.max(0.06, bladeRadius * 0.072);
 
-    const bx = xBase + spinnerLen * 0.34;
-    const halfChord = Math.max(0.07, bladeRadius * 0.075);
     for (let b = 0; b < numBlades; b++) {
-      const ang = (b / numBlades) * Math.PI * 2 + 0.38;
+      const ang = (b / numBlades) * Math.PI * 2;
       const dy = Math.sin(ang);
       const dz = Math.cos(ang);
-      const pyIn = py + dy * (spinnerR * 0.7);
-      const pzIn = pz + dz * (spinnerR * 0.7);
-      const pyMid = py + dy * (bladeRadius * 0.86);
-      const pzMid = pz + dz * (bladeRadius * 0.86);
-      const pyTip = py + dy * bladeRadius;
-      const pzTip = pz + dz * bladeRadius;
+      const rIn = bladeRadius * 0.12;
+      const rMid = bladeRadius * 0.58;
+      const rPre = bladeRadius * 0.88;
+      const rTip = bladeRadius;
 
-      const cyPerp = -dz * halfChord;
-      const czPerp = dy * halfChord;
-      const pitchX = halfChord * 0.45;
+      const pyIn = dy * rIn, pzIn = dz * rIn;
+      const pyMid = dy * rMid, pzMid = dz * rMid;
+      const pyPre = dy * rPre, pzPre = dz * rPre;
+      const pyTip = dy * rTip, pzTip = dz * rTip;
 
-      const p1 = [bx - pitchX, pyIn - cyPerp * 0.7, pzIn - czPerp * 0.7];
-      const p2 = [bx + pitchX, pyIn + cyPerp * 0.7, pzIn + czPerp * 0.7];
-      const p3 = [bx + pitchX * 0.7, pyMid + cyPerp, pzMid + czPerp];
-      const p4 = [bx - pitchX * 0.7, pyMid - cyPerp, pzMid - czPerp];
+      const cY = -dz * halfChord, cZ = dy * halfChord;
+      const pX = halfChord * 0.55;
+
+      const p1 = [-pX * 0.7, pyIn - cY * 0.55, pzIn - cZ * 0.55];
+      const p2 = [ pX * 0.7, pyIn + cY * 0.55, pzIn + cZ * 0.55];
+      const p3 = [ pX * 0.85, pyMid + cY * 1.15, pzMid + cZ * 1.15];
+      const p4 = [-pX * 0.85, pyMid - cY * 1.15, pzMid - cZ * 1.15];
       mb.addQuad(p1, p2, p3, p4, [1, 0, 0], bladeDark);
       mb.addQuad(p4, p3, p2, p1, [-1, 0, 0], bladeDark);
 
-      const t1 = [bx - pitchX * 0.5, pyTip - cyPerp * 0.65, pzTip - czPerp * 0.65];
-      const t2 = [bx + pitchX * 0.5, pyTip + cyPerp * 0.65, pzTip + czPerp * 0.65];
-      mb.addQuad(p4, p3, t2, t1, [1, 0, 0], tipYellow);
-      mb.addQuad(t1, t2, p3, p4, [-1, 0, 0], tipYellow);
+      const p5 = [ pX * 0.6, pyPre + cY * 0.85, pzPre + cZ * 0.85];
+      const p6 = [-pX * 0.6, pyPre - cY * 0.85, pzPre - cZ * 0.85];
+      mb.addQuad(p4, p3, p5, p6, [1, 0, 0], bladeDark);
+      mb.addQuad(p6, p5, p3, p4, [-1, 0, 0], bladeLead);
+
+      const t1 = [-pX * 0.4, pyTip - cY * 0.55, pzTip - cZ * 0.55];
+      const t2 = [ pX * 0.4, pyTip + cY * 0.55, pzTip + cZ * 0.55];
+      mb.addQuad(p6, p5, t2, t1, [1, 0, 0], tipYellow);
+      mb.addQuad(t1, t2, p5, p6, [-1, 0, 0], tipYellow);
+
+      const sweepArc = 0.28;
+      const a0 = ang - sweepArc;
+      const a1 = ang;
+      const blurCol = [0.16, 0.20, 0.26, 0.20];
+      const tipBlur = [0.95, 0.82, 0.18, 0.26];
+      const b1 = [0, Math.sin(a0) * rIn, Math.cos(a0) * rIn];
+      const b2 = [0, Math.sin(a1) * rIn, Math.cos(a1) * rIn];
+      const b3 = [0, Math.sin(a1) * rPre, Math.cos(a1) * rPre];
+      const b4 = [0, Math.sin(a0) * rPre, Math.cos(a0) * rPre];
+      blurMb.addQuad(b1, b2, b3, b4, [1, 0, 0], blurCol);
+      blurMb.addQuad(b4, b3, b2, b1, [-1, 0, 0], blurCol);
+
+      const tb3 = [0, Math.sin(a1) * rTip, Math.cos(a1) * rTip];
+      const tb4 = [0, Math.sin(a0) * rTip, Math.cos(a0) * rTip];
+      blurMb.addQuad(b4, b3, tb3, tb4, [1, 0, 0], tipBlur);
+      blurMb.addQuad(tb4, tb3, b3, b4, [-1, 0, 0], tipBlur);
     }
-    // Thin subtle motion-blur ring
-    mb.addFrustumX(bx - 0.015, py, pz, bladeRadius, bladeRadius, bx + 0.015, py, pz, bladeRadius, bladeRadius, [0.78, 0.85, 0.92, 0.28], 16, true, true);
+    const res = { blades: mb.upload(), blur: blurMb.upload() };
+    PROP_MESH_CACHE[key] = res;
+    return res;
+  }
+
+  function addPropellerAssembly(mb, xBase, py, pz, bladeRadius, numBlades, spinnerLen, spinnerR, spinnerCol) {
+    mb.addFrustumX(xBase, py, pz, spinnerR, spinnerR, xBase + spinnerLen * 0.65, py, pz, spinnerR * 0.52, spinnerR * 0.52, spinnerCol, 14);
+    mb.addFrustumX(xBase + spinnerLen * 0.65, py, pz, spinnerR * 0.52, spinnerR * 0.52, xBase + spinnerLen, py, pz, 0.02, 0.02, spinnerCol, 12, false, true);
+    if (!mb.propSpecs) mb.propSpecs = [];
+    mb.propSpecs.push({ x: xBase + spinnerLen * 0.34, y: py, z: pz, r: bladeRadius, numBlades });
   }
 
   // 1. GULFSTREAM IV & GULFSTREAM V (20-Seg Fuselage, 6-Ring Ogive Nose, Panoramic Oval Windows & Rear Rolls-Royce Nacelles!)
@@ -9086,7 +9059,7 @@ html, body {
     // Executive double cheatline + flush contoured wraparound windshield + Gulfstream panoramic oval windows
     mb.addFrustumX(-cylHalf - 1.2, cy - 0.14, 0, 0.18, rZ * 0.96 + 0.018, cylHalf + 1.5, cy - 0.16, 0, 0.14, rZ * 0.84 + 0.018, stripe, 16);
     mb.addFrustumX(-cylHalf - 1.0, cy - 0.30, 0, 0.08, rZ * 0.95 + 0.016, cylHalf + 1.2, cy - 0.30, 0, 0.07, rZ * 0.80 + 0.016, gold, 16);
-    addContouredWindshield(mb, cylHalf + 0.35, cylHalf + 2.15, cy, rY, rZ, glass);
+    addContouredWindshield(mb, cylHalf + 0.35, cylHalf + 2.25, cy, rY, rZ, glass, 5.0, 0.34, cylHalf);
     addCabinWindowsAndDoors(mb, cylHalf * 0.82, cy, rY, rZ, isG5 ? 7 : 6, 0.96, 0.48, glass, [0.76, 0.81, 0.87, 1]);
 
     // Wing-body fairing + Swept Low Airfoil Wings + Canted Gulfstream Winglets + Rear Turbofans
@@ -9138,7 +9111,7 @@ html, body {
 
     mb.addFrustumX(-5.2, cy - 0.14, 0, 0.14, rZ + 0.015, 5.8, cy - 0.16, 0, 0.11, rZ * 0.78 + 0.015, navy, 14);
     mb.addFrustumX(-5.0, cy - 0.27, 0, 0.07, rZ + 0.014, 5.5, cy - 0.27, 0, 0.06, rZ * 0.75 + 0.014, gold, 14);
-    addContouredWindshield(mb, 4.35, 5.95, cy, rY, rZ, glass);
+    addContouredWindshield(mb, 4.85, 6.25, cy, rY, rZ, glass, 3.3, 0.26, 4.8);
     addCabinWindowsAndDoors(mb, 3.6, cy, rY, rZ, 5, 0.56, 0.42, glass, null);
 
     // Straight Low Airfoil Wings + Sculpted PT6A Turboprop Nacelles + Chrome Exhaust Stacks + 4-Blade Props!
@@ -9167,6 +9140,7 @@ html, body {
       gear: gb.upload(),
       wheels: gb.wheelSpecs || [],
       fixedGear: false,
+      props: mb.propSpecs || [],
       lights: buildNavLightsForSpan(0.8, 8.72, 1.64, cy + rY, -7.9, cy + 0.34)
     };
   }
@@ -9188,7 +9162,7 @@ html, body {
     addOgiveRadome(mb, 5.4, cy, rY, rZ, 3.6, 0.28, white, [0.20, 0.24, 0.28, 1], 18);
 
     mb.addFrustumX(-5.8, cy - 0.14, 0, 0.15, rZ + 0.015, 6.4, cy - 0.16, 0, 0.12, rZ * 0.76 + 0.015, accent, 14);
-    addContouredWindshield(mb, 4.85, 6.55, cy, rY, rZ, glass);
+    addContouredWindshield(mb, 5.45, 7.05, cy, rY, rZ, glass, 3.6, 0.28, 5.4);
     addCabinWindowsAndDoors(mb, 4.1, cy, rY, rZ, 5, 0.54, 0.40, glass, null);
 
     for (let s = -1; s <= 1; s += 2) {
@@ -9233,7 +9207,7 @@ html, body {
     addOgiveRadome(mb, 12.8, cy, rY, rZ, 4.7, 0.38, white, [0.16, 0.20, 0.24, 1], 20);
 
     mb.addFrustumX(-12.8, cy - 0.28, 0, 0.20, rZ + 0.018, 14.0, cy - 0.30, 0, 0.16, rZ * 0.82 + 0.018, teal, 16);
-    addContouredWindshield(mb, 13.0, 15.1, cy, rY, rZ, glass);
+    addContouredWindshield(mb, 13.1, 15.3, cy, rY, rZ, glass, 4.7, 0.38, 12.8);
     addCabinWindowsAndDoors(mb, 11.2, cy, rY, rZ, 16, 0.44, 0.44, glass, [0.74, 0.80, 0.86, 1]);
 
     // Aerodynamic High-Wing Saddle Fairing + High Straight Wings + Long PW150A Nacelles + 6-Blade Props!
@@ -9262,6 +9236,7 @@ html, body {
       gear: gb.upload(),
       wheels: gb.wheelSpecs || [],
       fixedGear: false,
+      props: mb.propSpecs || [],
       lights: buildNavLightsForSpan(1.5, 14.32, 3.68, cy + rY + 0.25, -17.2, cy + 0.64)
     };
   }
@@ -9313,6 +9288,7 @@ html, body {
       gear: gb.upload(),
       wheels: gb.wheelSpecs || [],
       fixedGear: true,
+      props: mb.propSpecs || [],
       lights: buildNavLightsForSpan(1.3, 6.26, 2.72, 2.62, -7.4, 1.65)
     };
   }
@@ -9554,8 +9530,184 @@ html, body {
       wingletCol = [0.08, 0.52, 0.82, 1];
     }
 
+    // Dedicated Iconic World Airline Liveries matching Image 9 (20 Iconic Airline Liveries)!
+    const handledCustom = new Set(['THY', 'PEGASUS', 'AJET', 'EMIRATES', 'LUFTHANSA', 'DEFAULT']);
+    if (code === 'EASYJET') {
+      handledCustom.add(code);
+      g.fillStyle = '#f97316';
+      g.beginPath(); g.moveTo(0, 145); g.lineTo(1024, 145); g.lineTo(1024, 256); g.lineTo(0, 256); g.closePath(); g.fill();
+      g.fillStyle = '#ffffff'; g.font = '900 92px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('easyJet', 96, 178);
+      tg.fillStyle = '#f97316'; tg.fillRect(0, 0, 512, 512);
+      tg.save(); tg.translate(275, 265); tg.rotate(-0.85);
+      tg.fillStyle = '#ffffff'; tg.font = '900 92px "Segoe UI", Arial, sans-serif'; tg.textAlign = 'center'; tg.textBaseline = 'middle';
+      tg.fillText('easyJet', 0, 0); tg.restore();
+      wingletCol = [0.97, 0.45, 0.08, 1];
+    } else if (code === 'ETIHAD') {
+      handledCustom.add(code);
+      const eGrad = g.createLinearGradient(0, 0, 1024, 256);
+      eGrad.addColorStop(0, '#f5f0e6'); eGrad.addColorStop(0.65, '#e7dcc8'); eGrad.addColorStop(1, '#c8a96e');
+      g.fillStyle = eGrad; g.fillRect(0, 0, 1024, 256);
+      g.fillStyle = '#92400e'; g.font = '900 72px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('ETIHAD', 110, 96);
+      g.fillStyle = '#b45309'; g.fillRect(0, 200, 1024, 56);
+      tg.fillStyle = '#a16207'; tg.fillRect(0, 0, 512, 512);
+      const eCols = ['#ca8a04', '#78350f', '#d97706', '#eab308', '#451a03'];
+      for (let k = 0; k < 14; k++) {
+        tg.fillStyle = eCols[k % eCols.length];
+        tg.beginPath();
+        tg.moveTo((k * 73) % 512, (k * 97) % 512);
+        tg.lineTo(((k * 73) + 190) % 540, ((k * 97) + 40) % 520);
+        tg.lineTo(((k * 73) + 80) % 520, ((k * 97) + 210) % 540);
+        tg.closePath(); tg.fill();
+      }
+      wingletCol = [0.76, 0.56, 0.16, 1];
+    } else if (code === 'BAW') {
+      handledCustom.add(code);
+      g.fillStyle = '#1e3a8a'; g.fillRect(0, 178, 1024, 78);
+      g.fillStyle = '#dc2626'; g.fillRect(72, 128, 118, 10);
+      g.fillStyle = '#1e3a8a'; g.font = '900 58px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('BRITISH AIRWAYS', 98, 92);
+      tg.fillStyle = '#1e3a8a'; tg.fillRect(0, 0, 512, 512);
+      tg.fillStyle = '#ffffff'; tg.beginPath(); tg.moveTo(0, 320); tg.quadraticCurveTo(256, 180, 512, 60); tg.lineTo(512, 165); tg.quadraticCurveTo(256, 285, 0, 420); tg.closePath(); tg.fill();
+      tg.fillStyle = '#dc2626'; tg.beginPath(); tg.moveTo(0, 345); tg.quadraticCurveTo(256, 205, 512, 85); tg.lineTo(512, 145); tg.quadraticCurveTo(256, 265, 0, 400); tg.closePath(); tg.fill();
+      wingletCol = [0.12, 0.24, 0.58, 1];
+    } else if (code === 'ALITALIA') {
+      handledCustom.add(code);
+      g.fillStyle = '#15803d'; g.fillRect(0, 146, 1024, 24);
+      g.fillStyle = '#dc2626'; g.fillRect(0, 170, 1024, 8);
+      g.fillStyle = '#15803d'; g.font = 'italic 900 72px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('Alitalia', 110, 96);
+      tg.fillStyle = '#ffffff'; tg.fillRect(0, 0, 512, 512);
+      tg.fillStyle = '#15803d'; tg.beginPath(); tg.moveTo(40, 512); tg.lineTo(310, 20); tg.lineTo(512, 20); tg.lineTo(270, 512); tg.closePath(); tg.fill();
+      tg.fillStyle = '#dc2626'; tg.beginPath(); tg.moveTo(190, 512); tg.lineTo(340, 220); tg.lineTo(420, 512); tg.closePath(); tg.fill();
+      wingletCol = [0.08, 0.50, 0.24, 1];
+    } else if (code === 'SWISS' || code === 'SWISSAIR') {
+      handledCustom.add(code);
+      if (code === 'SWISSAIR') {
+        g.fillStyle = '#dc2626'; g.fillRect(0, 154, 1024, 16);
+        g.fillStyle = '#dc2626'; g.font = '900 66px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillText('swissair', 112, 98);
+      } else {
+        g.fillStyle = '#dc2626'; g.font = '900 78px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillText('SWISS', 118, 96);
+      }
+      tg.fillStyle = '#dc2626'; tg.fillRect(0, 0, 512, 512);
+      tg.fillStyle = '#ffffff';
+      tg.fillRect(216, 118, 80, 260);
+      tg.fillRect(126, 208, 260, 80);
+      wingletCol = [0.86, 0.12, 0.14, 1];
+    } else if (code === 'AIRFRANCE') {
+      handledCustom.add(code);
+      g.fillStyle = '#0f2b5b'; g.font = '900 62px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('AIR FRANCE', 108, 96);
+      g.fillStyle = '#dc2626'; g.beginPath(); g.moveTo(492, 68); g.lineTo(525, 68); g.lineTo(506, 120); g.lineTo(476, 120); g.closePath(); g.fill();
+      tg.fillStyle = '#ffffff'; tg.fillRect(0, 0, 512, 512);
+      ['#0f2b5b', '#0f2b5b', '#0f2b5b', '#dc2626'].forEach((c, idx) => {
+        tg.fillStyle = c;
+        tg.beginPath(); tg.moveTo(90 + idx * 82, 512); tg.lineTo(230 + idx * 82, 0); tg.lineTo(278 + idx * 82, 0); tg.lineTo(138 + idx * 82, 512); tg.closePath(); tg.fill();
+      });
+      wingletCol = [0.08, 0.18, 0.42, 1];
+    } else if (code === 'QATAR') {
+      handledCustom.add(code);
+      g.fillStyle = '#e2e8f0'; g.fillRect(0, 0, 1024, 256);
+      g.fillStyle = '#6b123a'; g.font = '900 84px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('QATAR', 98, 108);
+      tg.fillStyle = '#6b123a'; tg.fillRect(0, 0, 512, 512);
+      tg.fillStyle = '#cbd5e1';
+      tg.beginPath(); tg.arc(275, 250, 118, 0.2, Math.PI * 1.45); tg.lineTo(275, 250); tg.closePath(); tg.fill();
+      wingletCol = [0.42, 0.07, 0.23, 1];
+    } else if (code === 'SINGAPORE') {
+      handledCustom.add(code);
+      g.fillStyle = '#1e3a8a'; g.fillRect(0, 148, 1024, 18);
+      g.fillStyle = '#f59e0b'; g.fillRect(0, 166, 1024, 14);
+      g.fillStyle = '#1e3a8a'; g.font = '900 54px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('SINGAPORE AIRLINES', 96, 94);
+      tg.fillStyle = '#1e3a8a'; tg.fillRect(0, 0, 512, 512);
+      tg.fillStyle = '#f59e0b';
+      tg.beginPath(); tg.moveTo(110, 360); tg.lineTo(285, 110); tg.lineTo(395, 250); tg.lineTo(255, 270); tg.closePath(); tg.fill();
+      wingletCol = [0.12, 0.24, 0.56, 1];
+    } else if (code === 'KLM') {
+      handledCustom.add(code);
+      g.fillStyle = '#0ea5e9'; g.fillRect(0, 0, 1024, 152);
+      g.fillStyle = '#0369a1'; g.fillRect(0, 152, 1024, 14);
+      g.fillStyle = '#ffffff'; g.font = '900 84px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('KLM', 112, 86);
+      tg.fillStyle = '#f8fafc'; tg.fillRect(0, 0, 512, 512);
+      tg.fillStyle = '#0ea5e9'; tg.font = '900 132px "Segoe UI", Arial, sans-serif'; tg.textAlign = 'center'; tg.textBaseline = 'middle';
+      tg.fillText('KLM', 265, 280);
+      wingletCol = [0.06, 0.65, 0.91, 1];
+    } else if (code === 'DELTA') {
+      handledCustom.add(code);
+      g.fillStyle = '#0f2747'; g.fillRect(0, 178, 1024, 78);
+      g.fillStyle = '#dc2626'; g.beginPath(); g.moveTo(96, 114); g.lineTo(124, 62); g.lineTo(152, 114); g.closePath(); g.fill();
+      g.fillStyle = '#0f2747'; g.font = '900 72px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('DELTA', 168, 92);
+      tg.fillStyle = '#0f2747'; tg.fillRect(0, 0, 512, 512);
+      tg.fillStyle = '#dc2626'; tg.beginPath(); tg.moveTo(75, 445); tg.lineTo(295, 75); tg.lineTo(445, 445); tg.closePath(); tg.fill();
+      wingletCol = [0.08, 0.16, 0.34, 1];
+    } else if (code === 'AMERICAN') {
+      handledCustom.add(code);
+      g.fillStyle = '#cbd5e1'; g.fillRect(0, 0, 1024, 256);
+      g.fillStyle = '#1e293b'; g.font = '900 74px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('American', 112, 102);
+      tg.fillStyle = '#ffffff'; tg.fillRect(0, 0, 512, 512);
+      for (let s = 0; s < 7; s++) {
+        tg.fillStyle = s % 2 === 0 ? '#dc2626' : '#1d4ed8';
+        tg.fillRect(0, s * 74, 512, 46);
+      }
+      wingletCol = [0.78, 0.14, 0.16, 1];
+    } else if (code === 'UNITED') {
+      handledCustom.add(code);
+      g.fillStyle = '#0f2747'; g.font = '900 72px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('UNITED', 110, 96);
+      g.fillStyle = '#0284c7'; g.fillRect(0, 178, 1024, 24);
+      tg.fillStyle = '#1e3a8a'; tg.fillRect(0, 0, 512, 512);
+      tg.strokeStyle = '#38bdf8'; tg.lineWidth = 10;
+      for (let r = 40; r <= 180; r += 34) { tg.beginPath(); tg.arc(265, 270, r, 0, Math.PI * 2); tg.stroke(); }
+      wingletCol = [0.12, 0.25, 0.56, 1];
+    } else if (code === 'QANTAS') {
+      handledCustom.add(code);
+      g.fillStyle = '#dc2626'; g.font = '900 74px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('QANTAS', 106, 98);
+      tg.fillStyle = '#dc2626'; tg.fillRect(0, 0, 512, 512);
+      tg.fillStyle = '#ffffff';
+      tg.beginPath(); tg.moveTo(95, 395); tg.quadraticCurveTo(220, 240, 395, 195); tg.quadraticCurveTo(295, 295, 285, 415); tg.closePath(); tg.fill();
+      wingletCol = [0.86, 0.12, 0.14, 1];
+    } else if (code === 'ANA') {
+      handledCustom.add(code);
+      g.fillStyle = '#1e3a8a'; g.fillRect(0, 148, 1024, 18);
+      g.fillStyle = '#0ea5e9'; g.fillRect(0, 166, 1024, 12);
+      g.fillStyle = '#1e3a8a'; g.font = '900 84px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('ANA', 112, 96);
+      tg.fillStyle = '#1e3a8a'; tg.fillRect(0, 0, 512, 512);
+      tg.fillStyle = '#0ea5e9'; tg.beginPath(); tg.moveTo(0, 0); tg.lineTo(240, 0); tg.lineTo(90, 512); tg.lineTo(0, 512); tg.closePath(); tg.fill();
+      tg.save(); tg.translate(310, 270); tg.rotate(-0.85);
+      tg.fillStyle = '#ffffff'; tg.font = '900 112px "Segoe UI", Arial, sans-serif'; tg.textAlign = 'center'; tg.textBaseline = 'middle';
+      tg.fillText('ANA', 0, 0); tg.restore();
+      wingletCol = [0.12, 0.25, 0.58, 1];
+    } else if (code === 'CATHAY') {
+      handledCustom.add(code);
+      g.fillStyle = '#047857'; g.font = '900 54px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('CATHAY PACIFIC', 102, 96);
+      tg.fillStyle = '#047857'; tg.fillRect(0, 0, 512, 512);
+      tg.fillStyle = '#ffffff';
+      tg.beginPath(); tg.moveTo(115, 385); tg.quadraticCurveTo(260, 155, 420, 145); tg.quadraticCurveTo(300, 240, 215, 405); tg.closePath(); tg.fill();
+      wingletCol = [0.02, 0.47, 0.34, 1];
+    } else if (code === 'RYANAIR') {
+      handledCustom.add(code);
+      g.fillStyle = '#1e3a8a'; g.fillRect(0, 172, 1024, 84);
+      g.fillStyle = '#facc15'; g.fillRect(0, 156, 1024, 16);
+      g.fillStyle = '#1e3a8a'; g.font = '900 78px "Segoe UI", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('RYANAIR', 110, 98);
+      tg.fillStyle = '#1e3a8a'; tg.fillRect(0, 0, 512, 512);
+      tg.fillStyle = '#facc15';
+      tg.beginPath(); tg.moveTo(160, 395); tg.quadraticCurveTo(185, 160, 355, 145); tg.quadraticCurveTo(320, 290, 295, 395); tg.closePath(); tg.fill();
+      wingletCol = [0.12, 0.24, 0.56, 1];
+    }
+
     const meta = AIRPORT.AIRLINE_LIVERY_MAP && AIRPORT.AIRLINE_LIVERY_MAP[code];
-    if (meta && !['THY', 'PEGASUS', 'AJET', 'EMIRATES', 'LUFTHANSA', 'DEFAULT'].includes(code)) {
+    if (meta && !handledCustom.has(code)) {
       g.clearRect(0, 0, 1024, 256);
       // Clean high-contrast fuselage title + decorative cheatline + emblem
       g.fillStyle = meta.stripe || '#0284c7';
@@ -9636,7 +9788,7 @@ html, body {
     mb.addFrustumX(-5.2 * lengthScale, cy - rY * 0.64, 0, rY * 0.46, rZ * 1.07, 5.4 * lengthScale, cy - rY * 0.64, 0, rY * 0.43, rZ * 1.04, belly, 14, true, true);
 
     addOgiveRadome(mb, cylHalf, cy, rY, rZ, 5.5 * lengthScale, 0.52 * lengthScale, white, [0.88, 0.91, 0.95, 1], 20);
-    addContouredWindshield(mb, cylHalf + 0.55 * lengthScale, cylHalf + 2.75 * lengthScale, cy, rY, rZ, glass);
+    addContouredWindshield(mb, cylHalf + 0.55 * lengthScale, cylHalf + 2.85 * lengthScale, cy, rY, rZ, glass, 5.5 * lengthScale, 0.52 * lengthScale, cylHalf);
     addCabinWindowsAndDoors(
       mb,
       cylHalf,
@@ -9886,43 +10038,143 @@ html, body {
     };
   }
 
+  // Dedicated Sculpted Widebodies: B747-400 (Image 6), A340-300 (Image 7), A380-800 (Image 8), B787-9 Dreamliner!
   function buildHeavyQuadAirlinerMesh(variant) {
-    // variant: 'A343' | 'B744' | 'A388' | 'B789'
-    const isQuad = variant !== 'B789';
-    const isA380 = variant === 'A388';
     const isB747 = variant === 'B744';
-    const base = buildAirlinerMesh(isA380 ? 1.66 : isB747 ? 1.60 : 1.48, true);
-    if (!isQuad && !isA380 && !isB747) return base;
-    // Build extra architectural deck/outboard engines overlay mesh attached cleanly
-    const exMb = new MeshBuilder();
+    const isA380 = variant === 'A388';
+    const isA343 = variant === 'A343';
+    const isB789 = variant === 'B789';
+
+    const mb = new MeshBuilder();
+    const gb = new MeshBuilder();
+    const tailMb = new MeshBuilder();
+    const sideMb = new MeshBuilder();
     const white = [0.96, 0.98, 1.0, 1];
-    const glass = [0.07, 0.14, 0.22, 1];
-    const engCol = [0.92, 0.95, 0.99, 1];
-    const sc = isA380 ? 1.66 : isB747 ? 1.60 : 1.48;
-    if (isQuad) {
-      // Outboard pair of turbofan engines (engines #1 and #4)
-      for (let s = -1; s <= 1; s += 2) {
-        addTurbofanNacelle(exMb, -1.6 * sc, 2.25 * sc, s * 11.4 * sc, 4.1 * sc, 0.94 * sc, engCol);
+    const belly = [0.80, 0.84, 0.89, 1];
+    const wingCol = [0.91, 0.94, 0.98, 1];
+    const glass = [0.04, 0.09, 0.16, 1];
+    const engCol = [0.93, 0.95, 0.99, 1];
+
+    const sc = isA380 ? 1.66 : isB747 ? 1.60 : isA343 ? 1.50 : 1.44;
+    const cylHalf = (isB747 ? 13.4 : isA380 ? 12.6 : isA343 ? 13.8 : 12.8) * sc;
+    const rY = (isA380 ? 2.48 : isB747 ? 2.02 : 1.78) * sc;
+    const rZ = (isA380 ? 2.12 : isB747 ? 1.98 : 1.74) * sc;
+    const cy = (isA380 ? 3.05 : 2.65) * sc;
+    const span = (isA380 ? 21.8 : isB747 ? 19.6 : isA343 ? 18.8 : 18.6) * sc;
+
+    mb.addFrustumX(-cylHalf, cy, 0, rY, rZ, cylHalf, cy, 0, rY, rZ, white, 22);
+    mb.addFrustumX(-5.5 * sc, cy - rY * 0.62, 0, rY * 0.44, rZ * 1.08, 5.8 * sc, cy - rY * 0.62, 0, rY * 0.42, rZ * 1.04, belly, 14, true, true);
+
+    const noseLen = (isB789 ? 6.4 : isB747 ? 6.0 : isA380 ? 5.2 : 5.6) * sc;
+    const droopY = (isB789 ? 0.62 : isA380 ? 0.72 : 0.52) * sc;
+    addOgiveRadome(mb, cylHalf, cy, rY, rZ, noseLen, droopY, white, [0.88, 0.91, 0.95, 1], 22);
+
+    if (isB747) {
+      const uCy = cy + rY * 0.64;
+      const uRY = rY * 0.64;
+      const uRZ = rZ * 0.72;
+      const uFrontX = cylHalf - 0.2 * sc;
+      const uMidX = cylHalf * 0.22;
+      const uBackX = -cylHalf * 0.18;
+      mb.addFrustumX(uBackX, cy + rY * 0.36, 0, rY * 0.58, rZ * 0.70, uMidX, uCy, 0, uRY, uRZ, white, 18);
+      mb.addFrustumX(uMidX, uCy, 0, uRY, uRZ, uFrontX, uCy - 0.08 * sc, 0, uRY * 0.96, uRZ * 0.96, white, 18);
+      addOgiveRadome(mb, uFrontX, uCy - 0.08 * sc, uRY * 0.96, uRZ * 0.96, 3.6 * sc, 0.55 * sc, white, white, 18);
+      addContouredWindshield(mb, uFrontX + 0.45 * sc, uFrontX + 2.35 * sc, uCy - 0.08 * sc, uRY * 0.96, uRZ * 0.96, glass, 3.6 * sc, 0.55 * sc, uFrontX);
+      addCabinWindowsAndDoors(mb, (uFrontX - uMidX) * 0.42, uCy, uRY, uRZ, 10, 0.26 * sc, 0.28 * sc, glass, null);
+      addCabinWindowsAndDoors(mb, cylHalf * 0.96, cy - 0.15 * sc, rY, rZ, 30, 0.30 * sc, 0.34 * sc, glass, [0.72, 0.78, 0.85, 1]);
+    } else if (isA380) {
+      addContouredWindshield(mb, cylHalf + 0.45 * sc, cylHalf + 2.75 * sc, cy - 0.22 * sc, rY * 0.96, rZ * 0.98, glass, noseLen, droopY, cylHalf);
+      addCabinWindowsAndDoors(mb, cylHalf * 0.92, cy - rY * 0.24, rY * 0.82, rZ * 0.98, 28, 0.30 * sc, 0.30 * sc, glass, [0.72, 0.78, 0.85, 1]);
+      addCabinWindowsAndDoors(mb, cylHalf * 0.84, cy + rY * 0.22, rY * 0.78, rZ * 0.92, 24, 0.28 * sc, 0.28 * sc, glass, null);
+    } else {
+      addContouredWindshield(mb, cylHalf + 0.55 * sc, cylHalf + 2.95 * sc, cy, rY, rZ, glass, noseLen, droopY, cylHalf);
+      addCabinWindowsAndDoors(mb, cylHalf * 0.94, cy, rY, rZ, isA343 ? 30 : 26, 0.32 * sc, 0.36 * sc, glass, [0.72, 0.78, 0.85, 1]);
+    }
+
+    addSmoothTailCone(mb, -cylHalf, cy, rY, rZ, 6.8 * sc, rY * 0.42, white, 20);
+
+    const xF = cylHalf * 0.95;
+    const xR = -cylHalf * 0.96;
+    const bbSegs = 4;
+    for (let s = -1; s <= 1; s += 2) {
+      for (let k = 0; k < bbSegs; k++) {
+        const a1 = (0.86 - (k / bbSegs) * 1.56);
+        const a2 = (0.86 - ((k + 1) / bbSegs) * 1.56);
+        const y1 = cy + Math.sin(a1) * (rY + 0.05);
+        const z1 = s * Math.cos(a1) * (rZ + 0.05);
+        const y2 = cy + Math.sin(a2) * (rY + 0.05);
+        const z2 = s * Math.cos(a2) * (rZ + 0.05);
+        const v1 = k / bbSegs;
+        const v2 = (k + 1) / bbSegs;
+        const n = [0, Math.sin((a1 + a2) * 0.5), s * Math.cos((a1 + a2) * 0.5)];
+        if (s > 0) {
+          sideMb.addQuad([xF, y1, z1], [xR, y1, z1], [xR, y2, z2], [xF, y2, z2], n, [1, 1, 1, 1], [[1, v1], [0, v1], [0, v2], [1, v2]]);
+        } else {
+          sideMb.addQuad([xR, y1, z1], [xF, y1, z1], [xF, y2, z2], [xR, y2, z2], n, [1, 1, 1, 1], [[1, v1], [0, v1], [0, v2], [1, v2]]);
+        }
       }
     }
-    if (isB747) {
-      // Iconic Boeing 747 upper deck hump
-      exMb.addFrustumX(2.5 * sc, 4.45 * sc, 0, 1.05 * sc, 1.18 * sc, 12.2 * sc, 4.25 * sc, 0, 0.92 * sc, 1.02 * sc, white, 16);
-      addContouredWindshield(exMb, 12.2 * sc, 14.1 * sc, 4.25 * sc, 0.92 * sc, 1.02 * sc, glass);
-    } else if (isA380) {
-      // Full-length double-deck A380 upper fuselage crown
-      exMb.addFrustumX(-11.8 * sc, 4.35 * sc, 0, 1.18 * sc, 1.38 * sc, 12.0 * sc, 4.35 * sc, 0, 1.18 * sc, 1.38 * sc, white, 16);
-      addCabinWindowsAndDoors(exMb, 11.4 * sc, 4.35 * sc, 1.18 * sc, 1.38 * sc, 24, 0.34 * sc, 0.34 * sc, glass, [0.72, 0.78, 0.85, 1]);
+
+    for (let s = -1; s <= 1; s += 2) {
+      const wingRootY = cy - rY * (isA380 ? 0.44 : 0.34);
+      const wingTipY = cy + rY * (isB789 ? 0.56 : 0.26);
+      mb.addAirfoilWing(5.6 * sc, -3.6 * sc, wingRootY, s * rZ * 0.85, -3.8 * sc, -7.8 * sc, wingTipY, s * span, 0.82 * sc, 0.22 * sc, wingCol, belly);
+      if (isB789) {
+        mb.addAirfoilWing(-3.8 * sc, -7.8 * sc, wingTipY, s * span, -6.2 * sc, -8.8 * sc, wingTipY + 0.65 * sc, s * (span + 1.8 * sc), 0.22 * sc, 0.08 * sc, wingCol, belly);
+      } else {
+        tailMb.addFin3D(-4.0 * sc, -7.6 * sc, wingTipY - 0.1 * sc, -5.6 * sc, -8.1 * sc, wingTipY + (isA380 ? 1.15 : 1.75) * sc, s * span, s * (span + 0.55 * sc), 0.13 * sc, [1, 1, 1, 1]);
+      }
+
+      const inZ = s * (isA380 ? 6.8 : 6.0) * sc;
+      const inY = wingRootY - 0.68 * sc;
+      const inR = (isB789 ? 1.24 : isA380 ? 1.18 : isA343 ? 0.88 : 1.06) * sc;
+      mb.addFin3D(3.8 * sc, -0.4 * sc, inY + 0.5 * sc, 2.5 * sc, -1.2 * sc, wingRootY + 0.1 * sc, inZ, inZ, 0.18 * sc, belly);
+      addTurbofanNacelle(mb, 2.8 * sc, inY, inZ, 5.1 * sc, inR, engCol);
+
+      if (!isB789) {
+        const outZ = s * (isA380 ? 12.6 : 11.4) * sc;
+        const outY = wingRootY - 0.28 * sc;
+        const outR = (isA343 ? 0.86 : isA380 ? 1.14 : 1.04) * sc;
+        mb.addFin3D(0.4 * sc, -3.2 * sc, outY + 0.45 * sc, -0.6 * sc, -3.8 * sc, wingRootY + 0.35 * sc, outZ, outZ, 0.16 * sc, belly);
+        addTurbofanNacelle(mb, -0.5 * sc, outY, outZ, 4.7 * sc, outR, engCol);
+      }
     }
-    base.extraMesh = exMb.upload();
-    return base;
+
+    for (let s = -1; s <= 1; s += 2) {
+      mb.addAirfoilWing(-cylHalf - 0.8 * sc, -cylHalf - 5.2 * sc, cy + rY * 0.22, s * 0.45, -cylHalf - 4.4 * sc, -cylHalf - 6.8 * sc, cy + rY * 0.58, s * 7.2 * sc, 0.36 * sc, 0.12 * sc, wingCol, belly);
+    }
+    const bxF = -cylHalf * 0.72, bxR = -cylHalf - 5.5 * sc, by = cy + rY * 0.70;
+    const txF = -cylHalf - 4.0 * sc, txR = -cylHalf - 7.1 * sc, ty = cy + rY + (isA380 ? 8.6 : 7.6) * sc;
+    const ht = 0.29 * sc;
+    tailMb.addQuad([bxF, by, ht], [bxR, by, ht], [txR, ty, ht * 0.6], [txF, ty, ht * 0.6], [0, 0.08, 1], [1, 1, 1, 1], [[0.06, 0.98], [0.96, 0.98], [0.96, 0.04], [0.16, 0.04]]);
+    tailMb.addQuad([bxR, by, -ht], [bxF, by, -ht], [txF, ty, -ht * 0.6], [txR, ty, -ht * 0.6], [0, 0.08, -1], [1, 1, 1, 1], [[0.96, 0.98], [0.06, 0.98], [0.16, 0.04], [0.96, 0.04]]);
+    tailMb.addQuad([bxF, by, -ht], [bxF, by, ht], [txF, ty, ht * 0.6], [txF, ty, -ht * 0.6], [0.85, 0.5, 0], [1, 1, 1, 1], [[0.05, 0.95], [0.08, 0.95], [0.08, 0.05], [0.05, 0.05]]);
+    tailMb.addQuad([bxR, by, ht], [bxR, by, -ht], [txR, ty, -ht * 0.6], [txR, ty, ht * 0.6], [-0.95, 0.1, 0], [1, 1, 1, 1], [[0.95, 0.95], [0.98, 0.95], [0.98, 0.05], [0.95, 0.05]]);
+    tailMb.addQuad([txF, ty, -ht * 0.6], [txF, ty, ht * 0.6], [txR, ty, ht * 0.6], [txR, ty, -ht * 0.6], [0, 1, 0], [1, 1, 1, 1], [[0.1, 0.04], [0.1, 0.06], [0.9, 0.06], [0.9, 0.04]]);
+
+    gb.addLandingGearAssembly(cylHalf + 1.4 * sc, cy - rY * 0.72, 0.46 * sc, 0, 0.45 * sc, 0.25 * sc, true, false);
+    gb.addLandingGearAssembly(-1.4 * sc, cy - rY * 0.54, 0.58 * sc, -3.4 * sc, 0.56 * sc, 0.32 * sc, true, true);
+    gb.addLandingGearAssembly(-1.4 * sc, cy - rY * 0.54, 0.58 * sc, 3.4 * sc, 0.56 * sc, 0.32 * sc, true, true);
+    if (isA343 || isB747 || isA380) {
+      gb.addLandingGearAssembly(-2.6 * sc, cy - rY * 0.62, 0.56 * sc, 0, 0.54 * sc, 0.30 * sc, true, isB747 || isA380);
+    }
+
+    return {
+      mesh: mb.upload(),
+      tailMesh: tailMb.upload(),
+      sideMesh: sideMb.upload(),
+      gear: gb.upload(),
+      wheels: gb.wheelSpecs || [],
+      isLiveryAirliner: true,
+      fixedGear: false,
+      lights: buildNavLightsForSpan(-5.4 * sc, span + 0.15 * sc, cy + rY * 0.28, cy + rY, -cylHalf - 6.9 * sc, cy + rY * 0.40)
+    };
   }
 
   function buildCasaCN235Mesh() {
     const mb = new MeshBuilder();
     const gb = new MeshBuilder();
     const milGrey = [0.44, 0.48, 0.46, 1];
-    const milBot = [0.36, 0.40, 0.38, 1];
     const milDark = [0.30, 0.34, 0.32, 1];
     const glass = [0.08, 0.15, 0.22, 1];
     const cy = 2.05;
@@ -9933,15 +10185,15 @@ html, body {
     addSmoothTailCone(mb, -6.8, cy, 1.48, 1.42, 4.8, 1.25, milGrey, 16);
     // High mounted straight-tapered tactical wings + twin turboprop nacelles + 4-blade propellers
     for (let s = -1; s <= 1; s += 2) {
-      mb.addAirfoilWing(2.6, -0.8, cy + 1.32, s * 1.1, 1.6, -0.3, cy + 1.42, s * 12.6, 0.42, 0.16, milGrey, milBot);
+      mb.addAirfoilWing(3.4, 0.2, cy + 1.32, s * 1.1, 1.85, 0.35, cy + 1.42, s * 12.6, 0.42, 0.16, milGrey, milDark);
       mb.addFrustumX(-1.4, cy + 0.95, s * 4.2, 0.48, 0.45, 3.1, cy + 1.05, s * 4.2, 0.44, 0.42, milDark, 12);
       addPropellerAssembly(mb, 3.35, cy + 1.05, s * 4.2, 1.65, 4, 0.55, 0.22, [0.16, 0.18, 0.20, 1]);
       // Side landing gear pods
       mb.addFrustumX(-1.8, 0.95, s * 1.68, 0.42, 0.38, 1.6, 0.95, s * 1.68, 0.42, 0.38, milDark, 10);
-      mb.addAirfoilWing(-8.8, -10.8, cy + 1.35, s * 0.4, -9.4, -10.9, cy + 1.35, s * 4.6, 0.18, 0.08, milGrey, milBot);
+      mb.addAirfoilWing(-8.3, -10.1, cy + 1.35, s * 0.4, -9.3, -10.25, cy + 1.35, s * 4.6, 0.16, 0.08, milGrey, milDark);
     }
-    // Tall military vertical stabilizer (addFin3D)
-    mb.addFin3D(-7.6, -11.4, cy + 1.25, -10.0, -11.8, cy + 6.65, 0, 0, 0.22, milDark);
+    // Tall military vertical stabilizer
+    mb.addVerticalTail(-11.2, cy + 1.35, 3.6, 5.4, 2.0, 0.34, 0.16, milDark);
     gb.addBox(7.2, 0.55, 0, 0.22, 1.1, 0.22, milDark);
     gb.wheelSpecs = [
       { x: 7.2, y: 0.34, z: -0.25, r: 0.34, w: 0.22 }, { x: 7.2, y: 0.34, z: 0.25, r: 0.34, w: 0.22 },
@@ -9952,6 +10204,7 @@ html, body {
       gear: gb.upload(),
       wheels: gb.wheelSpecs,
       isProp: true,
+      props: mb.propSpecs || [],
       lights: buildNavLightsForSpan(1.4, 12.6, cy + 1.4, cy + 1.8, -11.4, cy + 6.6)
     };
   }
@@ -9969,7 +10222,7 @@ html, body {
     addContouredWindshield(mb, 2.8, 4.9, cy + 0.15, 1.05, 1.08, glass, 2.8, 0.38);
     // Long low-slung tail boom + canted vertical fin + stabilator
     mb.addFrustumX(-10.8, cy + 0.35, 0, 0.32, 0.28, -3.4, cy + 0.2, 0, 0.78, 0.72, olive, 10);
-    mb.addFin3D(-9.8, -11.6, cy + 0.25, -10.8, -11.9, cy + 2.85, 0, 0, 0.16, dark);
+    mb.addVerticalTail(-11.4, cy + 0.35, 1.8, 2.55, 1.0, 0.24, 0.12, dark);
     mb.addBox(-10.8, cy + 0.35, 0, 0.85, 0.12, 3.8, olive);
     // Twin top turboshaft engine nacelles & rotor mast
     mb.addFrustumX(-1.4, cy + 1.38, -0.78, 0.42, 0.40, 1.6, cy + 1.38, -0.78, 0.38, 0.38, dark, 10);
@@ -10013,7 +10266,7 @@ html, body {
     mb.addBox(-5.3, 1.7, 0, 0.8, 3.2, 3.2, scorch);
     mb.addBox(5.3, 1.7, 0, 0.8, 3.2, 3.2, scorch);
     for (let s = -1; s <= 1; s += 2) {
-      mb.addAirfoilWing(3.2, -1.6, 1.2, s * 1.4, -1.4, -3.6, 1.5, s * 13.5, 0.55, 0.22, [0.70, 0.73, 0.76, 1], [0.56, 0.59, 0.62, 1]);
+      mb.addAirfoilWing(3.7, -0.7, 1.2, s * 1.4, -1.7, -3.3, 1.5, s * 13.5, 0.55, 0.22, [0.70, 0.73, 0.76, 1], [0.58, 0.61, 0.65, 1]);
     }
     return mb.upload();
   })();
@@ -10023,7 +10276,7 @@ html, body {
     mb.addFrustumX(-5.0, 1.7, 0, 1.68, 1.62, 2.0, 1.7, 0, 1.80, 1.74, white, 16);
     mb.addBox(2.2, 1.7, 0, 0.9, 3.1, 3.1, scorch);
     addSmoothTailCone(mb, -5.0, 1.7, 1.68, 1.62, 6.2, 0.72, white, 16);
-    mb.addFin3D(-7.2, -10.8, 2.3, -9.4, -11.4, 8.2, 0, 0, 0.22, [0.35, 0.38, 0.42, 1]);
+    mb.addVerticalTail(-10.5, 2.4, 3.5, 6.2, 1.7, 0.35, 0.14, [0.35, 0.38, 0.42, 1]);
     return mb.upload();
   })();
 
@@ -10283,7 +10536,11 @@ html, body {
     const white = [0.95, 0.96, 0.98, 1];
     mb.addBox(0, 1.7, 0, 11.2, 2.4, 3.0, red);
     mb.addBox(0, 1.5, 0, 11.25, 0.45, 3.04, white);
-    mb.addBox(4.8, 2.2, 0, 1.7, 1.1, 2.85, [0.12, 0.22, 0.32, 1]);
+    mb.addBox(5.56, 2.18, 0, 0.16, 1.12, 2.74, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(4.35, 2.18, -1.52, 2.05, 1.02, 0.08, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(4.35, 2.18, 1.52, 2.05, 1.02, 0.08, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(4.35, 2.18, -1.54, 0.14, 1.04, 0.08, [0.18, 0.20, 0.24, 1]);
+    mb.addBox(4.35, 2.18, 1.54, 0.14, 1.04, 0.08, [0.18, 0.20, 0.24, 1]);
     mb.addBox(3.5, 3.25, 0, 2.2, 0.55, 0.55, white);
     return mb.upload();
   })();
@@ -10300,7 +10557,12 @@ html, body {
     mb.addBox(-0.5, 1.55, 0, 5.4, 2.2, 2.35, white);
     mb.addBox(-0.5, 1.4, 0, 5.45, 0.42, 2.4, red);
     mb.addBox(2.8, 1.15, 0, 1.6, 1.4, 2.25, white);
-    mb.addBox(2.6, 1.85, 0, 1.0, 0.75, 2.15, [0.14, 0.24, 0.34, 1]);
+    mb.addBox(3.54, 1.62, 0, 0.16, 0.82, 2.05, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(2.75, 1.62, -1.14, 1.18, 0.74, 0.08, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(2.75, 1.62, 1.14, 1.18, 0.74, 0.08, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(-0.85, 1.98, -1.20, 1.95, 0.56, 0.08, [0.09, 0.18, 0.28, 1]);
+    mb.addBox(-0.85, 1.98, 1.20, 1.95, 0.56, 0.08, [0.09, 0.18, 0.28, 1]);
+    mb.addBox(-3.22, 1.96, 0, 0.10, 0.62, 1.55, [0.09, 0.18, 0.28, 1]);
     return mb.upload();
   })();
   const AMBULANCE_WHEELS = [
@@ -10401,7 +10663,9 @@ html, body {
     const blue = [0.06, 0.36, 0.68, 1];
     const dark = [0.14, 0.16, 0.20, 1];
     mb.addBox(4.3, 1.55, 0, 2.35, 2.05, 2.35, white);
-    mb.addBox(5.1, 1.85, 0, 0.85, 0.92, 2.25, [0.12, 0.22, 0.32, 1]);
+    mb.addBox(5.48, 1.94, 0, 0.14, 0.96, 2.16, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(4.45, 1.94, -1.19, 1.45, 0.88, 0.08, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(4.45, 1.94, 1.19, 1.45, 0.88, 0.08, [0.06, 0.14, 0.24, 1]);
     mb.addBox(4.3, 0.88, 0, 2.42, 0.36, 2.42, red);
     mb.addFrustumX(-4.6, 2.05, 0, 1.15, 1.28, 2.5, 2.05, 0, 1.15, 1.28, white, 14, true, true);
     mb.addFrustumX(-4.5, 2.05, 0, 0.32, 1.31, 2.4, 2.05, 0, 0.32, 1.31, blue, 12);
@@ -10427,7 +10691,9 @@ html, body {
     const blue = [0.08, 0.32, 0.64, 1];
     mb.addBox(-0.2, 0.88, 0, 6.2, 0.68, 2.25, white);
     mb.addBox(1.5, 1.65, 0, 2.2, 1.18, 2.15, white);
-    mb.addBox(2.2, 1.78, 0, 0.95, 0.75, 2.05, [0.12, 0.22, 0.32, 1]);
+    mb.addBox(2.60, 1.78, 0, 0.14, 0.84, 1.98, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(1.65, 1.78, -1.09, 1.35, 0.76, 0.08, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(1.65, 1.78, 1.09, 1.35, 0.76, 0.08, [0.06, 0.14, 0.24, 1]);
     const steps = 11;
     for (let i = 0; i < steps; i++) {
       const t = i / (steps - 1);
@@ -10494,11 +10760,17 @@ html, body {
     mb.addEllipsoid(0, 1.78, 0, 0.13, 0.155, 0.125, skin, 8, 12);
     mb.addEllipsoid(-0.02, 1.84, 0, 0.132, 0.11, 0.128, hair, 6, 10);
     if (withHeadset) {
-      const hs = [0.12, 0.14, 0.18, 1];
-      const yel = [0.96, 0.80, 0.10, 1];
-      mb.addEllipsoid(0, 1.78, -0.14, 0.055, 0.07, 0.04, yel, 6, 8);
-      mb.addEllipsoid(0, 1.78, 0.14, 0.055, 0.07, 0.04, yel, 6, 8);
-      mb.addEllipsoid(0, 1.94, 0, 0.04, 0.03, 0.14, hs, 5, 8);
+      const hs = [0.09, 0.11, 0.15, 1];
+      const yel = [0.98, 0.82, 0.06, 1];
+      mb.addEllipsoid(0, 1.78, -0.155, 0.078, 0.095, 0.058, yel, 6, 10);
+      mb.addEllipsoid(0, 1.78, 0.155, 0.078, 0.095, 0.058, yel, 6, 10);
+      mb.addEllipsoid(0, 1.78, -0.13, 0.068, 0.085, 0.03, hs, 5, 8);
+      mb.addEllipsoid(0, 1.78, 0.13, 0.068, 0.085, 0.03, hs, 5, 8);
+      mb.addBox(0, 1.955, 0, 0.055, 0.042, 0.31, hs);
+      mb.addBox(0, 1.87, -0.155, 0.045, 0.14, 0.035, hs);
+      mb.addBox(0, 1.87, 0.155, 0.045, 0.14, 0.035, hs);
+      mb.addBox(0.09, 1.72, 0.11, 0.16, 0.022, 0.022, hs);
+      mb.addEllipsoid(0.16, 1.71, 0.04, 0.028, 0.028, 0.028, hs, 5, 8);
     }
     return mb.upload();
   }
@@ -10706,7 +10978,10 @@ html, body {
     const trailerCol = [0.92, 0.94, 0.97, 1];
     const dark = [0.14, 0.16, 0.18, 1];
     mb.addBox(5.6, 1.75, 0, 3.2, 2.7, 2.55, cabCol);
-    mb.addBox(6.8, 2.15, 0, 0.9, 1.0, 2.4, [0.12, 0.20, 0.30, 1]);
+    mb.addBox(7.20, 2.22, 0, 0.16, 1.08, 2.38, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(5.85, 2.22, -1.29, 1.75, 0.96, 0.08, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(5.85, 2.22, 1.29, 1.75, 0.96, 0.08, [0.06, 0.14, 0.24, 1]);
+    mb.addBox(4.02, 2.22, 0, 0.12, 0.72, 1.65, [0.06, 0.14, 0.24, 1]);
     mb.addBox(-2.2, 2.25, 0, 11.8, 3.1, 2.6, trailerCol);
     mb.addBox(0.5, 0.75, 0, 14.5, 0.4, 2.2, dark);
     return mb.upload();
@@ -10740,30 +11015,50 @@ html, body {
   // ============================================================================
   // NON-OBSTRUCTING HIGH-ALTITUDE 3D SKY CLOUDS (y = 2500m .. 3800m)
   // ============================================================================
-  const meshCloudPuff = (function () {
+  // Large Fluffy Multi-Lobe Cumulus Cloud Clusters (3 natural shapes, slow wind-driven drift!)
+  function buildCumulusCluster(seed) {
     const mb = new MeshBuilder();
-    const cTop = [0.96, 0.97, 0.99, 0.86];
-    const cSide = [0.90, 0.93, 0.96, 0.82];
-    mb.addEllipsoid(0, 22, 0, 145, 48, 105, cTop, 6, 10);
-    mb.addEllipsoid(-95, 6, 22, 110, 38, 84, cSide, 6, 10);
-    mb.addEllipsoid(105, 10, -18, 118, 42, 92, cSide, 6, 10);
-    mb.addEllipsoid(20, -4, 68, 95, 32, 74, cSide, 6, 10);
-    mb.addEllipsoid(-25, 0, -64, 98, 34, 76, cSide, 6, 10);
+    const cTop = [0.97, 0.98, 1.0, 0.84];
+    const cMid = [0.92, 0.95, 0.98, 0.78];
+    const cBase = [0.81, 0.85, 0.91, 0.68];
+    const lobes = [
+      [0, 38, 0, 195, 68, 145, cTop],
+      [-135, 16, 28, 155, 52, 118, cMid],
+      [145, 22, -24, 165, 56, 128, cMid],
+      [-65, 48, -58, 130, 58, 108, cTop],
+      [78, 42, 62, 135, 54, 110, cTop],
+      [-215, -4, -18, 120, 36, 95, cBase],
+      [225, -2, 30, 125, 38, 98, cBase],
+      [10, -14, -95, 145, 34, 96, cBase],
+      [-20, -12, 92, 150, 34, 98, cBase],
+      [seed * 35, 62, -seed * 18, 108, 46, 88, cTop]
+    ];
+    lobes.forEach(([x, y, z, rx, ry, rz, col]) => {
+      mb.addEllipsoid(x + seed * 14, y, z - seed * 10, rx, ry, rz, col, 7, 12);
+    });
     return mb.upload();
-  })();
+  }
+  const CLOUD_CLUSTER_MESHES = [
+    buildCumulusCluster(0),
+    buildCumulusCluster(1),
+    buildCumulusCluster(-1)
+  ];
+  const meshCloudPuff = CLOUD_CLUSTER_MESHES[0];
 
   const skyClouds = [];
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 54; i++) {
     const ang = (i * 2.39996) % (Math.PI * 2);
-    const rad = 2400 + ((i * 733) % 14500);
+    const rad = 2600 + ((i * 811) % 16500);
     skyClouds.push({
       x: Math.cos(ang) * rad,
-      y: 3400 + ((i * 293) % 1650),
+      y: 3550 + ((i * 317) % 1900),
       z: Math.sin(ang) * rad,
-      sx: 1.4 + ((i * 37) % 18) * 0.12,
-      sy: 0.9 + ((i * 19) % 10) * 0.08,
-      sz: 1.3 + ((i * 53) % 16) * 0.12,
-      thresh: i / 42
+      sx: 2.0 + ((i * 37) % 16) * 0.14,
+      sy: 1.15 + ((i * 19) % 10) * 0.08,
+      sz: 1.9 + ((i * 53) % 15) * 0.14,
+      variant: i % 3,
+      speedMult: 0.72 + (i % 5) * 0.14,
+      thresh: i / 54
     });
   }
 
@@ -11012,6 +11307,8 @@ html, body {
       p.x += p.vx * dt;
       p.y = Math.max(0.12, p.y + p.vy * dt);
       p.z += p.vz * dt;
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       if (p.kind === 'SMOKE') {
         p.size += dt * 3.4;
         const m = mat4TranslateScale(p.x, p.y, p.z, p.size, p.size * 0.88, p.size);
@@ -11030,6 +11327,7 @@ html, body {
         const m = mat4TranslateScale(p.x, p.y, p.z, s, s * 1.35, s);
         bindAndDrawMesh(p.kind === 'FIRE_Y' ? meshFireYellow : meshFireOrange, m, { unlit: true });
       }
+      gl.disable(gl.BLEND);
     }
   }
 
@@ -11654,6 +11952,20 @@ html, body {
           } else {
             bindAndDrawMesh(entry.mesh, wrapM(modelMat), baseOpts);
             if (entry.extraMesh) bindAndDrawMesh(entry.extraMesh, wrapM(modelMat), baseOpts);
+            if (entry.props && entry.props.length > 0) {
+              const propSpd = (ac.rz > 1.0 || ac.speedKt > 10) ? 0.046 : 0.020;
+              const spinAngle = (now * propSpd + i * 1.37) % (Math.PI * 2);
+              for (let pi = 0; pi < entry.props.length; pi++) {
+                const pr = entry.props[pi];
+                const pm = getSpinningPropMesh(pr.r, pr.numBlades);
+                const pMat = mat4Multiply(modelMat, mat4PropLocal(pr.x, pr.y, pr.z, spinAngle * (pi % 2 === 0 ? 1 : -1)));
+                bindAndDrawMesh(pm.blades, wrapM(pMat), baseOpts);
+                gl.enable(gl.BLEND);
+                gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+                bindAndDrawMesh(pm.blur, wrapM(pMat), { unlit: true, reflectPass: isReflect });
+                gl.disable(gl.BLEND);
+              }
+            }
           }
 
           if (entry.isLiveryAirliner && (!ac.damageState || ac.damageState === 'INTACT')) {
@@ -11688,8 +12000,9 @@ html, body {
             drawVehicleWheels(tugMat, PUSHBACK_WHEELS, -wSpin, false, wrapM, baseOpts);
             if (emgFlash) bindAndDrawMesh(meshBeaconPushback, wrapM(tugMat), { unlit: true, reflectPass: isReflect });
 
-            if (!isReflect && ac.walkerPos) {
+            if (!isReflect && ac.pushbackActive && ac.walkerPos) {
               drawArticulatedPerson(ac.walkerPos.x, 0.07, ac.walkerPos.y, ac.walkerPos.headingRad, {
+                withHeadset: true,
                 outfit: 'VEST',
                 headset: true,
                 isMoving: ac.speedKt > 0.3,
@@ -11845,7 +12158,7 @@ html, body {
       }
 
       if (!isReflect && environment && (environment.birdsSeagull || environment.birdsStork)) {
-        const tB = now * 0.00028;
+        const tB = now * 0.000082;
         const intensity = environment.birdIntensity || 2;
         if (environment.birdsSeagull) {
           const flocks = intensity * 2;
@@ -11859,7 +12172,7 @@ html, body {
               const bx = fx + (b - 2) * 7.5;
               const bz = fz + Math.abs(b - 2) * 5.2;
               const by = fy + Math.sin(now * 0.003 + b) * 1.8;
-              const flapDeg = Math.sin(now * 0.011 + b * 1.3 + f) * 36;
+              const flapDeg = Math.sin(now * 0.0050 + b * 1.3 + f) * 28;
               const bm = mat4AircraftTransform(bx, by, bz, hdg, 0, 0, 1.35);
               bindAndDrawMesh(meshSeagullBody, bm);
               bindAndDrawMesh(meshSeagullWingR, mat4Multiply(bm, mat4AircraftTransform(0, 0, 0, 0, 0, flapDeg, 1)));
@@ -11899,16 +12212,18 @@ html, body {
 
     if (cloudCover > 0.04) {
       const blowVec = AIRPORT.magHeadingToVector((displayWindDir + 180) % 360);
-      const driftDist = (now * 0.001) * (4.0 + displayWindKt * 0.35);
+      const driftBase = (now * 0.001) * (1.1 + displayWindKt * 0.085);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       for (let ci = 0; ci < skyClouds.length; ci++) {
         const cl = skyClouds[ci];
         if (cl.thresh > cloudCover) continue;
-        const cx = ((cl.x + blowVec.dx * driftDist + 16000) % 32000) - 16000;
-        const cz = ((cl.z + blowVec.dy * driftDist + 16000) % 32000) - 16000;
-        const cMat = mat4TranslateScale(cx, cl.y, cz, cl.sx * (0.75 + cloudCover * 0.55), cl.sy, cl.sz * (0.75 + cloudCover * 0.55));
-        bindAndDrawMesh(meshCloudPuff, cMat);
+        const dDist = driftBase * (cl.speedMult || 1.0);
+        const cx = (((cl.x + blowVec.dx * dDist + 19000) % 38000) + 38000) % 38000 - 19000;
+        const cz = (((cl.z + blowVec.dy * dDist + 19000) % 38000) + 38000) % 38000 - 19000;
+        const scBoost = 0.85 + cloudCover * 0.55;
+        const cMat = mat4TranslateScale(cx, cl.y, cz, cl.sx * scBoost, cl.sy, cl.sz * scBoost);
+        bindAndDrawMesh(CLOUD_CLUSTER_MESHES[cl.variant || 0], cMat);
       }
       gl.disable(gl.BLEND);
     }
