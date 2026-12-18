@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Contro v14.7 — 3D Kule POV (LTAC)</title>
+  <title>Contro v14.8 — 3D Kule POV (LTAC)</title>
   <style>
 * {
   box-sizing: border-box;
@@ -1045,41 +1045,24 @@ html, body {
   const SERVICE_ROADS = [
     {
       id: 'SVC_AP4_RING',
-      name: 'APRON 4 RİNG SERVİS YOLU (GENİŞ GÖVDE EMNİYET MESAFELİ)',
+      name: 'APRON 4 RİNG SERVİS YOLU (TERMİNAL CEPHE)',
       width: 9.0,
       closedLoop: true,
-      points: [
-        // Front apron service lane pushed well ahead of heavy widebody nose tips (under jetbridge tunnels!)
-        [-1850, 456], [-1676, 456], [-1460, 456], [-1162, 456],
-        [-1095, 468], [-1032, 490], [-974, 518], [-918, 550], [-864, 586],
-        [-812, 624], [-764, 664], [-718, 704], [-674, 742], [-632, 778],
-        // Smooth turnaround looping cleanly BEHIND Terminal building!
-        [-644, 862], [-745, 888], [-935, 738], [-1085, 638], [-1225, 584],
-        [-1460, 584], [-1725, 584], [-1858, 548], [-1868, 498], [-1850, 456]
-      ]
+      points: [[-1864.6, 480.8], [-1857.8, 473.4], [-1849.9, 468.2], [-1841.0, 465.1], [-1831.0, 464.0], [-1486.0, 464.0], [-1473.0, 464.0], [-1460.0, 464.0], [-1447.0, 464.0], [-1434.0, 464.0], [-1182.0, 464.0], [-1169.1, 464.4], [-1156.2, 465.7], [-1143.5, 467.8], [-1130.9, 470.7], [-1083.1, 483.3], [-1070.7, 486.9], [-1058.4, 491.1], [-1046.3, 495.7], [-1034.4, 500.9], [-969.6, 531.1], [-957.9, 536.7], [-946.5, 542.9], [-935.3, 549.4], [-924.4, 556.4], [-847.6, 607.6], [-837.0, 615.0], [-826.6, 622.8], [-816.5, 630.9], [-806.8, 639.5], [-755.2, 686.5], [-745.6, 695.2], [-735.8, 703.8], [-726.0, 712.3], [-716.0, 720.6], [-666.9, 761.6], [-660.0, 768.2], [-654.3, 775.5], [-649.6, 783.6], [-646.1, 792.5], [-643.9, 799.5], [-642.2, 808.5], [-642.8, 816.9], [-646.0, 824.7], [-651.5, 831.9], [-685.9, 867.3], [-695.4, 875.9], [-705.8, 882.9], [-717.1, 888.4], [-729.2, 892.3], [-742.8, 895.7], [-755.0, 897.4], [-766.5, 896.1], [-777.3, 891.8], [-787.3, 884.6], [-916.7, 767.4], [-926.5, 758.9], [-936.5, 750.7], [-946.9, 742.8], [-957.5, 735.3], [-1066.5, 660.7], [-1077.5, 653.7], [-1088.7, 647.4], [-1100.4, 641.8], [-1112.3, 636.9], [-1207.7, 601.1], [-1219.9, 597.1], [-1232.4, 594.3], [-1245.1, 592.6], [-1258.0, 592.0], [-1719.0, 592.0], [-1731.9, 591.6], [-1744.8, 590.3], [-1757.5, 588.1], [-1770.1, 585.1], [-1845.4, 564.2], [-1855.7, 560.1], [-1863.8, 553.9], [-1869.9, 545.6], [-1873.9, 535.3], [-1876.7, 524.3], [-1878.2, 514.4], [-1877.5, 504.9], [-1874.6, 495.8], [-1869.4, 487.2], [-1864.6, 480.8]]
     },
     {
       id: 'SVC_AP1_2_RING',
-      name: 'APRON 1-2 RİNG SERVİS YOLU (BİNA ARKASI)',
+      name: 'APRON 1-2 RİNG SERVİS YOLU',
       width: 8.5,
       closedLoop: true,
-      points: [
-        [-174, 308], [-134, 330], [-98, 370], [-63, 410], [-28, 450],
-        [6, 490], [40, 530], [46, 566], [30, 602], [-2, 630],
-        [-56, 672], [-110, 714], [-164, 756], [-218, 798], [-272, 840], [-314, 874],
-        // Loop behind VIP/OPS terminal building back to Apron 1
-        [-375, 885], [-458, 665], [-515, 468], [-515, 372], [-305, 360], [-174, 308]
-      ]
+      points: [[-155.8, 319.0], [-145.4, 317.9], [-135.8, 319.5], [-127.2, 323.9], [-119.4, 331.0], [-43.6, 419.8], [-35.8, 428.9], [-28.0, 438.0], [-20.3, 447.2], [-12.5, 456.4], [61.9, 544.7], [64.1, 548.3], [64.8, 551.9], [63.8, 555.3], [61.3, 558.7], [58.7, 561.3], [55.3, 564.6], [51.8, 567.8], [48.2, 570.9], [44.5, 573.8], [-135.0, 713.3], [-144.5, 720.6], [-154.0, 728.0], [-163.5, 735.3], [-173.0, 742.6], [-350.2, 878.4], [-358.8, 883.2], [-366.7, 884.0], [-374.0, 880.8], [-380.6, 873.5], [-385.4, 866.5], [-390.3, 857.1], [-392.5, 847.5], [-391.9, 837.7], [-388.6, 827.7], [-358.1, 761.8], [-352.5, 751.3], [-346.0, 741.5], [-338.5, 732.5], [-329.9, 724.2], [-160.1, 575.8], [-151.5, 567.5], [-143.9, 558.6], [-137.2, 548.9], [-131.4, 538.5], [-125.6, 526.5], [-121.9, 516.0], [-121.6, 505.9], [-124.6, 496.2], [-130.8, 486.9], [-212.2, 394.1], [-218.1, 385.0], [-220.2, 375.9], [-218.3, 366.8], [-212.6, 357.6], [-200.4, 343.2], [-192.7, 335.3], [-184.1, 329.0], [-174.6, 324.2], [-164.2, 321.0], [-155.8, 319.0]]
     },
     {
       id: 'SVC_AP3_RING',
       name: 'APRON 3 TEKNİK RİNG YOLU',
       width: 8.0,
       closedLoop: true,
-      points: [
-        [275, 452], [560, 452], [855, 452], [872, 492], [855, 534],
-        [560, 534], [275, 534], [260, 492], [275, 452]
-      ]
+      points: [[266.8, 472.0], [272.0, 465.0], [278.3, 460.0], [285.8, 457.0], [294.4, 456.0], [835.1, 456.0], [844.0, 457.0], [851.8, 460.0], [858.5, 465.0], [864.1, 472.0], [867.9, 478.0], [871.7, 486.0], [873.1, 494.1], [872.1, 502.2], [868.6, 510.4], [864.1, 518.4], [858.4, 526.1], [851.4, 531.6], [843.2, 534.9], [833.7, 536.0], [295.9, 536.0], [286.6, 534.9], [278.7, 531.6], [272.0, 526.1], [266.8, 518.4], [262.6, 510.3], [259.4, 502.2], [258.4, 494.1], [259.7, 486.0], [263.2, 478.0], [266.8, 472.0]]
     }
   ];
 
@@ -1915,36 +1898,36 @@ html, body {
       return {
         isVehicle: true,
         taxiKt: 12,
-        turnTaxiKt: 7.5,
-        backtrackKt: 5,
+        turnTaxiKt: 6.5,
+        backtrackKt: 4.5,
         sliderMinKt: 0,
         sliderMaxKt: 28,
-        taxiFilletRadiusM: 8.5,
-        groundTurnRateRadSec: 0.72
+        taxiFilletRadiusM: 14.0,
+        groundTurnRateRadSec: 0.55
       };
     }
     if (ut === 'TRUCK') {
       return {
         isVehicle: true,
         taxiKt: 22,
-        turnTaxiKt: 10,
-        backtrackKt: 6,
+        turnTaxiKt: 9.0,
+        backtrackKt: 5.5,
         sliderMinKt: 0,
         sliderMaxKt: 55,
-        taxiFilletRadiusM: 12,
-        groundTurnRateRadSec: 0.55
+        taxiFilletRadiusM: 18.0,
+        groundTurnRateRadSec: 0.45
       };
     }
     if (isGroundVehicleUnit(ut)) {
       return {
         isVehicle: true,
         taxiKt: ut === 'FIRE_TRUCK' ? 30 : 26,
-        turnTaxiKt: 13,
-        backtrackKt: 7.5,
+        turnTaxiKt: 11.5,
+        backtrackKt: 6.5,
         sliderMinKt: 0,
         sliderMaxKt: 65,
-        taxiFilletRadiusM: 9.5,
-        groundTurnRateRadSec: 0.80
+        taxiFilletRadiusM: 15.0,
+        groundTurnRateRadSec: 0.58
       };
     }
 
@@ -3330,7 +3313,7 @@ html, body {
       const isOrbitCmd = cmd === 'ORBIT' || cmd === 'ORBIT_R' || cmd === 'ORBIT_L';
       const orbitDir = cmd === 'ORBIT_L' ? -1 : 1;
 
-      if (env.isVehicle && (cmd === 'FLY' || isOrbitCmd || cmd === 'LINEUP' || cmd === 'PUSHBACK' || cmd === 'VTO_LOW' || cmd === 'VTO' || cmd === 'VLAND')) {
+      if (env.isVehicle && (cmd === 'FLY' || isOrbitCmd || cmd === 'LINEUP' || cmd === 'PUSHBACK' || cmd === 'ABORT_TAKEOFF' || cmd === 'VTO_LOW' || cmd === 'VTO' || cmd === 'VLAND')) {
         return {
           ok: false,
           error: 'Yer aracı / personel yalnızca yerde TAXI, HOLD veya IŞINLA komutları ile yönlendirilebilir.'
@@ -3383,6 +3366,34 @@ html, body {
       }
 
       // --- REALISTIC PUSHBACK WITH AUTOMATIC PUSHBACK TUG ---
+      // --- REJECTED TAKEOFF (ABORT TAKEOFF / RTO) ---
+      if (cmd === 'ABORT_TAKEOFF') {
+        if (env.isVehicle || env.isHeli) {
+          return { ok: false, error: 'Abort Takeoff yalnızca sabit kanatlı uçaklar içindir!' };
+        }
+        if (ac.z > 14.0) {
+          return { ok: false, error: `${ac.callsign} artık havada (${Math.round(ac.z * M_TO_FT)} FT)! Havada Abort Takeoff yapılamaz.` };
+        }
+        if (ac.activeCommand !== 'FLY' && ac.speedKt < 12) {
+          return { ok: false, error: `${ac.callsign} şu an kalkış koşusunda değil!` };
+        }
+        ac.activeCommand = 'ABORT_TO';
+        ac.activeRoute = [];
+        ac.routeIndex = 0;
+        ac.spline = null;
+        ac.splineS = 0;
+        ac.aligningToSpline = false;
+        ac.landingSettleActive = false;
+        ac.isLandingPhase = false;
+        ac.customSpeedKt = null;
+        ac.orbitCenter = null;
+        ac.holdAnchor = null;
+        ac.linedUpRunway = null;
+        ac.pushbackActive = false;
+        ac.pullbackActive = false;
+        return { ok: true, targetLabel: 'REJECTED TAKEOFF (RTO)' };
+      }
+
       // --- RUNWAY EXCURSION (TEK TIKLA PİSTTEN KAYARAK ÇIKMA — SAĞ 1/2, SOL 1/2, PİST SONU 1/2) ---
       if (cmd === 'EXCURSION') {
         if (env.isHeli || env.isVehicle) {
@@ -4272,6 +4283,38 @@ html, body {
         return;
       }
 
+      // 0a-rto. REJECTED TAKEOFF (ABORT_TO) — Max RTO Autobrake + Reverse Thrust Deceleration on Runway!
+      if (ac.activeCommand === 'ABORT_TO') {
+        if (ac.z > 0.1) {
+          ac.z = Math.max(0, ac.z - Math.max(3.5, ac.z * 1.8) * dt);
+          ac.vzMps = -3.5;
+        } else {
+          ac.z = 0;
+          ac.vzMps = 0;
+        }
+        ac.pitchDeg += (0 - ac.pitchDeg) * Math.min(1, 6.0 * dt);
+        ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 6.0 * dt);
+        // Strong RTO braking (~18 kt/s at high speed, easing smoothly to 12 kt/s near stop)
+        const rtoDecel = ac.speedKt > 60 ? 18.5 : 13.5;
+        ac.speedKt = Math.max(0, ac.speedKt - rtoDecel * dt);
+        const stepM = ac.speedKt * KT_TO_MPS * dt;
+        ac.x += Math.cos(ac.headingRad) * stepM;
+        ac.y += Math.sin(ac.headingRad) * stepM;
+        if (Math.abs(ac.y) <= 28 || Math.abs(ac.y - (-210)) <= 28) {
+          ac.x = Math.max(-1852, Math.min(1852, ac.x));
+        }
+        if (ac.speedKt <= 0.3 && ac.z <= 0.05) {
+          ac.speedKt = 0;
+          ac.z = 0;
+          ac.vzMps = 0;
+          ac.pitchDeg = 0;
+          ac.bankDeg = 0;
+          ac.activeCommand = 'IDLE';
+        }
+        finalizeMetrics(ac, prevZ, dt);
+        return;
+      }
+
       // 0a-ex. REALISTIC RUNWAY EXCURSION (220–300m Skid/S-Curve Off Runway with Fishtail Yaw & Grass Tilt!)
       if (ac.activeCommand === 'EXCURSION' && ac.spline && ac.splineS < ac.spline.totalLen) {
         const sp = ac.spline;
@@ -4822,7 +4865,7 @@ html, body {
           if (isGround) {
             // Crisp ground nosewheel turn without drifting off asphalt
             const minWheelR = env.isVehicle
-              ? 2.2
+              ? (ac.unitType === 'PERSON' ? 2.2 : Math.max(8.0, Math.min(env.taxiFilletRadiusM * 0.72, captureDistM * 0.35)))
               : Math.max(4.5, Math.min((env.taxiFilletRadiusM || 15) * 0.42, captureDistM * 0.28));
             const maxWheelTurn = stepM > 0.002
               ? Math.max(stepM / minWheelR, Math.min(1.15, absDiff * 2.2) * dt)
@@ -6017,6 +6060,7 @@ html, body {
         departureRunway: ac.departureRunway || '03R',
         linedUpRunway: ac.linedUpRunway || (luPlan.alreadyAligned ? luPlan.rwyId : null),
         lineupReady: !!luPlan.ready,
+        abortReady: !isGroundVehicleUnit(ac.unitType) && !isHelicopterUnit(ac) && !ac.crashed && ac.z <= 14.0 && (ac.activeCommand === 'FLY' || ac.activeCommand === 'ABORT_TO' || (ac.speedKt >= 15 && ac.z <= 3.0)),
         stripCategory: ac.stripCategory || null,
         x: Math.round(ac.x * 10) / 10,
         y: Math.round(ac.y * 10) / 10,
@@ -8384,19 +8428,34 @@ html, body {
 
   const worldMarkingsBuilder = new MeshBuilder();
 
-  // --- REALISTIC CONCRETE APRONS, TAXILANES & FULL ERA SAFETY CLEARANCE ENVELOPES (1000248835.jpg!) ---
+  // --- UNIFIED SINGLE-COLOR PAVEMENT (APRONS, TAXIWAYS, FILLETS & SERVICE ROADS MATCH SEAMLESSLY!) ---
+  const UNIFIED_PAVEMENT_COL = [0.21, 0.24, 0.28, 1];
+  const UNIFIED_SHOULDER_COL = [0.16, 0.19, 0.22, 1];
+
+  // 1. Draw subtle shoulders FIRST so main unified pavement layers cleanly on top everywhere
+  AIRPORT.TAXIWAYS.forEach((twy) => {
+    pavementBuilder.addPolylineRibbon(twy.points, twy.width + 4.5, 0.052, UNIFIED_SHOULDER_COL);
+  });
+
+  // 2. Draw Aprons, Taxiway Fillets, Taxiways & Service Roads in the EXACT SAME unified color
   AIRPORT.APRONS.forEach((ap) => {
-    pavementBuilder.addExtrudedPolygon(ap.polygon, 0, 0.05, [0.32, 0.35, 0.39, 1], [0.40, 0.43, 0.47, 1]);
+    pavementBuilder.addExtrudedPolygon(ap.polygon, 0, 0.06, UNIFIED_SHOULDER_COL, UNIFIED_PAVEMENT_COL);
     if (ap.taxilanePts && ap.taxilanePts.length > 1) {
-      worldMarkingsBuilder.addPolylineRibbon(ap.taxilanePts, 1.05, 0.068, [0.12, 0.14, 0.17, 1]);
-      worldMarkingsBuilder.addPolylineRibbon(ap.taxilanePts, 0.58, 0.072, [0.96, 0.78, 0.12, 1]);
+      worldMarkingsBuilder.addPolylineRibbon(ap.taxilanePts, 1.05, 0.088, [0.10, 0.12, 0.15, 1]);
+      worldMarkingsBuilder.addPolylineRibbon(ap.taxilanePts, 0.58, 0.092, [0.96, 0.78, 0.12, 1]);
     }
   });
 
-  // Jetway Underpass Service Roads (dark road strip + white lane borders + dashed white centerline under jetbridges!)
+  if (AIRPORT.TAXIWAY_FILLETS) {
+    AIRPORT.TAXIWAY_FILLETS.forEach((poly) => {
+      pavementBuilder.addExtrudedPolygon(poly, 0, 0.062, UNIFIED_SHOULDER_COL, UNIFIED_PAVEMENT_COL);
+    });
+  }
+
+  // Jetway Underpass / Perimeter Service Roads (same unified asphalt + crisp white lane lines!)
   if (AIRPORT.SERVICE_ROADS) {
     AIRPORT.SERVICE_ROADS.forEach((sr) => {
-      pavementBuilder.addPolylineRibbon(sr.points, sr.width, 0.064, [0.24, 0.27, 0.31, 1]);
+      pavementBuilder.addPolylineRibbon(sr.points, sr.width, 0.064, UNIFIED_PAVEMENT_COL);
       const hw = sr.width * 0.46;
       const leftEdge = [];
       const rightEdge = [];
@@ -8411,8 +8470,8 @@ html, body {
         leftEdge.push([sr.points[i][0] + nx * hw, sr.points[i][1] + nz * hw]);
         rightEdge.push([sr.points[i][0] - nx * hw, sr.points[i][1] - nz * hw]);
       }
-      worldMarkingsBuilder.addPolylineRibbon(leftEdge, 0.38, 0.073, [0.92, 0.94, 0.96, 1]);
-      worldMarkingsBuilder.addPolylineRibbon(rightEdge, 0.38, 0.073, [0.92, 0.94, 0.96, 1]);
+      worldMarkingsBuilder.addPolylineRibbon(leftEdge, 0.38, 0.093, [0.92, 0.94, 0.96, 1]);
+      worldMarkingsBuilder.addPolylineRibbon(rightEdge, 0.38, 0.093, [0.92, 0.94, 0.96, 1]);
       // Dashed centerline along jetway underpass road
       for (let i = 0; i < sr.points.length - 1; i++) {
         const [x1, z1] = sr.points[i];
@@ -8425,7 +8484,7 @@ html, body {
           worldMarkingsBuilder.addPolylineRibbon(
             [[x1 + (x2 - x1) * t0, z1 + (z2 - z1) * t0], [x1 + (x2 - x1) * t1, z1 + (z2 - z1) * t1]],
             0.28,
-            0.074,
+            0.094,
             [0.95, 0.96, 0.98, 1]
           );
         }
@@ -8442,14 +8501,11 @@ html, body {
     const rz = fx;
     const pt = (f, r) => [st.x + fx * f + rx * r, st.y + fz * f + rz * r];
 
-    const padPoly = [pt(-18, -15), pt(18, -15), pt(18, 15), pt(-18, 15)];
-    pavementBuilder.addExtrudedPolygon(padPoly, 0.05, 0.058, [0.33, 0.36, 0.40, 1], [0.35, 0.38, 0.42, 1]);
-
     const whiteLine = [0.95, 0.96, 0.98, 1];
     const redLine = [0.88, 0.20, 0.20, 1];
     const yelLine = [0.96, 0.78, 0.12, 1];
 
-    // Outer Chamfered Octagonal White ERA Safety Clearance Line (matching real apron photo 1000248835.jpg!)
+    // Outer Chamfered Octagonal White ERA Safety Clearance Line
     const eraPoly = [
       pt(20.5, -9.2), pt(20.5, 9.2),
       pt(6.5, 19.8),  pt(-8.8, 19.8),
@@ -8457,7 +8513,7 @@ html, body {
       pt(-8.8, -19.8), pt(6.5, -19.8),
       pt(20.5, -9.2)
     ];
-    worldMarkingsBuilder.addPolylineRibbon(eraPoly, 0.52, 0.074, whiteLine);
+    worldMarkingsBuilder.addPolylineRibbon(eraPoly, 0.52, 0.094, whiteLine);
 
     // Inner Red Equipment Restraint Line
     const redEra = [
@@ -8467,38 +8523,31 @@ html, body {
       pt(-8.2, -18.4), pt(5.8, -18.4),
       pt(19.2, -8.5)
     ];
-    worldMarkingsBuilder.addPolylineRibbon(redEra, 0.34, 0.076, redLine);
+    worldMarkingsBuilder.addPolylineRibbon(redEra, 0.34, 0.096, redLine);
 
     // White GSE Equipment Staging Box safely to starboard-front of stand
     const gseBox = [pt(8.0, 11.2), pt(17.5, 11.2), pt(17.5, 17.5), pt(8.0, 17.5), pt(8.0, 11.2)];
-    worldMarkingsBuilder.addPolylineRibbon(gseBox, 0.35, 0.075, whiteLine);
+    worldMarkingsBuilder.addPolylineRibbon(gseBox, 0.35, 0.095, whiteLine);
 
     // If stand has jetbridge, draw red jetbridge wheel safety box on port-front side
     if (st.hasJetbridge) {
       const jbZone = [pt(6.5, -15.5), pt(18.0, -15.5), pt(18.0, -6.0), pt(6.5, -6.0), pt(6.5, -15.5)];
-      worldMarkingsBuilder.addPolylineRibbon(jbZone, 0.38, 0.075, redLine);
-      worldMarkingsBuilder.addPolylineRibbon([pt(6.5, -15.5), pt(18.0, -6.0)], 0.28, 0.075, redLine);
-      worldMarkingsBuilder.addPolylineRibbon([pt(18.0, -15.5), pt(6.5, -6.0)], 0.28, 0.075, redLine);
+      worldMarkingsBuilder.addPolylineRibbon(jbZone, 0.38, 0.095, redLine);
+      worldMarkingsBuilder.addPolylineRibbon([pt(6.5, -15.5), pt(18.0, -6.0)], 0.28, 0.095, redLine);
+      worldMarkingsBuilder.addPolylineRibbon([pt(18.0, -15.5), pt(6.5, -6.0)], 0.28, 0.095, redLine);
     }
 
     // Yellow lead-in centerline & multi-type nosewheel stop-bars
-    worldMarkingsBuilder.addPolylineRibbon([pt(-16, 0), pt(14.5, 0)], 1.08, 0.074, [0.12, 0.14, 0.16, 1]);
-    worldMarkingsBuilder.addPolylineRibbon([pt(-16, 0), pt(14.5, 0)], 0.60, 0.078, yelLine);
-    worldMarkingsBuilder.addPolylineRibbon([pt(13.5, -4.4), pt(13.5, 4.4)], 0.80, 0.079, yelLine);
-    worldMarkingsBuilder.addPolylineRibbon([pt(10.0, -3.2), pt(10.0, 3.2)], 0.52, 0.079, whiteLine);
-    worldMarkingsBuilder.addPolylineRibbon([pt(6.8, -2.6), pt(6.8, 2.6)], 0.45, 0.079, whiteLine);
+    worldMarkingsBuilder.addPolylineRibbon([pt(-16, 0), pt(14.5, 0)], 1.08, 0.094, [0.10, 0.12, 0.15, 1]);
+    worldMarkingsBuilder.addPolylineRibbon([pt(-16, 0), pt(14.5, 0)], 0.60, 0.098, yelLine);
+    worldMarkingsBuilder.addPolylineRibbon([pt(13.5, -4.4), pt(13.5, 4.4)], 0.80, 0.099, yelLine);
+    worldMarkingsBuilder.addPolylineRibbon([pt(10.0, -3.2), pt(10.0, 3.2)], 0.52, 0.099, whiteLine);
+    worldMarkingsBuilder.addPolylineRibbon([pt(6.8, -2.6), pt(6.8, 2.6)], 0.45, 0.099, whiteLine);
   });
 
-  // --- FLARED TAXIWAY INTERSECTION FILLETS & TAXIWAYS ---
-  if (AIRPORT.TAXIWAY_FILLETS) {
-    AIRPORT.TAXIWAY_FILLETS.forEach((poly) => {
-      pavementBuilder.addExtrudedPolygon(poly, 0, 0.076, [0.22, 0.26, 0.30, 1], [0.17, 0.20, 0.24, 1]);
-    });
-  }
-
+  // 3. Draw Taxiways in the EXACT SAME unified asphalt color as Aprons
   AIRPORT.TAXIWAYS.forEach((twy) => {
-    pavementBuilder.addPolylineRibbon(twy.points, twy.width + 4.5, 0.055, [0.22, 0.26, 0.30, 1]);
-    pavementBuilder.addPolylineRibbon(twy.points, twy.width, 0.075, [0.17, 0.20, 0.24, 1]);
+    pavementBuilder.addPolylineRibbon(twy.points, twy.width, 0.065, UNIFIED_PAVEMENT_COL);
     worldMarkingsBuilder.addPolylineRibbon(twy.points, 1.05, 0.092, [0.10, 0.12, 0.15, 1]);
     worldMarkingsBuilder.addPolylineRibbon(twy.points, 0.58, 0.096, [0.97, 0.80, 0.12, 1]);
     for (let i = 0; i < twy.points.length - 1; i++) {
@@ -11145,21 +11194,31 @@ html, body {
     });
   })();
 
-  function evalServiceRoadPos(unit) {
-    const clampedS = ((unit.s % unit.totalLen) + unit.totalLen) % unit.totalLen;
+  function sampleServiceRoadXY(unit, sVal) {
+    const clampedS = ((sVal % unit.totalLen) + unit.totalLen) % unit.totalLen;
     for (let i = 0; i < unit.segs.length; i++) {
       const sg = unit.segs[i];
       if (clampedS <= sg.s1 || i === unit.segs.length - 1) {
         const t = (clampedS - sg.s0) / sg.len;
-        const heading = unit.dir > 0 ? sg.ang : sg.ang + Math.PI;
         return {
           x: sg.x1 + (sg.x2 - sg.x1) * t,
           z: sg.z1 + (sg.z2 - sg.z1) * t,
-          heading
+          ang: sg.ang
         };
       }
     }
-    return { x: 0, z: 0, heading: 0 };
+    return { x: 0, z: 0, ang: 0 };
+  }
+
+  function evalServiceRoadPos(unit) {
+    const cur = sampleServiceRoadXY(unit, unit.s);
+    const pBack = sampleServiceRoadXY(unit, unit.s - 3.5 * unit.dir);
+    const pFwd = sampleServiceRoadXY(unit, unit.s + 3.5 * unit.dir);
+    const dx = pFwd.x - pBack.x;
+    const dz = pFwd.z - pBack.z;
+    const chordHdg = Math.hypot(dx, dz) > 0.2 ? Math.atan2(dz, dx) : (unit.dir > 0 ? cur.ang : cur.ang + Math.PI);
+    const heading = typeof unit.smoothHeading === 'number' ? unit.smoothHeading : chordHdg;
+    return { x: cur.x, z: cur.z, heading, targetHeading: chordHdg };
   }
 
   // Live dynamic planar shadow matrix updated every frame from real-time LTAC Esenboğa sun direction!
@@ -11610,6 +11669,15 @@ html, body {
         else if (u.s <= 4) { u.s = 4; u.dir = 1; }
       }
       u.wheelSpin = (u.wheelSpin || 0) + stepM / 0.48;
+      const pInfo = evalServiceRoadPos(u);
+      if (typeof u.smoothHeading !== 'number') {
+        u.smoothHeading = pInfo.targetHeading;
+      } else {
+        let dh = pInfo.targetHeading - u.smoothHeading;
+        while (dh > Math.PI) dh -= Math.PI * 2;
+        while (dh < -Math.PI) dh += Math.PI * 2;
+        u.smoothHeading += dh * Math.min(1, 5.2 * dt);
+      }
     }
 
     const acSnapshots = [];
@@ -11624,7 +11692,8 @@ html, body {
       let dH = ac.headingRad - ac.rHeading;
       while (dH > Math.PI) dH -= Math.PI * 2;
       while (dH < -Math.PI) dH += Math.PI * 2;
-      ac.rHeading += dH * 0.42;
+      const isVehUnit = SIM.isGroundVehicleUnit(ac.unitType);
+      ac.rHeading += dH * (isVehUnit ? Math.min(1, 6.5 * dt) : 0.42);
       ac.rPitch += ((ac.pitchDeg || 0) - ac.rPitch) * 0.26;
       ac.rBank += ((ac.bankDeg || 0) - ac.rBank) * 0.28;
 
@@ -12255,11 +12324,16 @@ html, body {
     }
     gl.depthMask(true);
 
+    // Draw base terrain + mountains with full depth write
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
     bindAndDrawMesh(meshTerrainOuter, identity);
 
     if (useReflections) {
+      // Stencil mask pass: use depthFunc(ALWAYS) so flat aprons/taxiways NEVER flicker or drop out at any angle/zoom!
       gl.colorMask(false, false, false, false);
       gl.depthMask(false);
+      gl.depthFunc(gl.ALWAYS);
       gl.enable(gl.STENCIL_TEST);
       gl.stencilMask(0xFF);
       gl.stencilFunc(gl.ALWAYS, 1, 0xFF);
@@ -12278,6 +12352,7 @@ html, body {
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
 
       gl.depthMask(false);
+      gl.depthFunc(gl.LEQUAL);
       bindAndDrawMesh(meshSkyDome, mat4Multiply(MIRROR_MAT, skyModel), { skyMode: true, reflectPass: true });
 
       gl.depthMask(true);
@@ -12287,9 +12362,14 @@ html, body {
       gl.disable(gl.STENCIL_TEST);
       gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       gl.colorMask(false, false, false, false);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(true);
       bindAndDrawMesh(meshTerrainOuter, identity);
       gl.colorMask(true, true, true, true);
 
+      // Flat ground overlays drawn in strict painter order without Z-buffer conflict (ZERO Z-fighting!)
+      gl.depthFunc(gl.ALWAYS);
+      gl.depthMask(false);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       bindAndDrawMesh(meshWetPavement, identity, { fresnelR0: 0.18 });
@@ -12301,7 +12381,12 @@ html, body {
         bindAndDrawMesh(meshPuddleUnit, mat4TranslateScale(pdl.x, 0, pdl.y, pdl.radius, 1, pdl.radius), { fresnelR0: 0.42 });
       }
       gl.disable(gl.BLEND);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(true);
     } else {
+      // Flat ground overlays drawn in strict painter order without Z-buffer conflict (ZERO Z-fighting at any angle/zoom!)
+      gl.depthFunc(gl.ALWAYS);
+      gl.depthMask(false);
       bindAndDrawMesh(meshWetPavement, identity);
       bindAndDrawMesh(meshRwy03L, identity, { tex: texRwy03L });
       bindAndDrawMesh(meshRwy03R, identity, { tex: texRwy03R });
@@ -12316,6 +12401,8 @@ html, body {
         const pdl = puddles[i];
         bindAndDrawMesh(meshPuddleUnit, mat4TranslateScale(pdl.x, 0, pdl.y, pdl.radius, 1, pdl.radius));
       }
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(true);
     }
 
     renderAll3DEntities(false);

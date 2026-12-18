@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Contro v14.7 — Ground & Area Radar (LTAC)</title>
+  <title>Contro v14.8 — Ground & Area Radar (LTAC)</title>
   <style>
 * {
   box-sizing: border-box;
@@ -1068,10 +1068,108 @@ html, body {
 }
 .secondary-btn.danger { color: #fca5a5; border-color: #5c2329; }
 
+/* COMPACT NON-OBSTRUCTING AIRCRAFT CONTROL PANEL (v14.8) */
+.aircraft-panel {
+  width: 376px;
+  padding: 8px 10px;
+  background: rgba(11, 20, 29, 0.93);
+  border-color: #2e4f6d;
+}
+.ac-panel-header {
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+}
+.ac-header-title {
+  font-size: 13px;
+  gap: 5px;
+}
+.ac-telemetry-mini {
+  font-size: 10.5px;
+}
+.strip-fold-btn.active {
+  background: #0369a1;
+  color: #fff;
+  border-color: #38bdf8;
+}
+.strip-fold-btn.emerg-btn {
+  background: #2b1518;
+  color: #fdba74;
+  border-color: #7c2d12;
+}
+.strip-fold-btn.emerg-btn.active {
+  background: #9a3412;
+  color: #fff7ed;
+  border-color: #fb923c;
+}
+.command-buttons-row.compact-4col {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.command-buttons-row.compact-4col .cmd-btn {
+  padding: 7px 2px;
+  font-size: 10px;
+}
+.cmd-abort {
+  background: #5c161e;
+  border-color: #ef4444;
+  color: #fecaca;
+  opacity: 0.58;
+}
+.cmd-abort.abort-ready {
+  background: #dc2626;
+  border-color: #fca5a5;
+  color: #ffffff;
+  opacity: 1;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.72);
+  animation: abortPulse 1.05s ease-in-out infinite;
+}
+.cmd-abort.active-cmd {
+  background: #b91c1c;
+  border-color: #fde047;
+  color: #fef08a;
+  opacity: 1;
+  animation: none;
+}
+.cmd-abort:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+  animation: none;
+}
+@keyframes abortPulse {
+  0%, 100% { box-shadow: 0 0 6px rgba(239, 68, 68, 0.55); }
+  50% { box-shadow: 0 0 16px rgba(248, 113, 113, 0.98); }
+}
+.speed-bar-compact {
+  background: #08121b;
+  border: 1px solid #1e354a;
+  border-radius: 6px;
+  padding: 5px 8px;
+  margin-bottom: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.speed-bar-compact .speed-slider-header {
+  font-size: 10px;
+}
+.panel-subdrawer {
+  background: rgba(7, 15, 23, 0.92);
+  border: 1px solid #223b52;
+  border-radius: 6px;
+  padding: 7px 8px;
+  margin-top: 6px;
+}
+.panel-subdrawer.emerg-drawer {
+  border-color: rgba(251, 146, 60, 0.45);
+  background: rgba(26, 13, 10, 0.82);
+}
+
 @media (max-width: 740px) {
   .atis-mini-strip { display: none; }
-  .command-buttons-row { grid-template-columns: repeat(4, 1fr); gap: 5px; }
-  .cmd-btn { padding: 9px 3px; font-size: 11px; }
+  .aircraft-panel { width: calc(100vw - 16px); left: 8px; bottom: 8px; }
+  .command-buttons-row.compact-4col { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .cmd-btn { padding: 8px 2px; font-size: 10px; }
   .unit-type-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -1173,7 +1271,7 @@ html, body {
       <button type="button" class="icon-close-btn" id="btnHideReplayBar" title="Çubuğu Gizle">✕</button>
     </div>
 
-    <!-- BOTTOM-LEFT SELECTED AIRCRAFT / VEHICLE CONTROL PANEL -->
+    <!-- BOTTOM-LEFT COMPACT SELECTED AIRCRAFT / VEHICLE CONTROL PANEL -->
     <section id="aircraftPanel" class="aircraft-panel hidden" aria-label="Seçili Unsur Yönetim Paneli">
       <div class="ac-panel-header">
         <div class="ac-header-title">
@@ -1183,108 +1281,14 @@ html, body {
           <span class="ac-telemetry-mini" id="acTelemetryMini">0 FT • 0 KT • 033°</span>
         </div>
         <div class="ac-header-btns">
-          <button type="button" class="strip-fold-btn" id="btnToggleStripFields">Bilgiler ▾</button>
+          <button type="button" class="strip-fold-btn" id="btnToggleStripFields" title="Uçuş Bilgileri ve Strip Ayarları">📋 Bilgi</button>
+          <button type="button" class="strip-fold-btn emerg-btn" id="btnToggleEmergPanel" title="Acil Durum, Duman, Yangın ve Excursion">⚠ Acil</button>
           <button type="button" class="icon-close-btn" id="btnDeselectAc" title="Kapat">✕</button>
         </div>
       </div>
 
-      <!-- TRAFFIC CLASSIFICATION / FLIGHT STRIP ASSIGNMENT BUTTONS (DEPARTURE, ARRIVAL, GND, LOCAL) -->
-      <div class="strip-cat-assign-box">
-        <span class="strip-cat-lbl">STRİP LİSTESİ:</span>
-        <div class="strip-cat-btns">
-          <button type="button" class="strip-cat-btn cat-dep" data-strip-cat="DEP">DEPARTURE</button>
-          <button type="button" class="strip-cat-btn cat-arr" data-strip-cat="ARR">ARRIVAL</button>
-          <button type="button" class="strip-cat-btn cat-gnd" data-strip-cat="GND">GND</button>
-          <button type="button" class="strip-cat-btn cat-local" data-strip-cat="LOCAL">LOCAL</button>
-        </div>
-      </div>
-
-      <!-- REAL-TIME SPEED SLIDER + SMOKE & FIRE EFFECTS -->
-      <div class="speed-and-fx-box">
-        <div class="speed-slider-header">
-          <span>⚡ HIZ KONTROLÜ (EŞ ZAMANLI)</span>
-          <b id="lblSpeedReadout">OTOMATİK (0 KT)</b>
-        </div>
-        <div class="speed-slider-row">
-          <input type="range" id="inpSpeedSlider" min="0" max="260" step="1" value="140" />
-          <button type="button" class="auto-spd-btn active" id="btnAutoSpeed" title="Otomatik faz hızına dön">OTO</button>
-        </div>
-        <div class="fx-buttons-row">
-          <button type="button" class="fx-btn" id="btnToggleSmoke">💨 Duman: Kapalı</button>
-          <button type="button" class="fx-btn" id="btnToggleFire">🔥 Yangın: Kapalı</button>
-        </div>
-        <div class="fx-buttons-row" style="margin-top:5px;">
-          <select id="selDamageState" title="Kaza-Kırım Gövde Durumu (Sağlam / 2 Parça / 3 Parça)" style="flex:1.25;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:5px 6px;font-size:11px;font-weight:700;">
-            <option value="INTACT">✈ Gövde: Sağlam</option>
-            <option value="SPLIT_2">💥 Kırım: 2 Parçaya Ayrılmış</option>
-            <option value="SPLIT_3">💥 Kırım: 3 Parçaya Ayrılmış</option>
-          </select>
-          <button type="button" class="fx-btn" id="btnToggleFoam" title="İtfaiye (ARFF) köpük/su fışkırtma kontrolü">🧯 Köpük/Su: Oto</button>
-        </div>
-      </div>
-
-      <!-- COMPLETE FLIGHT STRIP INFO FIELDS (Type, Rules, Origin, Dest, Gate, Level, Squawk, Airway, STAR) -->
-      <div class="ac-fields-grid" id="acFieldsGrid">
-        <div class="field-item">
-          <label for="inpCallsign">Çağrı Adı / Kod</label>
-          <input type="text" id="inpCallsign" maxlength="12" autocomplete="off" />
-        </div>
-        <div class="field-item">
-          <label for="selAcType">Uçak Tipi (Model)</label>
-          <select id="selAcType"></select>
-        </div>
-        <div class="field-item">
-          <label for="selRules">Uçuş Kuralı</label>
-          <select id="selRules">
-            <option value="IFR">IFR (Aletli)</option>
-            <option value="VFR">VFR (Görerek)</option>
-          </select>
-        </div>
-        <div class="field-item">
-          <label for="inpGate">Gate / Park Yeri</label>
-          <input type="text" id="inpGate" maxlength="8" placeholder="404 / 102" autocomplete="off" />
-        </div>
-        <div class="field-item">
-          <label for="inpOrigin">Geldiği / Kalkış Meydanı</label>
-          <input type="text" id="inpOrigin" maxlength="8" placeholder="LTFC / LTAC" autocomplete="off" />
-        </div>
-        <div class="field-item">
-          <label for="inpDest">Varış / Gidiş Meydanı</label>
-          <input type="text" id="inpDest" maxlength="8" placeholder="LTAC / LTFM" autocomplete="off" />
-        </div>
-        <div class="field-item">
-          <label for="inpSquawk">Squawk Kodu</label>
-          <input type="text" id="inpSquawk" maxlength="4" placeholder="1245 / 4215" autocomplete="off" />
-        </div>
-        <div class="field-item">
-          <label for="inpLevel">Uçuş Seviyesi / İrtifa</label>
-          <input type="text" id="inpLevel" maxlength="14" placeholder="1500 FT / FL280" autocomplete="off" />
-        </div>
-        <div class="field-item">
-          <label for="inpAirway">Geldiği Airway</label>
-          <input type="text" id="inpAirway" maxlength="16" placeholder="UW73 / VFR" autocomplete="off" />
-        </div>
-        <div class="field-item">
-          <label for="inpStar">STAR / SID / Patern</label>
-          <input type="text" id="inpStar" maxlength="18" placeholder="BAGLU1A / SID-03R" autocomplete="off" />
-        </div>
-        <div class="field-item" id="depRwyFieldWrap">
-          <label for="selDepRwy">Kalkış Pisti (LINE UP)</label>
-          <select id="selDepRwy">
-            <option value="03R">03R</option>
-            <option value="03L">03L</option>
-            <option value="21L">21L</option>
-            <option value="21R">21R</option>
-          </select>
-        </div>
-        <div class="field-item" id="liveryFieldWrap">
-          <label for="selLivery">Havayolu Skini (Boyama)</label>
-          <select id="selLivery"></select>
-        </div>
-      </div>
-
-      <!-- Route Status -->
-      <div class="route-status-box" id="routeStatusBox">
+      <!-- Compact Route & Status Bar -->
+      <div class="route-status-box" id="routeStatusBox" style="margin-bottom:6px;padding:5px 7px;">
         <div class="route-status-row">
           <span class="route-mode-label" id="routeModeLabel">BEKLEMEDE (YERDE)</span>
           <div class="draft-mini-actions hidden" id="draftMiniActions">
@@ -1292,64 +1296,166 @@ html, body {
             <button type="button" id="btnClearDraft">Temizle</button>
           </div>
         </div>
-        <div class="route-waypoints-chain" id="routeWaypointsChain">Rota için noktalara tıklayın (Pist ihlali serbest nokta için Shift+Sol Tık).</div>
+        <div class="route-waypoints-chain" id="routeWaypointsChain">Rota için noktalara tıklayın (Serbest nokta: Shift+Tık).</div>
       </div>
 
-      <!-- HELICOPTER VTOL, HOVER-TAXI (30m) & ±10m ALTITUDE BAR -->
+      <!-- HELICOPTER VTOL, HOVER-TAXI (30m) & ±10m ALTITUDE BAR (Only for Helis) -->
       <div class="heli-controls-box hidden" id="heliControlsBox">
         <div class="heli-ctrl-header">
-          <span>🚁 HELİKOPTER DİKEY KONTROL (VTOL / HOVER-TAKSİ)</span>
+          <span>🚁 HELİKOPTER VTOL</span>
           <b id="lblHeliAltMeters">0m (0 FT)</b>
         </div>
         <div class="heli-ctrl-row">
-          <button type="button" class="heli-btn vto-low" data-cmd="VTO_LOW" title="Hover-taksi için yerden 30m alçak dikey kalkış">V-TO AZ (30m)</button>
-          <button type="button" class="heli-btn vto-norm" data-cmd="VTO" title="Normal dikey kalkış (120m)">V-TO (120m)</button>
-          <button type="button" class="heli-btn vland" data-cmd="VLAND" title="Bulunduğu noktaya dikey iniş">⬇ V-LAND</button>
-          <button type="button" class="heli-btn alt-nudge" id="btnHeliAltUp" title="10 metre yüksel">+10m ▲</button>
-          <button type="button" class="heli-btn alt-nudge" id="btnHeliAltDown" title="10 metre alçal">-10m ▼</button>
+          <button type="button" class="heli-btn vto-low" data-cmd="VTO_LOW" title="Hover-taksi 30m">V-TO 30m</button>
+          <button type="button" class="heli-btn vto-norm" data-cmd="VTO" title="Normal kalkış 120m">V-TO 120m</button>
+          <button type="button" class="heli-btn vland" data-cmd="VLAND" title="Dikey iniş">⬇ V-LAND</button>
+          <button type="button" class="heli-btn alt-nudge" id="btnHeliAltUp" title="10m yüksel">+10m</button>
+          <button type="button" class="heli-btn alt-nudge" id="btnHeliAltDown" title="10m alçal">-10m</button>
         </div>
       </div>
 
-      <!-- JETBRIDGE (KÖRÜK) EXTEND / RETRACT CONTROL (Shown when aircraft is at a jetbridge stand!) -->
-      <div class="puddle-box hidden" id="acJetbridgeBox" style="margin-bottom:7px;padding:6px 8px;">
+      <!-- JETBRIDGE (KÖRÜK) BAR (Only when parked at a jetbridge stand) -->
+      <div class="puddle-box hidden" id="acJetbridgeBox" style="margin-bottom:6px;padding:5px 7px;">
         <div class="puddle-row" style="align-items:center;">
-          <span style="font-family:var(--font-mono);font-size:10.5px;font-weight:800;color:#7dd3fc;">🌉 KÖRÜK (<b id="lblAcJbStand">-</b>):</span>
-          <button type="button" class="wx-btn" id="btnAcJbExtend" style="padding:4px 6px;font-size:10.5px;">▶ Yanaştır (Uzat)</button>
-          <button type="button" class="wx-btn" id="btnAcJbRetract" style="padding:4px 6px;font-size:10.5px;">◀ Geri Çek</button>
-          <button type="button" class="wx-btn active" id="btnAcJbAuto" style="padding:4px 6px;font-size:10.5px;">Oto</button>
+          <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;color:#7dd3fc;">🌉 KÖRÜK (<b id="lblAcJbStand">-</b>):</span>
+          <button type="button" class="wx-btn" id="btnAcJbExtend" style="padding:3px 5px;font-size:10px;">▶ Uzat</button>
+          <button type="button" class="wx-btn" id="btnAcJbRetract" style="padding:3px 5px;font-size:10px;">◀ Çek</button>
+          <button type="button" class="wx-btn active" id="btnAcJbAuto" style="padding:3px 5px;font-size:10px;">Oto</button>
         </div>
       </div>
 
-      <!-- Action Buttons: TAXI, PUSHBACK, LINE UP, FLY, IŞINLA, IŞINLA+DEVAM, ↺ SOL ORB, ↻ SAĞ ORB, HOLD, KILL -->
-      <div class="command-buttons-row">
+      <!-- PRIMARY 1-CLICK COMMAND GRID (4x3 Compact Layout — Easy to reach, minimal footprint) -->
+      <div class="command-buttons-row compact-4col">
         <button type="button" class="cmd-btn cmd-taxi" data-cmd="TAXI">TAXI</button>
-        <button type="button" class="cmd-btn cmd-pushback" data-cmd="PUSHBACK" title="Önüne Pushback Tug takarak seçili PB noktalarına gerçekçi geri itme yap">🚜 PUSHBACK</button>
-        <button type="button" class="cmd-btn cmd-pushback" data-cmd="PULLBACK" style="background:linear-gradient(135deg,#0f766e,#115e59);border-color:#2dd4bf;" title="Önüne çekici takarak kırım/söndürülmüş veya normal uçağı seçili yer/hangar noktalarına İLERİ doğru çek">🚜 PULL-BACK</button>
-        <button type="button" class="cmd-btn cmd-lineup" data-cmd="LINEUP" title="Seçili kalkış pistine gir ve pist merkez hattına hizalan">LINE UP</button>
+        <button type="button" class="cmd-btn cmd-lineup" data-cmd="LINEUP" title="Seçili kalkış pistine gir ve hizalan">LINE UP</button>
         <button type="button" class="cmd-btn cmd-fly" data-cmd="FLY">FLY</button>
-        <button type="button" class="cmd-btn cmd-tp" data-cmd="TELEPORT" title="Hedef noktaya ışınla (Bekleme noktalarında piste giriş yönünde)">IŞINLA</button>
-        <button type="button" class="cmd-btn cmd-tp-resume" data-cmd="TELEPORT_RESUME" title="Hedef noktaya ışınla ve ışınlama öncesi yaptığı rota/manevraya devam et">⚡ IŞINLA+DEVAM</button>
-        <button type="button" class="cmd-btn cmd-orbit-l" data-cmd="ORBIT_L" title="Sola (Saat yönü tersine) 360° Orbit">↺ SOL ORB</button>
-        <button type="button" class="cmd-btn cmd-orbit-r" data-cmd="ORBIT_R" title="Sağa (Saat yönünde) 360° Orbit">↻ SAĞ ORB</button>
+        <button type="button" class="cmd-btn cmd-abort" data-cmd="ABORT_TAKEOFF" id="btnAbortTakeoff" title="Kalkış koşusunu iptal et ve acil frenle pistte dur (RTO)">🛑 ABORT T/O</button>
+
+        <button type="button" class="cmd-btn cmd-pushback" data-cmd="PUSHBACK" title="Pushback Tug ile geri itme">🚜 PUSH</button>
+        <button type="button" class="cmd-btn cmd-pushback" data-cmd="PULLBACK" style="background:linear-gradient(135deg,#0f766e,#115e59);border-color:#2dd4bf;" title="Çekici ile ileri çekme (Hangar/Kurtarma)">🚜 PULL</button>
+        <button type="button" class="cmd-btn cmd-tp" data-cmd="TELEPORT" title="Hedef noktaya ışınla">⚡ IŞINLA</button>
+        <button type="button" class="cmd-btn cmd-tp-resume" data-cmd="TELEPORT_RESUME" title="Işınla ve önceki aksiyona devam et">⚡ +DEVAM</button>
+
+        <button type="button" class="cmd-btn cmd-orbit-l" data-cmd="ORBIT_L" title="Sola 360° Orbit">↺ SOL ORB</button>
+        <button type="button" class="cmd-btn cmd-orbit-r" data-cmd="ORBIT_R" title="Sağa 360° Orbit">↻ SAĞ ORB</button>
         <button type="button" class="cmd-btn cmd-hold" data-cmd="HOLD">HOLD</button>
-        <div id="excursionControlsBox" style="grid-column:span 3;background:rgba(154,52,18,0.22);border:1px solid rgba(251,146,60,0.48);border-radius:6px;padding:6px 7px;margin-top:3px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;gap:6px;">
-            <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;color:#fdba74;">⚠ RUNWAY EXCURSION (PİSTTEN ÇIKMA)</span>
+        <button type="button" class="cmd-btn cmd-kill" id="btnKillAc" title="Simülasyondan kaldır">✕ KILL</button>
+      </div>
+
+      <!-- COMPACT SPEED BAR -->
+      <div class="speed-bar-compact">
+        <div class="speed-slider-header">
+          <span>⚡ HIZ</span>
+          <b id="lblSpeedReadout">OTOMATİK (0 KT)</b>
+        </div>
+        <div class="speed-slider-row">
+          <input type="range" id="inpSpeedSlider" min="0" max="260" step="1" value="140" />
+          <button type="button" class="auto-spd-btn active" id="btnAutoSpeed" title="Otomatik faz hızına dön">OTO</button>
+        </div>
+      </div>
+
+      <!-- COLLAPSIBLE DRAWER 1: FLIGHT STRIP INFO & CLASSIFICATION (Closed by default!) -->
+      <div id="panelInfoDrawer" class="panel-subdrawer hidden">
+        <div class="strip-cat-assign-box" style="margin-bottom:6px;padding:4px 6px;">
+          <span class="strip-cat-lbl">STRİP:</span>
+          <div class="strip-cat-btns">
+            <button type="button" class="strip-cat-btn cat-dep" data-strip-cat="DEP">DEP</button>
+            <button type="button" class="strip-cat-btn cat-arr" data-strip-cat="ARR">ARR</button>
+            <button type="button" class="strip-cat-btn cat-gnd" data-strip-cat="GND">GND</button>
+            <button type="button" class="strip-cat-btn cat-local" data-strip-cat="LOCAL">LOCAL</button>
+          </div>
+        </div>
+        <div class="ac-fields-grid" id="acFieldsGrid" style="margin-bottom:0;">
+          <div class="field-item">
+            <label for="inpCallsign">Çağrı Adı</label>
+            <input type="text" id="inpCallsign" maxlength="12" autocomplete="off" />
+          </div>
+          <div class="field-item">
+            <label for="selAcType">Uçak Tipi</label>
+            <select id="selAcType"></select>
+          </div>
+          <div class="field-item">
+            <label for="selRules">Kural</label>
+            <select id="selRules">
+              <option value="IFR">IFR (Aletli)</option>
+              <option value="VFR">VFR (Görerek)</option>
+            </select>
+          </div>
+          <div class="field-item">
+            <label for="inpGate">Gate / Stand</label>
+            <input type="text" id="inpGate" maxlength="8" placeholder="104 / 2" autocomplete="off" />
+          </div>
+          <div class="field-item">
+            <label for="inpOrigin">Kalkış ICAO</label>
+            <input type="text" id="inpOrigin" maxlength="8" placeholder="LTFC / LTAC" autocomplete="off" />
+          </div>
+          <div class="field-item">
+            <label for="inpDest">Varış ICAO</label>
+            <input type="text" id="inpDest" maxlength="8" placeholder="LTAC / LTFM" autocomplete="off" />
+          </div>
+          <div class="field-item">
+            <label for="inpSquawk">Squawk</label>
+            <input type="text" id="inpSquawk" maxlength="4" placeholder="1245 / 4215" autocomplete="off" />
+          </div>
+          <div class="field-item">
+            <label for="inpLevel">Seviye / İrtifa</label>
+            <input type="text" id="inpLevel" maxlength="14" placeholder="1500 FT / FL280" autocomplete="off" />
+          </div>
+          <div class="field-item">
+            <label for="inpAirway">Airway</label>
+            <input type="text" id="inpAirway" maxlength="16" placeholder="UW73 / VFR" autocomplete="off" />
+          </div>
+          <div class="field-item">
+            <label for="inpStar">STAR / SID</label>
+            <input type="text" id="inpStar" maxlength="18" placeholder="BAGLU1A / SID-03R" autocomplete="off" />
+          </div>
+          <div class="field-item" id="depRwyFieldWrap">
+            <label for="selDepRwy">Kalkış Pisti</label>
+            <select id="selDepRwy">
+              <option value="03R">03R</option>
+              <option value="03L">03L</option>
+              <option value="21L">21L</option>
+              <option value="21R">21R</option>
+            </select>
+          </div>
+          <div class="field-item" id="liveryFieldWrap">
+            <label for="selLivery">Havayolu Skini</label>
+            <select id="selLivery"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLLAPSIBLE DRAWER 2: EMERGENCY / FX / RUNWAY EXCURSION (Closed by default!) -->
+      <div id="panelEmergDrawer" class="panel-subdrawer emerg-drawer hidden">
+        <div class="fx-buttons-row" style="margin-bottom:5px;">
+          <button type="button" class="fx-btn" id="btnToggleSmoke">💨 Duman: Kapalı</button>
+          <button type="button" class="fx-btn" id="btnToggleFire">🔥 Yangın: Kapalı</button>
+        </div>
+        <div class="fx-buttons-row" style="margin-bottom:6px;">
+          <select id="selDamageState" title="Kaza-Kırım Gövde Durumu" style="flex:1.25;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:5px;padding:4px 6px;font-size:10.5px;font-weight:700;">
+            <option value="INTACT">✈ Gövde: Sağlam</option>
+            <option value="SPLIT_2">💥 Kırım: 2 Parça</option>
+            <option value="SPLIT_3">💥 Kırım: 3 Parça</option>
+          </select>
+          <button type="button" class="fx-btn" id="btnToggleFoam" title="İtfaiye (ARFF) köpük/su">🧯 Köpük/Su: Oto</button>
+        </div>
+        <div id="excursionControlsBox" style="background:rgba(154,52,18,0.22);border:1px solid rgba(251,146,60,0.45);border-radius:5px;padding:5px 6px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;gap:5px;">
+            <span style="font-family:var(--font-mono);font-size:9.5px;font-weight:800;color:#fdba74;">⚠ RUNWAY EXCURSION</span>
             <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:#fed7aa;">
               <label style="display:flex;align-items:center;gap:3px;cursor:pointer;"><input type="checkbox" id="chkExSmoke" checked /> 💨Duman</label>
               <label style="display:flex;align-items:center;gap:3px;cursor:pointer;"><input type="checkbox" id="chkExFire" /> 🔥Alev</label>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;">
-            <button type="button" class="cmd-btn ex-btn" data-exmode="RIGHT_1" style="background:#9a3412;border-color:#fb923c;color:#ffedd5;padding:6px 2px;font-size:10px;">↗ SAĞ 1</button>
-            <button type="button" class="cmd-btn ex-btn" data-exmode="RIGHT_2" style="background:#7c2d12;border-color:#f97316;color:#ffedd5;padding:6px 2px;font-size:10px;">⤴ SAĞ 2 (S)</button>
-            <button type="button" class="cmd-btn ex-btn" data-exmode="OVER_1" style="background:#854d0e;border-color:#facc15;color:#fef9c3;padding:6px 2px;font-size:10px;">➡ PİST SONU 1</button>
-            <button type="button" class="cmd-btn ex-btn" data-exmode="LEFT_1" style="background:#9a3412;border-color:#fb923c;color:#ffedd5;padding:6px 2px;font-size:10px;">↖ SOL 1</button>
-            <button type="button" class="cmd-btn ex-btn" data-exmode="LEFT_2" style="background:#7c2d12;border-color:#f97316;color:#ffedd5;padding:6px 2px;font-size:10px;">⤵ SOL 2 (S)</button>
-            <button type="button" class="cmd-btn ex-btn" data-exmode="OVER_2" style="background:#854d0e;border-color:#facc15;color:#fef9c3;padding:6px 2px;font-size:10px;">↪ PİST SONU 2</button>
+            <button type="button" class="cmd-btn ex-btn" data-exmode="RIGHT_1" style="background:#9a3412;border-color:#fb923c;color:#ffedd5;padding:5px 2px;font-size:9.5px;">↗ SAĞ 1</button>
+            <button type="button" class="cmd-btn ex-btn" data-exmode="RIGHT_2" style="background:#7c2d12;border-color:#f97316;color:#ffedd5;padding:5px 2px;font-size:9.5px;">⤴ SAĞ 2 (S)</button>
+            <button type="button" class="cmd-btn ex-btn" data-exmode="OVER_1" style="background:#854d0e;border-color:#facc15;color:#fef9c3;padding:5px 2px;font-size:9.5px;">➡ SON 1</button>
+            <button type="button" class="cmd-btn ex-btn" data-exmode="LEFT_1" style="background:#9a3412;border-color:#fb923c;color:#ffedd5;padding:5px 2px;font-size:9.5px;">↖ SOL 1</button>
+            <button type="button" class="cmd-btn ex-btn" data-exmode="LEFT_2" style="background:#7c2d12;border-color:#f97316;color:#ffedd5;padding:5px 2px;font-size:9.5px;">⤵ SOL 2 (S)</button>
+            <button type="button" class="cmd-btn ex-btn" data-exmode="OVER_2" style="background:#854d0e;border-color:#facc15;color:#fef9c3;padding:5px 2px;font-size:9.5px;">↪ SON 2</button>
           </div>
         </div>
-        <button type="button" class="cmd-btn cmd-kill" id="btnKillAc" style="grid-column: span 3;">✕ KILL (SİMÜLASYONDAN KALDIR)</button>
       </div>
     </section>
 
@@ -2252,41 +2358,24 @@ html, body {
   const SERVICE_ROADS = [
     {
       id: 'SVC_AP4_RING',
-      name: 'APRON 4 RİNG SERVİS YOLU (GENİŞ GÖVDE EMNİYET MESAFELİ)',
+      name: 'APRON 4 RİNG SERVİS YOLU (TERMİNAL CEPHE)',
       width: 9.0,
       closedLoop: true,
-      points: [
-        // Front apron service lane pushed well ahead of heavy widebody nose tips (under jetbridge tunnels!)
-        [-1850, 456], [-1676, 456], [-1460, 456], [-1162, 456],
-        [-1095, 468], [-1032, 490], [-974, 518], [-918, 550], [-864, 586],
-        [-812, 624], [-764, 664], [-718, 704], [-674, 742], [-632, 778],
-        // Smooth turnaround looping cleanly BEHIND Terminal building!
-        [-644, 862], [-745, 888], [-935, 738], [-1085, 638], [-1225, 584],
-        [-1460, 584], [-1725, 584], [-1858, 548], [-1868, 498], [-1850, 456]
-      ]
+      points: [[-1864.6, 480.8], [-1857.8, 473.4], [-1849.9, 468.2], [-1841.0, 465.1], [-1831.0, 464.0], [-1486.0, 464.0], [-1473.0, 464.0], [-1460.0, 464.0], [-1447.0, 464.0], [-1434.0, 464.0], [-1182.0, 464.0], [-1169.1, 464.4], [-1156.2, 465.7], [-1143.5, 467.8], [-1130.9, 470.7], [-1083.1, 483.3], [-1070.7, 486.9], [-1058.4, 491.1], [-1046.3, 495.7], [-1034.4, 500.9], [-969.6, 531.1], [-957.9, 536.7], [-946.5, 542.9], [-935.3, 549.4], [-924.4, 556.4], [-847.6, 607.6], [-837.0, 615.0], [-826.6, 622.8], [-816.5, 630.9], [-806.8, 639.5], [-755.2, 686.5], [-745.6, 695.2], [-735.8, 703.8], [-726.0, 712.3], [-716.0, 720.6], [-666.9, 761.6], [-660.0, 768.2], [-654.3, 775.5], [-649.6, 783.6], [-646.1, 792.5], [-643.9, 799.5], [-642.2, 808.5], [-642.8, 816.9], [-646.0, 824.7], [-651.5, 831.9], [-685.9, 867.3], [-695.4, 875.9], [-705.8, 882.9], [-717.1, 888.4], [-729.2, 892.3], [-742.8, 895.7], [-755.0, 897.4], [-766.5, 896.1], [-777.3, 891.8], [-787.3, 884.6], [-916.7, 767.4], [-926.5, 758.9], [-936.5, 750.7], [-946.9, 742.8], [-957.5, 735.3], [-1066.5, 660.7], [-1077.5, 653.7], [-1088.7, 647.4], [-1100.4, 641.8], [-1112.3, 636.9], [-1207.7, 601.1], [-1219.9, 597.1], [-1232.4, 594.3], [-1245.1, 592.6], [-1258.0, 592.0], [-1719.0, 592.0], [-1731.9, 591.6], [-1744.8, 590.3], [-1757.5, 588.1], [-1770.1, 585.1], [-1845.4, 564.2], [-1855.7, 560.1], [-1863.8, 553.9], [-1869.9, 545.6], [-1873.9, 535.3], [-1876.7, 524.3], [-1878.2, 514.4], [-1877.5, 504.9], [-1874.6, 495.8], [-1869.4, 487.2], [-1864.6, 480.8]]
     },
     {
       id: 'SVC_AP1_2_RING',
-      name: 'APRON 1-2 RİNG SERVİS YOLU (BİNA ARKASI)',
+      name: 'APRON 1-2 RİNG SERVİS YOLU',
       width: 8.5,
       closedLoop: true,
-      points: [
-        [-174, 308], [-134, 330], [-98, 370], [-63, 410], [-28, 450],
-        [6, 490], [40, 530], [46, 566], [30, 602], [-2, 630],
-        [-56, 672], [-110, 714], [-164, 756], [-218, 798], [-272, 840], [-314, 874],
-        // Loop behind VIP/OPS terminal building back to Apron 1
-        [-375, 885], [-458, 665], [-515, 468], [-515, 372], [-305, 360], [-174, 308]
-      ]
+      points: [[-155.8, 319.0], [-145.4, 317.9], [-135.8, 319.5], [-127.2, 323.9], [-119.4, 331.0], [-43.6, 419.8], [-35.8, 428.9], [-28.0, 438.0], [-20.3, 447.2], [-12.5, 456.4], [61.9, 544.7], [64.1, 548.3], [64.8, 551.9], [63.8, 555.3], [61.3, 558.7], [58.7, 561.3], [55.3, 564.6], [51.8, 567.8], [48.2, 570.9], [44.5, 573.8], [-135.0, 713.3], [-144.5, 720.6], [-154.0, 728.0], [-163.5, 735.3], [-173.0, 742.6], [-350.2, 878.4], [-358.8, 883.2], [-366.7, 884.0], [-374.0, 880.8], [-380.6, 873.5], [-385.4, 866.5], [-390.3, 857.1], [-392.5, 847.5], [-391.9, 837.7], [-388.6, 827.7], [-358.1, 761.8], [-352.5, 751.3], [-346.0, 741.5], [-338.5, 732.5], [-329.9, 724.2], [-160.1, 575.8], [-151.5, 567.5], [-143.9, 558.6], [-137.2, 548.9], [-131.4, 538.5], [-125.6, 526.5], [-121.9, 516.0], [-121.6, 505.9], [-124.6, 496.2], [-130.8, 486.9], [-212.2, 394.1], [-218.1, 385.0], [-220.2, 375.9], [-218.3, 366.8], [-212.6, 357.6], [-200.4, 343.2], [-192.7, 335.3], [-184.1, 329.0], [-174.6, 324.2], [-164.2, 321.0], [-155.8, 319.0]]
     },
     {
       id: 'SVC_AP3_RING',
       name: 'APRON 3 TEKNİK RİNG YOLU',
       width: 8.0,
       closedLoop: true,
-      points: [
-        [275, 452], [560, 452], [855, 452], [872, 492], [855, 534],
-        [560, 534], [275, 534], [260, 492], [275, 452]
-      ]
+      points: [[266.8, 472.0], [272.0, 465.0], [278.3, 460.0], [285.8, 457.0], [294.4, 456.0], [835.1, 456.0], [844.0, 457.0], [851.8, 460.0], [858.5, 465.0], [864.1, 472.0], [867.9, 478.0], [871.7, 486.0], [873.1, 494.1], [872.1, 502.2], [868.6, 510.4], [864.1, 518.4], [858.4, 526.1], [851.4, 531.6], [843.2, 534.9], [833.7, 536.0], [295.9, 536.0], [286.6, 534.9], [278.7, 531.6], [272.0, 526.1], [266.8, 518.4], [262.6, 510.3], [259.4, 502.2], [258.4, 494.1], [259.7, 486.0], [263.2, 478.0], [266.8, 472.0]]
     }
   ];
 
@@ -3122,36 +3211,36 @@ html, body {
       return {
         isVehicle: true,
         taxiKt: 12,
-        turnTaxiKt: 7.5,
-        backtrackKt: 5,
+        turnTaxiKt: 6.5,
+        backtrackKt: 4.5,
         sliderMinKt: 0,
         sliderMaxKt: 28,
-        taxiFilletRadiusM: 8.5,
-        groundTurnRateRadSec: 0.72
+        taxiFilletRadiusM: 14.0,
+        groundTurnRateRadSec: 0.55
       };
     }
     if (ut === 'TRUCK') {
       return {
         isVehicle: true,
         taxiKt: 22,
-        turnTaxiKt: 10,
-        backtrackKt: 6,
+        turnTaxiKt: 9.0,
+        backtrackKt: 5.5,
         sliderMinKt: 0,
         sliderMaxKt: 55,
-        taxiFilletRadiusM: 12,
-        groundTurnRateRadSec: 0.55
+        taxiFilletRadiusM: 18.0,
+        groundTurnRateRadSec: 0.45
       };
     }
     if (isGroundVehicleUnit(ut)) {
       return {
         isVehicle: true,
         taxiKt: ut === 'FIRE_TRUCK' ? 30 : 26,
-        turnTaxiKt: 13,
-        backtrackKt: 7.5,
+        turnTaxiKt: 11.5,
+        backtrackKt: 6.5,
         sliderMinKt: 0,
         sliderMaxKt: 65,
-        taxiFilletRadiusM: 9.5,
-        groundTurnRateRadSec: 0.80
+        taxiFilletRadiusM: 15.0,
+        groundTurnRateRadSec: 0.58
       };
     }
 
@@ -4537,7 +4626,7 @@ html, body {
       const isOrbitCmd = cmd === 'ORBIT' || cmd === 'ORBIT_R' || cmd === 'ORBIT_L';
       const orbitDir = cmd === 'ORBIT_L' ? -1 : 1;
 
-      if (env.isVehicle && (cmd === 'FLY' || isOrbitCmd || cmd === 'LINEUP' || cmd === 'PUSHBACK' || cmd === 'VTO_LOW' || cmd === 'VTO' || cmd === 'VLAND')) {
+      if (env.isVehicle && (cmd === 'FLY' || isOrbitCmd || cmd === 'LINEUP' || cmd === 'PUSHBACK' || cmd === 'ABORT_TAKEOFF' || cmd === 'VTO_LOW' || cmd === 'VTO' || cmd === 'VLAND')) {
         return {
           ok: false,
           error: 'Yer aracı / personel yalnızca yerde TAXI, HOLD veya IŞINLA komutları ile yönlendirilebilir.'
@@ -4590,6 +4679,34 @@ html, body {
       }
 
       // --- REALISTIC PUSHBACK WITH AUTOMATIC PUSHBACK TUG ---
+      // --- REJECTED TAKEOFF (ABORT TAKEOFF / RTO) ---
+      if (cmd === 'ABORT_TAKEOFF') {
+        if (env.isVehicle || env.isHeli) {
+          return { ok: false, error: 'Abort Takeoff yalnızca sabit kanatlı uçaklar içindir!' };
+        }
+        if (ac.z > 14.0) {
+          return { ok: false, error: `${ac.callsign} artık havada (${Math.round(ac.z * M_TO_FT)} FT)! Havada Abort Takeoff yapılamaz.` };
+        }
+        if (ac.activeCommand !== 'FLY' && ac.speedKt < 12) {
+          return { ok: false, error: `${ac.callsign} şu an kalkış koşusunda değil!` };
+        }
+        ac.activeCommand = 'ABORT_TO';
+        ac.activeRoute = [];
+        ac.routeIndex = 0;
+        ac.spline = null;
+        ac.splineS = 0;
+        ac.aligningToSpline = false;
+        ac.landingSettleActive = false;
+        ac.isLandingPhase = false;
+        ac.customSpeedKt = null;
+        ac.orbitCenter = null;
+        ac.holdAnchor = null;
+        ac.linedUpRunway = null;
+        ac.pushbackActive = false;
+        ac.pullbackActive = false;
+        return { ok: true, targetLabel: 'REJECTED TAKEOFF (RTO)' };
+      }
+
       // --- RUNWAY EXCURSION (TEK TIKLA PİSTTEN KAYARAK ÇIKMA — SAĞ 1/2, SOL 1/2, PİST SONU 1/2) ---
       if (cmd === 'EXCURSION') {
         if (env.isHeli || env.isVehicle) {
@@ -5479,6 +5596,38 @@ html, body {
         return;
       }
 
+      // 0a-rto. REJECTED TAKEOFF (ABORT_TO) — Max RTO Autobrake + Reverse Thrust Deceleration on Runway!
+      if (ac.activeCommand === 'ABORT_TO') {
+        if (ac.z > 0.1) {
+          ac.z = Math.max(0, ac.z - Math.max(3.5, ac.z * 1.8) * dt);
+          ac.vzMps = -3.5;
+        } else {
+          ac.z = 0;
+          ac.vzMps = 0;
+        }
+        ac.pitchDeg += (0 - ac.pitchDeg) * Math.min(1, 6.0 * dt);
+        ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 6.0 * dt);
+        // Strong RTO braking (~18 kt/s at high speed, easing smoothly to 12 kt/s near stop)
+        const rtoDecel = ac.speedKt > 60 ? 18.5 : 13.5;
+        ac.speedKt = Math.max(0, ac.speedKt - rtoDecel * dt);
+        const stepM = ac.speedKt * KT_TO_MPS * dt;
+        ac.x += Math.cos(ac.headingRad) * stepM;
+        ac.y += Math.sin(ac.headingRad) * stepM;
+        if (Math.abs(ac.y) <= 28 || Math.abs(ac.y - (-210)) <= 28) {
+          ac.x = Math.max(-1852, Math.min(1852, ac.x));
+        }
+        if (ac.speedKt <= 0.3 && ac.z <= 0.05) {
+          ac.speedKt = 0;
+          ac.z = 0;
+          ac.vzMps = 0;
+          ac.pitchDeg = 0;
+          ac.bankDeg = 0;
+          ac.activeCommand = 'IDLE';
+        }
+        finalizeMetrics(ac, prevZ, dt);
+        return;
+      }
+
       // 0a-ex. REALISTIC RUNWAY EXCURSION (220–300m Skid/S-Curve Off Runway with Fishtail Yaw & Grass Tilt!)
       if (ac.activeCommand === 'EXCURSION' && ac.spline && ac.splineS < ac.spline.totalLen) {
         const sp = ac.spline;
@@ -6029,7 +6178,7 @@ html, body {
           if (isGround) {
             // Crisp ground nosewheel turn without drifting off asphalt
             const minWheelR = env.isVehicle
-              ? 2.2
+              ? (ac.unitType === 'PERSON' ? 2.2 : Math.max(8.0, Math.min(env.taxiFilletRadiusM * 0.72, captureDistM * 0.35)))
               : Math.max(4.5, Math.min((env.taxiFilletRadiusM || 15) * 0.42, captureDistM * 0.28));
             const maxWheelTurn = stepM > 0.002
               ? Math.max(stepM / minWheelR, Math.min(1.15, absDiff * 2.2) * dt)
@@ -7224,6 +7373,7 @@ html, body {
         departureRunway: ac.departureRunway || '03R',
         linedUpRunway: ac.linedUpRunway || (luPlan.alreadyAligned ? luPlan.rwyId : null),
         lineupReady: !!luPlan.ready,
+        abortReady: !isGroundVehicleUnit(ac.unitType) && !isHelicopterUnit(ac) && !ac.crashed && ac.z <= 14.0 && (ac.activeCommand === 'FLY' || ac.activeCommand === 'ABORT_TO' || (ac.speedKt >= 15 && ac.z <= 3.0)),
         stripCategory: ac.stripCategory || null,
         x: Math.round(ac.x * 10) / 10,
         y: Math.round(ac.y * 10) / 10,
@@ -7961,7 +8111,8 @@ html, body {
   let pickingSpawnPoint = false;
   let placingPuddleMode = false;
   let placingConstrMode = false;
-  let stripFolded = window.innerWidth < 680;
+  let stripFolded = true;
+  let emergFolded = true;
 
   const layers = {
     labels: true,
@@ -8073,15 +8224,36 @@ html, body {
     });
   }
 
-  function applyStripFoldState() {
-    acFieldsGrid.classList.toggle('hidden', stripFolded);
-    btnToggleStripFields.textContent = stripFolded ? 'Bilgiler ▸' : 'Bilgiler ▾';
+  const panelInfoDrawer = document.getElementById('panelInfoDrawer');
+  const panelEmergDrawer = document.getElementById('panelEmergDrawer');
+  const btnToggleEmergPanel = document.getElementById('btnToggleEmergPanel');
+  const btnAbortTakeoffCmd = document.getElementById('btnAbortTakeoff');
+
+  function applyPanelDrawerStates() {
+    if (panelInfoDrawer) panelInfoDrawer.classList.toggle('hidden', stripFolded);
+    if (btnToggleStripFields) {
+      btnToggleStripFields.classList.toggle('active', !stripFolded);
+      btnToggleStripFields.textContent = stripFolded ? '📋 Bilgi' : '📋 Bilgi ▾';
+    }
+    if (panelEmergDrawer) panelEmergDrawer.classList.toggle('hidden', emergFolded);
+    if (btnToggleEmergPanel) {
+      btnToggleEmergPanel.classList.toggle('active', !emergFolded);
+      btnToggleEmergPanel.textContent = emergFolded ? '⚠ Acil' : '⚠ Acil ▾';
+    }
   }
-  applyStripFoldState();
+  applyPanelDrawerStates();
   btnToggleStripFields.addEventListener('click', () => {
     stripFolded = !stripFolded;
-    applyStripFoldState();
+    if (!stripFolded) emergFolded = true;
+    applyPanelDrawerStates();
   });
+  if (btnToggleEmergPanel) {
+    btnToggleEmergPanel.addEventListener('click', () => {
+      emergFolded = !emergFolded;
+      if (!emergFolded) stripFolded = true;
+      applyPanelDrawerStates();
+    });
+  }
 
   // ============================================================================
   // UNIFIED NETWORK CONNECTION
@@ -8106,6 +8278,8 @@ html, body {
           showToast(`⚡ ${msg.targetLabel || 'Hedef'} noktasına ışınlandı${resLabel}`);
         } else if (msg.command === 'LINEUP') {
           showToast(`🛫 ${msg.targetLabel || 'LINE UP'} — Pist merkez hattına hizalanıyor!`);
+        } else if (msg.command === 'ABORT_TO' || msg.command === 'ABORT_TAKEOFF') {
+          showToast(`🛑 ABORT TAKEOFF (RTO)! Acil frenleme aktif — pistte duruyor!`);
         } else if (msg.command === 'PUSHBACK') {
           showToast(`🚜 Pushback Tug bağlandı ➔ ${msg.targetLabel || 'Geri itiliyor'}!`);
         } else if (msg.command === 'HELI_CLIMB' || msg.command === 'HELI_DESC') {
@@ -9076,6 +9250,16 @@ html, body {
       }
     }
 
+    // Update Abort Takeoff (RTO) button state dynamically
+    if (btnAbortTakeoffCmd) {
+      const canAbort = !isVeh && !isHeli && !ac.crashed && !!ac.abortReady;
+      const isAborting = ac.activeCommand === 'ABORT_TO';
+      btnAbortTakeoffCmd.disabled = !canAbort && !isAborting;
+      btnAbortTakeoffCmd.classList.toggle('abort-ready', canAbort && !isAborting);
+      btnAbortTakeoffCmd.classList.toggle('active-cmd', isAborting);
+      btnAbortTakeoffCmd.textContent = isAborting ? '🛑 RTO FREN' : '🛑 ABORT T/O';
+    }
+
     document.querySelectorAll('.strip-cat-btn[data-strip-cat]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.stripCat === (ac.stripCategory || ''));
     });
@@ -9105,6 +9289,7 @@ html, body {
         ORBIT_R: 'AKTİF HAREKET: SAĞA ORBIT (↻ 360°)',
         ORBIT: 'AKTİF HAREKET: SAĞA ORBIT (↻ 360°)',
         HOLD: ac.z > 3 ? 'AKTİF HAREKET: HOLD (BEKLEME PATERNİ)' : 'AKTİF HAREKET: HOLD (DUR)',
+        ABORT_TO: '🛑 REJECTED TAKEOFF (RTO — ACİL FREN)',
         EXCURSION: '⚠ RUNWAY EXCURSION (PİSTTEN KAYIYOR!)',
         CRASHED: '💥 KAZA-KIRIM (ÇARPIŞTI & YANIYOR)'
       };
@@ -9267,6 +9452,16 @@ html, body {
           type: 'ASSIGN_COMMAND',
           id: selectedAircraftId,
           command: 'LINEUP',
+          route: []
+        });
+        return;
+      }
+
+      if (cmd === 'ABORT_TAKEOFF') {
+        sendNet({
+          type: 'ASSIGN_COMMAND',
+          id: selectedAircraftId,
+          command: 'ABORT_TAKEOFF',
           route: []
         });
         return;
@@ -10357,7 +10552,7 @@ html, body {
 
     // --- APRONS, STAND SAFETY BOXES & TAXILANES ---
     AIRPORT.APRONS.forEach((ap) => {
-      drawPolygonWorld(ap.polygon, '#1a2632', '#2f465b', 1.3);
+      drawPolygonWorld(ap.polygon, '#1f2b36', '#314556', 1.2);
       if (camera.scale > 0.16 && ap.taxilanePts && ap.taxilanePts.length > 1) {
         ctx.save();
         ctx.beginPath();
@@ -10485,7 +10680,10 @@ html, body {
       ctx.lineWidth = Math.max(2.0, (twy.width + 5) * camera.scale);
       ctx.stroke();
     });
-    // Re-fill fillet asphalt over shoulder strokes so junctions blend seamlessly!
+    // Re-fill aprons & fillet asphalt over shoulder strokes so taxiways & aprons share ONE seamless color!
+    AIRPORT.APRONS.forEach((ap) => {
+      drawPolygonWorld(ap.polygon, '#1f2b36', null, 0);
+    });
     if (AIRPORT.TAXIWAY_FILLETS) {
       AIRPORT.TAXIWAY_FILLETS.forEach((poly) => {
         drawPolygonWorld(poly, '#1f2b36', null, 0);

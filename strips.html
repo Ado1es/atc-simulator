@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Contro v14.7 — Dijital Strip Holder</title>
+  <title>Contro v14.8 — Dijital Strip Holder</title>
   <style>
 * {
   box-sizing: border-box;
@@ -1275,41 +1275,24 @@ html, body {
   const SERVICE_ROADS = [
     {
       id: 'SVC_AP4_RING',
-      name: 'APRON 4 RİNG SERVİS YOLU (GENİŞ GÖVDE EMNİYET MESAFELİ)',
+      name: 'APRON 4 RİNG SERVİS YOLU (TERMİNAL CEPHE)',
       width: 9.0,
       closedLoop: true,
-      points: [
-        // Front apron service lane pushed well ahead of heavy widebody nose tips (under jetbridge tunnels!)
-        [-1850, 456], [-1676, 456], [-1460, 456], [-1162, 456],
-        [-1095, 468], [-1032, 490], [-974, 518], [-918, 550], [-864, 586],
-        [-812, 624], [-764, 664], [-718, 704], [-674, 742], [-632, 778],
-        // Smooth turnaround looping cleanly BEHIND Terminal building!
-        [-644, 862], [-745, 888], [-935, 738], [-1085, 638], [-1225, 584],
-        [-1460, 584], [-1725, 584], [-1858, 548], [-1868, 498], [-1850, 456]
-      ]
+      points: [[-1864.6, 480.8], [-1857.8, 473.4], [-1849.9, 468.2], [-1841.0, 465.1], [-1831.0, 464.0], [-1486.0, 464.0], [-1473.0, 464.0], [-1460.0, 464.0], [-1447.0, 464.0], [-1434.0, 464.0], [-1182.0, 464.0], [-1169.1, 464.4], [-1156.2, 465.7], [-1143.5, 467.8], [-1130.9, 470.7], [-1083.1, 483.3], [-1070.7, 486.9], [-1058.4, 491.1], [-1046.3, 495.7], [-1034.4, 500.9], [-969.6, 531.1], [-957.9, 536.7], [-946.5, 542.9], [-935.3, 549.4], [-924.4, 556.4], [-847.6, 607.6], [-837.0, 615.0], [-826.6, 622.8], [-816.5, 630.9], [-806.8, 639.5], [-755.2, 686.5], [-745.6, 695.2], [-735.8, 703.8], [-726.0, 712.3], [-716.0, 720.6], [-666.9, 761.6], [-660.0, 768.2], [-654.3, 775.5], [-649.6, 783.6], [-646.1, 792.5], [-643.9, 799.5], [-642.2, 808.5], [-642.8, 816.9], [-646.0, 824.7], [-651.5, 831.9], [-685.9, 867.3], [-695.4, 875.9], [-705.8, 882.9], [-717.1, 888.4], [-729.2, 892.3], [-742.8, 895.7], [-755.0, 897.4], [-766.5, 896.1], [-777.3, 891.8], [-787.3, 884.6], [-916.7, 767.4], [-926.5, 758.9], [-936.5, 750.7], [-946.9, 742.8], [-957.5, 735.3], [-1066.5, 660.7], [-1077.5, 653.7], [-1088.7, 647.4], [-1100.4, 641.8], [-1112.3, 636.9], [-1207.7, 601.1], [-1219.9, 597.1], [-1232.4, 594.3], [-1245.1, 592.6], [-1258.0, 592.0], [-1719.0, 592.0], [-1731.9, 591.6], [-1744.8, 590.3], [-1757.5, 588.1], [-1770.1, 585.1], [-1845.4, 564.2], [-1855.7, 560.1], [-1863.8, 553.9], [-1869.9, 545.6], [-1873.9, 535.3], [-1876.7, 524.3], [-1878.2, 514.4], [-1877.5, 504.9], [-1874.6, 495.8], [-1869.4, 487.2], [-1864.6, 480.8]]
     },
     {
       id: 'SVC_AP1_2_RING',
-      name: 'APRON 1-2 RİNG SERVİS YOLU (BİNA ARKASI)',
+      name: 'APRON 1-2 RİNG SERVİS YOLU',
       width: 8.5,
       closedLoop: true,
-      points: [
-        [-174, 308], [-134, 330], [-98, 370], [-63, 410], [-28, 450],
-        [6, 490], [40, 530], [46, 566], [30, 602], [-2, 630],
-        [-56, 672], [-110, 714], [-164, 756], [-218, 798], [-272, 840], [-314, 874],
-        // Loop behind VIP/OPS terminal building back to Apron 1
-        [-375, 885], [-458, 665], [-515, 468], [-515, 372], [-305, 360], [-174, 308]
-      ]
+      points: [[-155.8, 319.0], [-145.4, 317.9], [-135.8, 319.5], [-127.2, 323.9], [-119.4, 331.0], [-43.6, 419.8], [-35.8, 428.9], [-28.0, 438.0], [-20.3, 447.2], [-12.5, 456.4], [61.9, 544.7], [64.1, 548.3], [64.8, 551.9], [63.8, 555.3], [61.3, 558.7], [58.7, 561.3], [55.3, 564.6], [51.8, 567.8], [48.2, 570.9], [44.5, 573.8], [-135.0, 713.3], [-144.5, 720.6], [-154.0, 728.0], [-163.5, 735.3], [-173.0, 742.6], [-350.2, 878.4], [-358.8, 883.2], [-366.7, 884.0], [-374.0, 880.8], [-380.6, 873.5], [-385.4, 866.5], [-390.3, 857.1], [-392.5, 847.5], [-391.9, 837.7], [-388.6, 827.7], [-358.1, 761.8], [-352.5, 751.3], [-346.0, 741.5], [-338.5, 732.5], [-329.9, 724.2], [-160.1, 575.8], [-151.5, 567.5], [-143.9, 558.6], [-137.2, 548.9], [-131.4, 538.5], [-125.6, 526.5], [-121.9, 516.0], [-121.6, 505.9], [-124.6, 496.2], [-130.8, 486.9], [-212.2, 394.1], [-218.1, 385.0], [-220.2, 375.9], [-218.3, 366.8], [-212.6, 357.6], [-200.4, 343.2], [-192.7, 335.3], [-184.1, 329.0], [-174.6, 324.2], [-164.2, 321.0], [-155.8, 319.0]]
     },
     {
       id: 'SVC_AP3_RING',
       name: 'APRON 3 TEKNİK RİNG YOLU',
       width: 8.0,
       closedLoop: true,
-      points: [
-        [275, 452], [560, 452], [855, 452], [872, 492], [855, 534],
-        [560, 534], [275, 534], [260, 492], [275, 452]
-      ]
+      points: [[266.8, 472.0], [272.0, 465.0], [278.3, 460.0], [285.8, 457.0], [294.4, 456.0], [835.1, 456.0], [844.0, 457.0], [851.8, 460.0], [858.5, 465.0], [864.1, 472.0], [867.9, 478.0], [871.7, 486.0], [873.1, 494.1], [872.1, 502.2], [868.6, 510.4], [864.1, 518.4], [858.4, 526.1], [851.4, 531.6], [843.2, 534.9], [833.7, 536.0], [295.9, 536.0], [286.6, 534.9], [278.7, 531.6], [272.0, 526.1], [266.8, 518.4], [262.6, 510.3], [259.4, 502.2], [258.4, 494.1], [259.7, 486.0], [263.2, 478.0], [266.8, 472.0]]
     }
   ];
 
@@ -2145,36 +2128,36 @@ html, body {
       return {
         isVehicle: true,
         taxiKt: 12,
-        turnTaxiKt: 7.5,
-        backtrackKt: 5,
+        turnTaxiKt: 6.5,
+        backtrackKt: 4.5,
         sliderMinKt: 0,
         sliderMaxKt: 28,
-        taxiFilletRadiusM: 8.5,
-        groundTurnRateRadSec: 0.72
+        taxiFilletRadiusM: 14.0,
+        groundTurnRateRadSec: 0.55
       };
     }
     if (ut === 'TRUCK') {
       return {
         isVehicle: true,
         taxiKt: 22,
-        turnTaxiKt: 10,
-        backtrackKt: 6,
+        turnTaxiKt: 9.0,
+        backtrackKt: 5.5,
         sliderMinKt: 0,
         sliderMaxKt: 55,
-        taxiFilletRadiusM: 12,
-        groundTurnRateRadSec: 0.55
+        taxiFilletRadiusM: 18.0,
+        groundTurnRateRadSec: 0.45
       };
     }
     if (isGroundVehicleUnit(ut)) {
       return {
         isVehicle: true,
         taxiKt: ut === 'FIRE_TRUCK' ? 30 : 26,
-        turnTaxiKt: 13,
-        backtrackKt: 7.5,
+        turnTaxiKt: 11.5,
+        backtrackKt: 6.5,
         sliderMinKt: 0,
         sliderMaxKt: 65,
-        taxiFilletRadiusM: 9.5,
-        groundTurnRateRadSec: 0.80
+        taxiFilletRadiusM: 15.0,
+        groundTurnRateRadSec: 0.58
       };
     }
 
@@ -3560,7 +3543,7 @@ html, body {
       const isOrbitCmd = cmd === 'ORBIT' || cmd === 'ORBIT_R' || cmd === 'ORBIT_L';
       const orbitDir = cmd === 'ORBIT_L' ? -1 : 1;
 
-      if (env.isVehicle && (cmd === 'FLY' || isOrbitCmd || cmd === 'LINEUP' || cmd === 'PUSHBACK' || cmd === 'VTO_LOW' || cmd === 'VTO' || cmd === 'VLAND')) {
+      if (env.isVehicle && (cmd === 'FLY' || isOrbitCmd || cmd === 'LINEUP' || cmd === 'PUSHBACK' || cmd === 'ABORT_TAKEOFF' || cmd === 'VTO_LOW' || cmd === 'VTO' || cmd === 'VLAND')) {
         return {
           ok: false,
           error: 'Yer aracı / personel yalnızca yerde TAXI, HOLD veya IŞINLA komutları ile yönlendirilebilir.'
@@ -3613,6 +3596,34 @@ html, body {
       }
 
       // --- REALISTIC PUSHBACK WITH AUTOMATIC PUSHBACK TUG ---
+      // --- REJECTED TAKEOFF (ABORT TAKEOFF / RTO) ---
+      if (cmd === 'ABORT_TAKEOFF') {
+        if (env.isVehicle || env.isHeli) {
+          return { ok: false, error: 'Abort Takeoff yalnızca sabit kanatlı uçaklar içindir!' };
+        }
+        if (ac.z > 14.0) {
+          return { ok: false, error: `${ac.callsign} artık havada (${Math.round(ac.z * M_TO_FT)} FT)! Havada Abort Takeoff yapılamaz.` };
+        }
+        if (ac.activeCommand !== 'FLY' && ac.speedKt < 12) {
+          return { ok: false, error: `${ac.callsign} şu an kalkış koşusunda değil!` };
+        }
+        ac.activeCommand = 'ABORT_TO';
+        ac.activeRoute = [];
+        ac.routeIndex = 0;
+        ac.spline = null;
+        ac.splineS = 0;
+        ac.aligningToSpline = false;
+        ac.landingSettleActive = false;
+        ac.isLandingPhase = false;
+        ac.customSpeedKt = null;
+        ac.orbitCenter = null;
+        ac.holdAnchor = null;
+        ac.linedUpRunway = null;
+        ac.pushbackActive = false;
+        ac.pullbackActive = false;
+        return { ok: true, targetLabel: 'REJECTED TAKEOFF (RTO)' };
+      }
+
       // --- RUNWAY EXCURSION (TEK TIKLA PİSTTEN KAYARAK ÇIKMA — SAĞ 1/2, SOL 1/2, PİST SONU 1/2) ---
       if (cmd === 'EXCURSION') {
         if (env.isHeli || env.isVehicle) {
@@ -4502,6 +4513,38 @@ html, body {
         return;
       }
 
+      // 0a-rto. REJECTED TAKEOFF (ABORT_TO) — Max RTO Autobrake + Reverse Thrust Deceleration on Runway!
+      if (ac.activeCommand === 'ABORT_TO') {
+        if (ac.z > 0.1) {
+          ac.z = Math.max(0, ac.z - Math.max(3.5, ac.z * 1.8) * dt);
+          ac.vzMps = -3.5;
+        } else {
+          ac.z = 0;
+          ac.vzMps = 0;
+        }
+        ac.pitchDeg += (0 - ac.pitchDeg) * Math.min(1, 6.0 * dt);
+        ac.bankDeg += (0 - ac.bankDeg) * Math.min(1, 6.0 * dt);
+        // Strong RTO braking (~18 kt/s at high speed, easing smoothly to 12 kt/s near stop)
+        const rtoDecel = ac.speedKt > 60 ? 18.5 : 13.5;
+        ac.speedKt = Math.max(0, ac.speedKt - rtoDecel * dt);
+        const stepM = ac.speedKt * KT_TO_MPS * dt;
+        ac.x += Math.cos(ac.headingRad) * stepM;
+        ac.y += Math.sin(ac.headingRad) * stepM;
+        if (Math.abs(ac.y) <= 28 || Math.abs(ac.y - (-210)) <= 28) {
+          ac.x = Math.max(-1852, Math.min(1852, ac.x));
+        }
+        if (ac.speedKt <= 0.3 && ac.z <= 0.05) {
+          ac.speedKt = 0;
+          ac.z = 0;
+          ac.vzMps = 0;
+          ac.pitchDeg = 0;
+          ac.bankDeg = 0;
+          ac.activeCommand = 'IDLE';
+        }
+        finalizeMetrics(ac, prevZ, dt);
+        return;
+      }
+
       // 0a-ex. REALISTIC RUNWAY EXCURSION (220–300m Skid/S-Curve Off Runway with Fishtail Yaw & Grass Tilt!)
       if (ac.activeCommand === 'EXCURSION' && ac.spline && ac.splineS < ac.spline.totalLen) {
         const sp = ac.spline;
@@ -5052,7 +5095,7 @@ html, body {
           if (isGround) {
             // Crisp ground nosewheel turn without drifting off asphalt
             const minWheelR = env.isVehicle
-              ? 2.2
+              ? (ac.unitType === 'PERSON' ? 2.2 : Math.max(8.0, Math.min(env.taxiFilletRadiusM * 0.72, captureDistM * 0.35)))
               : Math.max(4.5, Math.min((env.taxiFilletRadiusM || 15) * 0.42, captureDistM * 0.28));
             const maxWheelTurn = stepM > 0.002
               ? Math.max(stepM / minWheelR, Math.min(1.15, absDiff * 2.2) * dt)
@@ -6247,6 +6290,7 @@ html, body {
         departureRunway: ac.departureRunway || '03R',
         linedUpRunway: ac.linedUpRunway || (luPlan.alreadyAligned ? luPlan.rwyId : null),
         lineupReady: !!luPlan.ready,
+        abortReady: !isGroundVehicleUnit(ac.unitType) && !isHelicopterUnit(ac) && !ac.crashed && ac.z <= 14.0 && (ac.activeCommand === 'FLY' || ac.activeCommand === 'ABORT_TO' || (ac.speedKt >= 15 && ac.z <= 3.0)),
         stripCategory: ac.stripCategory || null,
         x: Math.round(ac.x * 10) / 10,
         y: Math.round(ac.y * 10) / 10,
