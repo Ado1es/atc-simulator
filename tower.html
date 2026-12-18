@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Contro v14.5 — 3D Kule POV (LTAC)</title>
+  <title>Contro v14.6 — 3D Kule POV (LTAC)</title>
   <style>
 * {
   box-sizing: border-box;
@@ -11766,8 +11766,7 @@ html, body {
           bindAndDrawMesh(jbInnerTunnel.glass, wrapM(innerMat), { tex: texJetbridgeGlass, reflectPass: isReflect });
           gl.disable(gl.BLEND);
 
-          const tipX = jb.x1 + ux * curTotalLen;
-          const tipZ = jb.y1 + uz * curTotalLen;
+          // tipX & tipZ already computed above for exact door docking
           const cabMat = mat4AircraftTransform(tipX, 0.06, tipZ, ang, 0, 0, 1.0);
           bindAndDrawMesh(jbEndAssembly.mesh, wrapM(cabMat), baseOpts);
           drawVehicleWheels(cabMat, jbEndAssembly.wheels, ext * 14.0, false, wrapM, baseOpts);
