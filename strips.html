@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Contro v14.6 — Dijital Strip Holder</title>
+  <title>Contro v14.7 — Dijital Strip Holder</title>
   <style>
 * {
   box-sizing: border-box;
@@ -6437,19 +6437,21 @@ html, body {
 </script>
   <script>
 /**
- * Unified Universal Network Adapter for Contro ATC Simulator (v14.5)
+ * Unified Universal Network Adapter for Contro ATC Simulator (v14.7)
  * Works on EVERY device (PC, Mac, iOS, Android, Brave, Safari, Chrome, 4G/5G CGNAT):
  *   1. ONLINE ROOM MODE (?room=KOD&host=1 or ?room=KOD):
  *      - Instant 0ms Same-Device Sync via BroadcastChannel
- *      - Cross-Device Universal WSS Relay (Zero-dependency MQTT-over-WSS via broker.emqx.io / hivemq)
+ *      - Cross-Device Universal WSS Relay (Zero-dependency MQTT-over-WSS via EMQX / HiveMQ / Mosquitto)
  *        -> Never blocked by CGNAT, mobile hotspots, or Brave WebRTC shields!
+ *      - Deferred async startup (setTimeout 0) so host UI/WebGL always finishes initializing first!
  *   2. LOCAL NODE SERVER MODE (LAN/localhost WebSocket)
  *   3. SERVERLESS SOLO / MULTI-TAB MODE (BroadcastChannel)
  */
 (function (root) {
   const WSS_BROKERS = [
     'wss://broker.emqx.io:8084/mqtt',
-    'wss://broker.hivemq.com:8884/mqtt'
+    'wss://broker.hivemq.com:8884/mqtt',
+    'wss://test.mosquitto.org:8081/mqtt'
   ];
 
   function sanitizeRoomCode(raw) {
@@ -6533,7 +6535,8 @@ html, body {
       rxBuf = merged;
 
       while (rxBuf.length >= 2) {
-        const type = rxBuf[0] >> 4;
+        const headerByte = rxBuf[0];
+        const type = headerByte >> 4;
         let mult = 1, val = 0, idx = 1, b = 0;
         let hasLen = false;
         while (idx < rxBuf.length) {
@@ -6555,7 +6558,7 @@ html, body {
         } else if (type === 3) { // PUBLISH
           const tLen = (body[0] << 8) | body[1];
           const topic = dec.decode(body.subarray(2, 2 + tLen));
-          const qos = (rxBuf[0] >> 1) & 3;
+          const qos = (headerByte >> 1) & 3;
           const pStart = 2 + tLen + (qos > 0 ? 2 : 0);
           const payload = dec.decode(body.subarray(pStart));
           if (onTopicMsg) onTopicMsg(topic, payload);
@@ -6652,6 +6655,7 @@ html, body {
         const world = root.SIM_ENGINE.createSimulationWorld();
         const activePeers = new Map(); // clientId -> { role, lastSeen }
         let wssConnected = false;
+        let relay = null;
 
         function getCounts() {
           const now = Date.now();
@@ -6670,54 +6674,6 @@ html, body {
           return { total: 1 + activePeers.size, tower, radar, strips };
         }
 
-        const relay = createWssRelay(
-          roomCode,
-          (topic, payload) => {
-            if (topic !== topicCmd) return;
-            try {
-              const data = JSON.parse(payload);
-              if (!data || data._from === myClientId) return;
-              if (data.type === 'REGISTER_ROLE' || data.type === 'HEARTBEAT') {
-                activePeers.set(data._from, { role: data.role || 'unknown', lastSeen: Date.now() });
-                return;
-              }
-              const res = world.applyAction(data);
-              if (res && res.reply) {
-                relay.publish(topicReply, { _to: data._from, reply: res.reply });
-              }
-              broadcastSnapshot(true);
-            } catch (_e) {}
-          },
-          (isUp) => {
-            wssConnected = isUp;
-            onStatus({
-              connected: true,
-              mode: 'online-host',
-              roomCode,
-              label: isUp ? `ONLINE ODA (KURUCU): ${roomCode}` : `ODA AKTİF (YEREL): ${roomCode}`
-            });
-          }
-        );
-        relay.subscribe(topicCmd);
-
-        if (localChan) {
-          localChan.onmessage = (ev) => {
-            const m = ev.data;
-            if (!m || m._from === myClientId) return;
-            if (m._cmd) {
-              if (m._cmd.type === 'REGISTER_ROLE' || m._cmd.type === 'HEARTBEAT') {
-                activePeers.set(m._from, { role: m._cmd.role || 'unknown', lastSeen: Date.now() });
-                return;
-              }
-              const res = world.applyAction(m._cmd);
-              if (res && res.reply) {
-                localChan.postMessage({ _from: myClientId, _to: m._from, _reply: res.reply });
-              }
-              broadcastSnapshot(true);
-            }
-          };
-        }
-
         let lastWssPub = 0;
         function broadcastSnapshot(forceWss = false) {
           const snap = world.serializeSnapshot(getCounts());
@@ -6726,7 +6682,7 @@ html, body {
             try { localChan.postMessage({ _from: myClientId, _snap: snap }); } catch (_e) {}
           }
           const now = performance.now();
-          if (wssConnected && (forceWss || now - lastWssPub >= 85)) {
+          if (relay && wssConnected && (forceWss || now - lastWssPub >= 110)) {
             lastWssPub = now;
             relay.publish(topicState, snap);
           }
@@ -6739,21 +6695,76 @@ html, body {
           broadcastSnapshot(true);
         };
 
-        let lastTick = performance.now();
-        createSteadyTicker(40, () => {
-          const now = performance.now();
-          const dt = Math.min(0.1, (now - lastTick) / 1000);
-          lastTick = now;
-          world.tick(dt);
-          broadcastSnapshot(false);
-        });
+        // Defer startup to next tick so caller page finishes declaring all const/let & WebGL/Canvas!
+        setTimeout(() => {
+          relay = createWssRelay(
+            roomCode,
+            (topic, payload) => {
+              if (topic !== topicCmd) return;
+              try {
+                const data = JSON.parse(payload);
+                if (!data || data._from === myClientId) return;
+                if (data.type === 'REGISTER_ROLE' || data.type === 'HEARTBEAT') {
+                  activePeers.set(data._from, { role: data.role || 'unknown', lastSeen: Date.now() });
+                  if (data.type === 'REGISTER_ROLE') broadcastSnapshot(true);
+                  return;
+                }
+                const res = world.applyAction(data);
+                if (res && res.reply) {
+                  relay.publish(topicReply, { _to: data._from, reply: res.reply });
+                }
+                broadcastSnapshot(true);
+              } catch (_e) {}
+            },
+            (isUp) => {
+              wssConnected = isUp;
+              onStatus({
+                connected: true,
+                mode: 'online-host',
+                roomCode,
+                label: isUp ? `ONLINE ODA (KURUCU): ${roomCode}` : `ODA AKTİF (YEREL): ${roomCode}`
+              });
+              if (isUp) broadcastSnapshot(true);
+            }
+          );
+          relay.subscribe(topicCmd);
 
-        onStatus({ connected: true, mode: 'online-host', roomCode, label: `ONLINE ODA (KURUCU): ${roomCode}` });
-        broadcastSnapshot(true);
+          if (localChan) {
+            localChan.onmessage = (ev) => {
+              const m = ev.data;
+              if (!m || m._from === myClientId) return;
+              if (m._cmd) {
+                if (m._cmd.type === 'REGISTER_ROLE' || m._cmd.type === 'HEARTBEAT') {
+                  activePeers.set(m._from, { role: m._cmd.role || 'unknown', lastSeen: Date.now() });
+                  if (m._cmd.type === 'REGISTER_ROLE') broadcastSnapshot(false);
+                  return;
+                }
+                const res = world.applyAction(m._cmd);
+                if (res && res.reply) {
+                  localChan.postMessage({ _from: myClientId, _to: m._from, _reply: res.reply });
+                }
+                broadcastSnapshot(true);
+              }
+            };
+          }
+
+          let lastTick = performance.now();
+          createSteadyTicker(40, () => {
+            const now = performance.now();
+            const dt = Math.min(0.1, (now - lastTick) / 1000);
+            lastTick = now;
+            world.tick(dt);
+            broadcastSnapshot(false);
+          });
+
+          onStatus({ connected: true, mode: 'online-host', roomCode, label: `ONLINE ODA (KURUCU): ${roomCode}` });
+          broadcastSnapshot(true);
+        }, 0);
       } else {
         // GUEST (Tower / Radar / Strips on same device OR any remote phone/tablet/PC!)
         let lastRxAt = 0;
         let wssUp = false;
+        let relay = null;
 
         function handleIncomingState(snap) {
           lastRxAt = Date.now();
@@ -6761,55 +6772,57 @@ html, body {
           onMessage(snap);
         }
 
-        const relay = createWssRelay(
-          roomCode,
-          (topic, payload) => {
-            try {
-              const data = JSON.parse(payload);
-              if (topic === topicState && data && data.type === 'STATE_UPDATE') {
-                handleIncomingState(data);
-              } else if (topic === topicReply && data && data._to === myClientId && data.reply) {
-                onMessage(data.reply);
-              }
-            } catch (_e) {}
-          },
-          (isUp) => {
-            wssUp = isUp;
-            if (isUp) {
-              relay.publish(topicCmd, { type: 'REGISTER_ROLE', role, _from: myClientId });
-              if (Date.now() - lastRxAt > 5000) {
-                onStatus({ connected: false, mode: 'online-guest', roomCode, label: `ODA BEKLENİYOR: ${roomCode}` });
-              }
-            }
-          }
-        );
-        relay.subscribe(topicState);
-        relay.subscribe(topicReply);
-
-        if (localChan) {
-          localChan.onmessage = (ev) => {
-            const m = ev.data;
-            if (!m || m._from === myClientId) return;
-            if (m._snap) handleIncomingState(m._snap);
-            else if (m._to === myClientId && m._reply) onMessage(m._reply);
-          };
-          localChan.postMessage({ _from: myClientId, _cmd: { type: 'REGISTER_ROLE', role } });
-        }
-
-        setInterval(() => {
-          if (wssUp) relay.publish(topicCmd, { type: 'HEARTBEAT', role, _from: myClientId });
-          if (localChan) localChan.postMessage({ _from: myClientId, _cmd: { type: 'HEARTBEAT', role } });
-        }, 4000);
-
         sendFn = (msg) => {
           const wrapped = { ...msg, _from: myClientId };
           if (localChan) {
             try { localChan.postMessage({ _from: myClientId, _cmd: msg }); } catch (_e) {}
           }
-          relay.publish(topicCmd, wrapped);
+          if (relay) relay.publish(topicCmd, wrapped);
         };
 
-        onStatus({ connected: false, mode: 'online-guest', roomCode, label: `ODA BAĞLANIYOR: ${roomCode}...` });
+        setTimeout(() => {
+          relay = createWssRelay(
+            roomCode,
+            (topic, payload) => {
+              try {
+                const data = JSON.parse(payload);
+                if (topic === topicState && data && data.type === 'STATE_UPDATE') {
+                  handleIncomingState(data);
+                } else if (topic === topicReply && data && data._to === myClientId && data.reply) {
+                  onMessage(data.reply);
+                }
+              } catch (_e) {}
+            },
+            (isUp) => {
+              wssUp = isUp;
+              if (isUp) {
+                relay.publish(topicCmd, { type: 'REGISTER_ROLE', role, _from: myClientId });
+                if (Date.now() - lastRxAt > 5000) {
+                  onStatus({ connected: false, mode: 'online-guest', roomCode, label: `ODA BEKLENİYOR: ${roomCode}` });
+                }
+              }
+            }
+          );
+          relay.subscribe(topicState);
+          relay.subscribe(topicReply);
+
+          if (localChan) {
+            localChan.onmessage = (ev) => {
+              const m = ev.data;
+              if (!m || m._from === myClientId) return;
+              if (m._snap) handleIncomingState(m._snap);
+              else if (m._to === myClientId && m._reply) onMessage(m._reply);
+            };
+            localChan.postMessage({ _from: myClientId, _cmd: { type: 'REGISTER_ROLE', role } });
+          }
+
+          setInterval(() => {
+            if (wssUp && relay) relay.publish(topicCmd, { type: 'HEARTBEAT', role, _from: myClientId });
+            if (localChan) localChan.postMessage({ _from: myClientId, _cmd: { type: 'HEARTBEAT', role } });
+          }, 4000);
+
+          onStatus({ connected: false, mode: 'online-guest', roomCode, label: `ODA BAĞLANIYOR: ${roomCode}...` });
+        }, 0);
       }
 
       return {
@@ -6919,6 +6932,7 @@ html, body {
 
   root.ATC_NET = { createATCNetwork, sanitizeRoomCode };
 })(typeof self !== 'undefined' ? self : this);
+
 
 </script>
   <script>
