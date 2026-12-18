@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Contro v14.3 — 3D Kule POV (LTAC)</title>
+  <title>Contro v14.5 — 3D Kule POV (LTAC)</title>
   <style>
 * {
   box-sizing: border-box;
@@ -2846,36 +2846,40 @@ html, body {
     let nextConstrSeq = 1;
     const aircraftMap = new Map();
 
+    let windVarTimer = 2.0;
+    let windVarOffsetDeg = 0;
+    let windGustOffsetKt = 0;
     function stepLiveWind(realDt) {
-      windClock += Math.min(0.1, Math.max(0.001, realDt));
+      const dt = Math.min(0.1, Math.max(0.001, realDt));
+      windClock += dt;
       const baseDir = atis.windDir || 360;
       const baseSpd = Math.max(0, atis.windSpeed || 0);
-      const userSpan = Math.max(5, Math.min(90, Number(atis.windVarSpan) || 15));
-      const effSpan = atis.windVariable ? Math.max(40, userSpan) : userSpan;
+      const userSpan = Math.max(1, Math.min(180, Number(atis.windVarSpan) || 15));
 
-      // Smooth organic AWOS wind oscillation (+/-15 deg default; wider when Variable VRB active)
-      const dirWave =
-        Math.sin(windClock * 0.52) * 0.56 +
-        Math.sin(windClock * 1.31 + 1.25) * 0.29 +
-        Math.sin(windClock * 2.37 + 2.60) * 0.15;
-
-      let liveDir = ((baseDir + dirWave * effSpan) % 360 + 360) % 360;
-      if (liveDir < 0.5) liveDir = 360;
-      atis.liveWindDir = Math.round(liveDir * 10) / 10;
+      if (!atis.windVariable) {
+        atis.liveWindDir = baseDir;
+        windVarOffsetDeg = 0;
+        windVarTimer = 2.0;
+      } else {
+        windVarTimer += dt;
+        if (windVarTimer >= 2.0) {
+          windVarTimer = 0;
+          windVarOffsetDeg = Math.round((Math.random() * 2 - 1) * userSpan);
+        }
+        let liveDir = ((baseDir + windVarOffsetDeg) % 360 + 360) % 360;
+        if (liveDir < 0.5) liveDir = 360;
+        atis.liveWindDir = Math.round(liveDir);
+      }
 
       if (atis.windGustOn) {
-        const gustPeak = Math.max(baseSpd + 4, Number(atis.windGustSpeed) || (baseSpd + 10));
-        const gPulse = Math.pow(
-          Math.max(0, 0.5 + 0.5 * Math.sin(windClock * 0.78 + 0.6) * Math.cos(windClock * 0.34 - 0.3)),
-          1.35
-        );
-        const micro = Math.sin(windClock * 2.9) * 0.8;
-        atis.liveWindSpeed = Math.max(0, Math.round((baseSpd + (gustPeak - baseSpd) * gPulse + micro) * 10) / 10);
-      } else if (baseSpd > 0) {
-        const microSpd = Math.sin(windClock * 0.95) * 0.9 + Math.sin(windClock * 2.1 + 0.8) * 0.5;
-        atis.liveWindSpeed = Math.max(0, Math.round((baseSpd + microSpd) * 10) / 10);
+        const gustPeak = Math.max(baseSpd + 2, Number(atis.windGustSpeed) || (baseSpd + 10));
+        if (windVarTimer === 0 || (!atis.windVariable && Math.floor(windClock / 2.0) !== Math.floor((windClock - dt) / 2.0))) {
+          windGustOffsetKt = Math.round(Math.random() * (gustPeak - baseSpd));
+        }
+        atis.liveWindSpeed = baseSpd + windGustOffsetKt;
       } else {
-        atis.liveWindSpeed = 0;
+        atis.liveWindSpeed = baseSpd;
+        windGustOffsetKt = 0;
       }
     }
 
@@ -6203,100 +6207,29 @@ html, body {
 </script>
   <script>
 /**
- * Unified Network Adapter for ATC Simulator
- * Automatically supports 3 seamless operating modes:
- *   1. ONLINE P2P ROOM MODE (?room=KOD&host=1 or ?room=KOD):
- *      Serverless WebRTC DataChannel multiplayer via PeerJS — works directly from GitHub Pages
- *      and mobile browsers (iOS/Android 4G/5G/Wi-Fi) across distant cities with ZERO backend PC!
- *   2. LOCAL NODE SERVER MODE (Baslat_ATC_Simulator.bat / node server.js):
- *      Connects over LAN/localhost WebSocket when local server is detected.
- *   3. SERVERLESS SOLO / MULTI-TAB MODE (GitHub Pages without room code):
- *      Runs SIM_ENGINE directly in-browser and syncs tabs via BroadcastChannel!
+ * Unified Universal Network Adapter for Contro ATC Simulator (v14.5)
+ * Works on EVERY device (PC, Mac, iOS, Android, Brave, Safari, Chrome, 4G/5G CGNAT):
+ *   1. ONLINE ROOM MODE (?room=KOD&host=1 or ?room=KOD):
+ *      - Instant 0ms Same-Device Sync via BroadcastChannel
+ *      - Cross-Device Universal WSS Relay (Zero-dependency MQTT-over-WSS via broker.emqx.io / hivemq)
+ *        -> Never blocked by CGNAT, mobile hotspots, or Brave WebRTC shields!
+ *   2. LOCAL NODE SERVER MODE (LAN/localhost WebSocket)
+ *   3. SERVERLESS SOLO / MULTI-TAB MODE (BroadcastChannel)
  */
 (function (root) {
-  const PEERJS_CDNS = [
-    'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
-    'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
+  const WSS_BROKERS = [
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt'
   ];
-
-  // STUN + Public TURN Relay (UDP & TCP/443) for stable Local Wi-Fi, Mobile Hotspot & 4G/5G CGNAT connections
-  const ICE_SERVERS = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun2.l.google.com:19302' },
-    { urls: 'stun:stun.relay.metered.ca:80' },
-    {
-      urls: 'turn:global.relay.metered.ca:80',
-      username: 'e8dd65b92aad6b843955a264',
-      credential: '3V5y3K2N0j4J8x1P'
-    },
-    {
-      urls: 'turn:global.relay.metered.ca:80?transport=tcp',
-      username: 'e8dd65b92aad6b843955a264',
-      credential: '3V5y3K2N0j4J8x1P'
-    },
-    {
-      urls: 'turn:global.relay.metered.ca:443',
-      username: 'e8dd65b92aad6b843955a264',
-      credential: '3V5y3K2N0j4J8x1P'
-    },
-    {
-      urls: 'turns:global.relay.metered.ca:443?transport=tcp',
-      username: 'e8dd65b92aad6b843955a264',
-      credential: '3V5y3K2N0j4J8x1P'
-    }
-  ];
-
-  const PEER_OPTS = {
-    debug: 0,
-    pingInterval: 5000,
-    config: {
-      iceServers: ICE_SERVERS,
-      iceCandidatePoolSize: 6,
-      iceTransportPolicy: 'all'
-    }
-  };
 
   function sanitizeRoomCode(raw) {
     if (!raw) return '';
-    return String(raw)
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9-]/g, '')
-      .slice(0, 18);
+    return String(raw).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 18);
   }
 
-  function roomToPeerId(roomCode) {
-    return `ltac-atc-sim-v2-${roomCode.toLowerCase()}`;
-  }
-
-  function loadPeerJsScript() {
-    if (root.Peer) return Promise.resolve(root.Peer);
-    return new Promise((resolve, reject) => {
-      let idx = 0;
-      function tryNext() {
-        if (idx >= PEERJS_CDNS.length) {
-          reject(new Error('PeerJS kütüphanesi yüklenemedi (İnternet bağlantınızı kontrol edin).'));
-          return;
-        }
-        const s = document.createElement('script');
-        s.src = PEERJS_CDNS[idx++];
-        s.async = true;
-        s.onload = () => (root.Peer ? resolve(root.Peer) : tryNext());
-        s.onerror = tryNext;
-        document.head.appendChild(s);
-      }
-      tryNext();
-    });
-  }
-
-  // Unthrottled 25Hz background ticker using inline Web Worker (prevents mobile/tab sleep throttling)
   function createSteadyTicker(intervalMs, callback) {
     try {
-      const blob = new Blob(
-        [`setInterval(() => postMessage(1), ${intervalMs});`],
-        { type: 'application/javascript' }
-      );
+      const blob = new Blob([`setInterval(() => postMessage(1), ${intervalMs});`], { type: 'application/javascript' });
       const worker = new Worker(URL.createObjectURL(blob));
       worker.onmessage = callback;
       return () => worker.terminate();
@@ -6304,6 +6237,165 @@ html, body {
       const id = setInterval(callback, intervalMs);
       return () => clearInterval(id);
     }
+  }
+
+  // Lightweight Zero-Dependency MQTT 3.1.1 over WebSocket (WSS) Client
+  function createWssRelay(roomCode, onTopicMsg, onConnState) {
+    let ws = null;
+    let brokerIdx = 0;
+    let closed = false;
+    let pingTimer = null;
+    let reconnTimer = null;
+    let pktId = 1;
+    const subs = [];
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+
+    function encodeVarLen(n) {
+      const out = [];
+      do {
+        let b = n % 128;
+        n = Math.floor(n / 128);
+        if (n > 0) b |= 128;
+        out.push(b);
+      } while (n > 0);
+      return out;
+    }
+
+    function encodeStr(s) {
+      const bytes = enc.encode(s);
+      return [(bytes.length >> 8) & 255, bytes.length & 255, ...bytes];
+    }
+
+    function buildConnect(clientId) {
+      const vh = [0, 4, 77, 81, 84, 84, 4, 2, 0, 30]; // MQTT 3.1.1, CleanSession, KeepAlive 30s
+      const pl = encodeStr(clientId);
+      const rem = encodeVarLen(vh.length + pl.length);
+      return new Uint8Array([0x10, ...rem, ...vh, ...pl]);
+    }
+
+    function buildSubscribe(topic) {
+      const id = (pktId = (pktId % 65000) + 1);
+      const vh = [(id >> 8) & 255, id & 255];
+      const pl = [...encodeStr(topic), 0];
+      const rem = encodeVarLen(vh.length + pl.length);
+      return new Uint8Array([0x82, ...rem, ...vh, ...pl]);
+    }
+
+    function buildPublish(topic, payloadStr) {
+      const tBytes = encodeStr(topic);
+      const pBytes = enc.encode(payloadStr);
+      const rem = encodeVarLen(tBytes.length + pBytes.length);
+      const out = new Uint8Array(1 + rem.length + tBytes.length + pBytes.length);
+      let o = 0;
+      out[o++] = 0x30; // PUBLISH QoS 0
+      for (let i = 0; i < rem.length; i++) out[o++] = rem[i];
+      for (let i = 0; i < tBytes.length; i++) out[o++] = tBytes[i];
+      out.set(pBytes, o);
+      return out;
+    }
+
+    let rxBuf = new Uint8Array(0);
+    function appendRx(chunk) {
+      const merged = new Uint8Array(rxBuf.length + chunk.length);
+      merged.set(rxBuf, 0);
+      merged.set(chunk, rxBuf.length);
+      rxBuf = merged;
+
+      while (rxBuf.length >= 2) {
+        const type = rxBuf[0] >> 4;
+        let mult = 1, val = 0, idx = 1, b = 0;
+        let hasLen = false;
+        while (idx < rxBuf.length) {
+          b = rxBuf[idx++];
+          val += (b & 127) * mult;
+          mult *= 128;
+          if ((b & 128) === 0) { hasLen = true; break; }
+          if (idx > 5) break;
+        }
+        if (!hasLen || rxBuf.length < idx + val) break;
+        const body = rxBuf.subarray(idx, idx + val);
+        rxBuf = rxBuf.subarray(idx + val);
+
+        if (type === 2) { // CONNACK
+          if (onConnState) onConnState(true);
+          subs.forEach((t) => {
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send(buildSubscribe(t));
+          });
+        } else if (type === 3) { // PUBLISH
+          const tLen = (body[0] << 8) | body[1];
+          const topic = dec.decode(body.subarray(2, 2 + tLen));
+          const qos = (rxBuf[0] >> 1) & 3;
+          const pStart = 2 + tLen + (qos > 0 ? 2 : 0);
+          const payload = dec.decode(body.subarray(pStart));
+          if (onTopicMsg) onTopicMsg(topic, payload);
+        }
+      }
+    }
+
+    function connect() {
+      if (closed) return;
+      clearTimeout(reconnTimer);
+      clearInterval(pingTimer);
+      rxBuf = new Uint8Array(0);
+      const url = WSS_BROKERS[brokerIdx % WSS_BROKERS.length];
+      try {
+        ws = new WebSocket(url, ['mqtt']);
+        ws.binaryType = 'arraybuffer';
+      } catch (_e) {
+        brokerIdx++;
+        reconnTimer = setTimeout(connect, 1800);
+        return;
+      }
+
+      ws.onopen = () => {
+        const cid = `ctr_${roomCode}_${Math.random().toString(36).slice(2, 8)}`;
+        ws.send(buildConnect(cid));
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(new Uint8Array([0xC0, 0x00])); // PINGREQ
+          }
+        }, 15000);
+      };
+      ws.onmessage = (ev) => {
+        if (ev.data instanceof ArrayBuffer) {
+          appendRx(new Uint8Array(ev.data));
+        }
+      };
+      const onDrop = () => {
+        clearInterval(pingTimer);
+        if (onConnState) onConnState(false);
+        if (!closed) {
+          brokerIdx++;
+          reconnTimer = setTimeout(connect, 1800);
+        }
+      };
+      ws.onclose = onDrop;
+      ws.onerror = () => { try { ws.close(); } catch (_e) {} };
+    }
+
+    connect();
+    window.addEventListener('online', () => {
+      if (!closed && (!ws || ws.readyState !== WebSocket.OPEN)) connect();
+    });
+
+    return {
+      subscribe(topic) {
+        if (!subs.includes(topic)) subs.push(topic);
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(buildSubscribe(topic));
+      },
+      publish(topic, obj) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          try { ws.send(buildPublish(topic, JSON.stringify(obj))); } catch (_e) {}
+        }
+      },
+      close() {
+        closed = true;
+        clearInterval(pingTimer);
+        clearTimeout(reconnTimer);
+        try { if (ws) ws.close(); } catch (_e) {}
+      }
+    };
   }
 
   function createATCNetwork(role, callbacks) {
@@ -6317,247 +6409,177 @@ html, body {
     let sendFn = () => {};
 
     // ========================================================================
-    // MODE 1: ONLINE MULTIPLAYER ROOM (WebRTC P2P — GitHub Pages & Mobile Ready)
+    // MODE 1: UNIVERSAL ONLINE ROOM MODE (Same-Device BroadcastChannel + Cross-Device WSS)
     // ========================================================================
     if (roomCode) {
-      onStatus({ connected: false, mode: 'webrtc', roomCode, label: `ODA BAĞLANIYOR: ${roomCode}...` });
+      const topicState = `contro/v14/r/${roomCode}/state`;
+      const topicCmd = `contro/v14/r/${roomCode}/cmd`;
+      const topicReply = `contro/v14/r/${roomCode}/reply`;
+      const localChan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(`contro_room_${roomCode}`) : null;
+      const myClientId = `${role}_${Math.random().toString(36).slice(2, 8)}`;
 
-      loadPeerJsScript()
-        .then(() => {
-          if (wantsHost) {
-            startWebRtcHost(roomCode);
-          } else {
-            startWebRtcGuest(roomCode);
-          }
-        })
-        .catch((err) => {
-          onStatus({ connected: false, mode: 'error', roomCode, label: err.message });
-          onMessage({ type: 'COMMAND_ERROR', message: err.message });
-        });
-
-      function startWebRtcHost(code) {
+      if (wantsHost) {
         const world = root.SIM_ENGINE.createSimulationWorld();
-        const remoteConns = new Map(); // conn -> { role }
-        const peerId = roomToPeerId(code);
-
-        const peer = new root.Peer(peerId, PEER_OPTS);
+        const activePeers = new Map(); // clientId -> { role, lastSeen }
+        let wssConnected = false;
 
         function getCounts() {
+          const now = Date.now();
           let tower = role === 'tower' ? 1 : 0;
           let radar = role === 'radar' ? 1 : 0;
           let strips = role === 'strips' ? 1 : 0;
-          for (const info of remoteConns.values()) {
+          for (const [cid, info] of activePeers.entries()) {
+            if (now - info.lastSeen > 15000) {
+              activePeers.delete(cid);
+              continue;
+            }
             if (info.role === 'tower') tower++;
             else if (info.role === 'radar') radar++;
             else if (info.role === 'strips') strips++;
           }
-          return { total: 1 + remoteConns.size, tower, radar, strips };
+          return { total: 1 + activePeers.size, tower, radar, strips };
         }
 
-        function broadcastSnapshot() {
+        const relay = createWssRelay(
+          roomCode,
+          (topic, payload) => {
+            if (topic !== topicCmd) return;
+            try {
+              const data = JSON.parse(payload);
+              if (!data || data._from === myClientId) return;
+              if (data.type === 'REGISTER_ROLE' || data.type === 'HEARTBEAT') {
+                activePeers.set(data._from, { role: data.role || 'unknown', lastSeen: Date.now() });
+                return;
+              }
+              const res = world.applyAction(data);
+              if (res && res.reply) {
+                relay.publish(topicReply, { _to: data._from, reply: res.reply });
+              }
+              broadcastSnapshot(true);
+            } catch (_e) {}
+          },
+          (isUp) => {
+            wssConnected = isUp;
+            onStatus({
+              connected: true,
+              mode: 'online-host',
+              roomCode,
+              label: isUp ? `ONLINE ODA (KURUCU): ${roomCode}` : `ODA AKTİF (YEREL): ${roomCode}`
+            });
+          }
+        );
+        relay.subscribe(topicCmd);
+
+        if (localChan) {
+          localChan.onmessage = (ev) => {
+            const m = ev.data;
+            if (!m || m._from === myClientId) return;
+            if (m._cmd) {
+              if (m._cmd.type === 'REGISTER_ROLE' || m._cmd.type === 'HEARTBEAT') {
+                activePeers.set(m._from, { role: m._cmd.role || 'unknown', lastSeen: Date.now() });
+                return;
+              }
+              const res = world.applyAction(m._cmd);
+              if (res && res.reply) {
+                localChan.postMessage({ _from: myClientId, _to: m._from, _reply: res.reply });
+              }
+              broadcastSnapshot(true);
+            }
+          };
+        }
+
+        let lastWssPub = 0;
+        function broadcastSnapshot(forceWss = false) {
           const snap = world.serializeSnapshot(getCounts());
           onMessage(snap);
-          for (const conn of remoteConns.keys()) {
-            if (conn.open) {
-              try { conn.send(snap); } catch (_e) {}
-            }
+          if (localChan) {
+            try { localChan.postMessage({ _from: myClientId, _snap: snap }); } catch (_e) {}
+          }
+          const now = performance.now();
+          if (wssConnected && (forceWss || now - lastWssPub >= 85)) {
+            lastWssPub = now;
+            relay.publish(topicState, snap);
           }
         }
 
-        function handleActionFromAnyClient(msg, replyCallback) {
+        sendFn = (msg) => {
           if (msg.type === 'REGISTER_ROLE') return;
           const res = world.applyAction(msg);
-          if (res && res.reply && replyCallback) {
-            replyCallback(res.reply);
-          }
-          broadcastSnapshot();
-        }
-
-        // Local host actions go straight to in-browser SIM_ENGINE
-        sendFn = (msg) => {
-          handleActionFromAnyClient(msg, (reply) => onMessage(reply));
+          if (res && res.reply) onMessage(res.reply);
+          broadcastSnapshot(true);
         };
 
         let lastTick = performance.now();
-        const stopTicker = createSteadyTicker(40, () => {
+        createSteadyTicker(40, () => {
           const now = performance.now();
           const dt = Math.min(0.1, (now - lastTick) / 1000);
           lastTick = now;
           world.tick(dt);
-          broadcastSnapshot();
+          broadcastSnapshot(false);
         });
 
-        peer.on('disconnected', () => {
-          if (!peer.destroyed) {
-            setTimeout(() => { try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (_e) {} }, 1200);
+        onStatus({ connected: true, mode: 'online-host', roomCode, label: `ONLINE ODA (KURUCU): ${roomCode}` });
+        broadcastSnapshot(true);
+      } else {
+        // GUEST (Tower / Radar / Strips on same device OR any remote phone/tablet/PC!)
+        let lastRxAt = 0;
+        let wssUp = false;
+
+        function handleIncomingState(snap) {
+          lastRxAt = Date.now();
+          onStatus({ connected: true, mode: 'online-guest', roomCode, label: `ONLINE ODA: ${roomCode}` });
+          onMessage(snap);
+        }
+
+        const relay = createWssRelay(
+          roomCode,
+          (topic, payload) => {
+            try {
+              const data = JSON.parse(payload);
+              if (topic === topicState && data && data.type === 'STATE_UPDATE') {
+                handleIncomingState(data);
+              } else if (topic === topicReply && data && data._to === myClientId && data.reply) {
+                onMessage(data.reply);
+              }
+            } catch (_e) {}
+          },
+          (isUp) => {
+            wssUp = isUp;
+            if (isUp) {
+              relay.publish(topicCmd, { type: 'REGISTER_ROLE', role, _from: myClientId });
+              if (Date.now() - lastRxAt > 5000) {
+                onStatus({ connected: false, mode: 'online-guest', roomCode, label: `ODA BEKLENİYOR: ${roomCode}` });
+              }
+            }
           }
-        });
-        window.addEventListener('online', () => {
-          try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (_e) {}
-        });
+        );
+        relay.subscribe(topicState);
+        relay.subscribe(topicReply);
 
-        peer.on('open', () => {
-          onStatus({
-            connected: true,
-            mode: 'webrtc-host',
-            roomCode: code,
-            label: `ONLINE ODA (KURUCU): ${code}`
-          });
-          broadcastSnapshot();
-        });
-
-        peer.on('connection', (conn) => {
-          remoteConns.set(conn, { role: 'unknown' });
-
-          conn.on('open', () => {
-            try { conn.send(world.serializeSnapshot(getCounts())); } catch (_e) {}
-          });
-
-          conn.on('data', (data) => {
-            if (!data || typeof data !== 'object') return;
-            if (data.type === 'PING') {
-              if (conn.open) { try { conn.send({ type: 'PONG', t: data.t }); } catch (_e) {} }
-              return;
-            }
-            if (data.type === 'REGISTER_ROLE') {
-              remoteConns.set(conn, { role: data.role || 'unknown' });
-              broadcastSnapshot();
-              return;
-            }
-            handleActionFromAnyClient(data, (reply) => {
-              if (conn.open) conn.send(reply);
-            });
-          });
-
-          const cleanup = () => {
-            remoteConns.delete(conn);
-            broadcastSnapshot();
+        if (localChan) {
+          localChan.onmessage = (ev) => {
+            const m = ev.data;
+            if (!m || m._from === myClientId) return;
+            if (m._snap) handleIncomingState(m._snap);
+            else if (m._to === myClientId && m._reply) onMessage(m._reply);
           };
-          conn.on('close', cleanup);
-          conn.on('error', cleanup);
-        });
-
-        peer.on('error', (err) => {
-          // If Host opened a second tab on same device (e.g. Dual view or new tab), seamlessly join existing Host!
-          if (err && err.type === 'unavailable-id') {
-            stopTicker();
-            try { peer.destroy(); } catch (_e) {}
-            startWebRtcGuest(code);
-          } else {
-            onStatus({
-              connected: true,
-              mode: 'webrtc-host',
-              roomCode: code,
-              label: `ODA AKTİF (${code})`
-            });
-          }
-        });
-      }
-
-      function startWebRtcGuest(code) {
-        const peer = new root.Peer(PEER_OPTS);
-        let activeConn = null;
-        let retryTimer = null;
-        let connectTimeout = null;
-        let lastRxTime = Date.now();
-
-        function scheduleRetry() {
-          clearTimeout(connectTimeout);
-          onStatus({
-            connected: false,
-            mode: 'webrtc-guest',
-            roomCode: code,
-            label: `YENİDEN BAĞLANILIYOR (${code})...`
-          });
-          clearTimeout(retryTimer);
-          retryTimer = setTimeout(() => {
-            if (peer.destroyed) return;
-            if (peer.disconnected) {
-              try { peer.reconnect(); } catch (_e) {}
-            }
-            connectToHost();
-          }, 1800);
+          localChan.postMessage({ _from: myClientId, _cmd: { type: 'REGISTER_ROLE', role } });
         }
 
-        function connectToHost() {
-          if (peer.destroyed || peer.disconnected) return;
-          if (activeConn) {
-            try { activeConn.close(); } catch (_e) {}
-          }
-          clearTimeout(connectTimeout);
-          const conn = peer.connect(roomToPeerId(code), { reliable: true });
-          activeConn = conn;
-
-          // If mobile CGNAT/ICE stalls during handshake, retry cleanly after 7s
-          connectTimeout = setTimeout(() => {
-            if (activeConn === conn && !conn.open) {
-              scheduleRetry();
-            }
-          }, 7000);
-
-          conn.on('open', () => {
-            clearTimeout(connectTimeout);
-            lastRxTime = Date.now();
-            onStatus({
-              connected: true,
-              mode: 'webrtc-guest',
-              roomCode: code,
-              label: `ONLINE ODA: ${code}`
-            });
-            conn.send({ type: 'REGISTER_ROLE', role });
-          });
-
-          conn.on('data', (msg) => {
-            lastRxTime = Date.now();
-            if (msg && typeof msg === 'object') {
-              if (msg.type === 'PONG') return;
-              onMessage(msg);
-            }
-          });
-
-          conn.on('close', () => { if (activeConn === conn) scheduleRetry(); });
-          conn.on('error', () => { if (activeConn === conn) scheduleRetry(); });
-        }
-
-        // Keep mobile data / NAT mapping alive with 4s PING & detect silent drops (>11s)
         setInterval(() => {
-          if (peer.destroyed) return;
-          if (activeConn && activeConn.open) {
-            if (Date.now() - lastRxTime > 11000) {
-              scheduleRetry();
-            } else {
-              try { activeConn.send({ type: 'PING', t: Date.now() }); } catch (_e) {}
-            }
-          }
+          if (wssUp) relay.publish(topicCmd, { type: 'HEARTBEAT', role, _from: myClientId });
+          if (localChan) localChan.postMessage({ _from: myClientId, _cmd: { type: 'HEARTBEAT', role } });
         }, 4000);
 
-        peer.on('disconnected', () => {
-          if (!peer.destroyed) {
-            setTimeout(() => { try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (_e) {} }, 1200);
-          }
-        });
-
-        const recoverNetwork = () => {
-          if (peer.destroyed) return;
-          if (peer.disconnected) { try { peer.reconnect(); } catch (_e) {} }
-          if (!activeConn || !activeConn.open) connectToHost();
-        };
-        window.addEventListener('online', recoverNetwork);
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') recoverNetwork();
-        });
-
         sendFn = (msg) => {
-          if (activeConn && activeConn.open) {
-            try { activeConn.send(msg); } catch (_e) {}
+          const wrapped = { ...msg, _from: myClientId };
+          if (localChan) {
+            try { localChan.postMessage({ _from: myClientId, _cmd: msg }); } catch (_e) {}
           }
+          relay.publish(topicCmd, wrapped);
         };
 
-        peer.on('open', connectToHost);
-        peer.on('error', () => {
-          clearTimeout(retryTimer);
-          retryTimer = setTimeout(connectToHost, 2000);
-        });
+        onStatus({ connected: false, mode: 'online-guest', roomCode, label: `ODA BAĞLANIYOR: ${roomCode}...` });
       }
 
       return {
@@ -6579,11 +6601,8 @@ html, body {
       fetch('./api/info', { signal: ctrl.signal })
         .then((r) => {
           clearTimeout(timer);
-          if (r.ok) {
-            startLocalWebSocket();
-          } else {
-            startLocalBrowserEngine();
-          }
+          if (r.ok) startLocalWebSocket();
+          else startLocalBrowserEngine();
         })
         .catch(() => {
           clearTimeout(timer);
@@ -6591,50 +6610,30 @@ html, body {
         });
     }
 
-    // ========================================================================
-    // MODE 2: LOCAL NODE.JS WEBSOCKET SERVER (LAN / Desktop .bat)
-    // ========================================================================
     function startLocalWebSocket() {
       let ws = null;
       function connect() {
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
         ws = new WebSocket(`${proto}//${location.host}`);
-
         ws.addEventListener('open', () => {
           onStatus({ connected: true, mode: 'ws', roomCode: '', label: 'YEREL SUNUCU AKTİF' });
           ws.send(JSON.stringify({ type: 'REGISTER_ROLE', role }));
         });
-
-        ws.addEventListener('message', (ev) => {
-          try {
-            onMessage(JSON.parse(ev.data));
-          } catch (_e) {}
-        });
-
+        ws.addEventListener('message', (ev) => { try { onMessage(JSON.parse(ev.data)); } catch (_e) {} });
         ws.addEventListener('close', () => {
           onStatus({ connected: false, mode: 'ws', roomCode: '', label: 'SUNUCU BEKLENİYOR...' });
           setTimeout(connect, 1500);
         });
       }
-      sendFn = (msg) => {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify(msg));
-        }
-      };
+      sendFn = (msg) => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg)); };
       connect();
     }
 
-    // ========================================================================
-    // MODE 3: SERVERLESS BROWSER ENGINE + BROADCASTCHANNEL (GitHub Pages Solo/Dual)
-    // ========================================================================
     function startLocalBrowserEngine() {
       const chan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('ltac_atc_local_bus') : null;
       let isLeader = true;
       let leaderSeenAt = 0;
       let world = null;
-
-      // Quick leader election so if /dual opens /tower + /radar side-by-side on GitHub Pages,
-      // one iframe runs the physics engine and syncs the other at 25Hz!
       const myId = `${role}_${Math.random().toString(36).slice(2, 8)}`;
 
       if (chan) {
@@ -6643,17 +6642,11 @@ html, body {
           if (!m) return;
           if (m.type === 'STATE_UPDATE' && m._leaderId !== myId) {
             leaderSeenAt = Date.now();
-            if (isLeader && myId < m._leaderId) {
-              // Keep deterministic higher ID as leader
-            } else {
-              isLeader = false;
-            }
+            if (!(isLeader && myId < m._leaderId)) isLeader = false;
             onMessage(m);
           } else if (m._toLeader && isLeader && world) {
             const res = world.applyAction(m.payload);
-            if (res && res.reply) {
-              chan.postMessage({ _directTo: m._fromId, reply: res.reply });
-            }
+            if (res && res.reply) chan.postMessage({ _directTo: m._fromId, reply: res.reply });
           } else if (m._directTo === myId && m.reply) {
             onMessage(m.reply);
           }
@@ -6678,12 +6671,7 @@ html, body {
             if (chan) chan.postMessage(snap);
           });
         }
-        onStatus({
-          connected: true,
-          mode: 'serverless-local',
-          roomCode: '',
-          label: 'TARAYICI MODU (SUNUCUSUZ)'
-        });
+        onStatus({ connected: true, mode: 'serverless-local', roomCode: '', label: 'TARAYICI MODU (SUNUCUSUZ)' });
       }, 180);
 
       sendFn = (msg) => {
@@ -6696,17 +6684,10 @@ html, body {
       };
     }
 
-    return {
-      send: (msg) => sendFn(msg),
-      roomCode: '',
-      isOnlineRoom: false
-    };
+    return { send: (msg) => sendFn(msg), roomCode: '', isOnlineRoom: false };
   }
 
-  root.ATC_NET = {
-    createATCNetwork,
-    sanitizeRoomCode
-  };
+  root.ATC_NET = { createATCNetwork, sanitizeRoomCode };
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -6726,7 +6707,7 @@ html, body {
   const AIRPORT = window.AIRPORT_DATA;
   const SIM = window.SIM_ENGINE;
   const canvas = document.getElementById('tower3dCanvas');
-  const gl = canvas.getContext('webgl', { antialias: true, alpha: false, stencil: true });
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false, stencil: true }) || canvas.getContext('webgl', { antialias: false, alpha: false }) || canvas.getContext('experimental-webgl');
   const wxCanvas = document.getElementById('weatherFxCanvas');
   const wxCtx = wxCanvas.getContext('2d');
   const labelsLayer = document.getElementById('acLabelsLayer');
